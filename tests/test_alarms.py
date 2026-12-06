@@ -1,9 +1,13 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import datetime
+
+from helpers import FakeEngine, FakeSfx, Scheduler
 
 from dornix_dashboard import config
 from dornix_dashboard.core import alarms as alarms_module
 from dornix_dashboard.core.alarms import AlarmService, due, next_alarm, parse_alarm, parse_days
-from helpers import FakeEngine, FakeSfx, Scheduler
 
 
 def test_parse_days():

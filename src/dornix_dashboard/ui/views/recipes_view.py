@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Recipe browser: list on the left, a working recipe card on the right.
 
 The card is meant to be used while cooking, so ingredients are set larger
@@ -5,8 +6,16 @@ than body text, each one can be ticked off, and the batch multiplier
 rewrites the quantities in place.
 """
 
-import tkinter as tk
-from tkinter import messagebox
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkMessageBox as messagebox
+except ImportError:
+    from tkinter import messagebox
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
@@ -378,7 +387,7 @@ class RecipesView(tk.Frame):
             Chip(self.chips, safe_text(tag), colour=T.GOLD).pack(side=tk.LEFT, padx=(0, T.SP_XS))
 
     def _chip(self, label, value, colour):
-        Chip(self.chips, f"{label} {safe_text(value)}", colour=colour).pack(
+        Chip(self.chips, '{} {}'.format(label, safe_text(value)), colour=colour).pack(
             side=tk.LEFT, padx=(0, T.SP_XS)
         )
 

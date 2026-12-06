@@ -1,9 +1,15 @@
+# -*- coding: utf-8 -*-
 """The ringing alarm: one card over everything, with Snooze and Stop.
 
 Big buttons, because the hand that presses them has just woken up.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
@@ -18,7 +24,7 @@ class AlarmBanner(tk.Frame):
             bg=T.BG_SURFACE,
             highlightthickness=2,
             highlightbackground=T.WARNING,
-            **kwargs,
+            **kwargs
         )
         self.service = alarm_service
         inner = tk.Frame(self, bg=T.BG_SURFACE)

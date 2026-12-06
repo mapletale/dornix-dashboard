@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """A drop-down list for touch screens: one button, a list to pick from.
 
 The list opens over the whole window (on a dimmed backdrop: a tap beside
@@ -6,12 +7,17 @@ may put behind the fullscreen dashboard. Long lists get a filter box and
 scroll by dragging with a finger as well as with the wheel.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard.core import fonts
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.ui.components import Button
 
 FILTER_FROM = 12  # lists at least this long get a filter box

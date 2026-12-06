@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Build the whole interface on the headless Tk stand-in and drive it.
 
 This does not check pixels; it catches wiring mistakes (a missing comma, a
@@ -5,15 +6,18 @@ renamed method, a callback on the wrong thread) that only show up when the
 screens are actually created and used.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import time
 import tkinter
 
 import pytest
+from helpers import touch
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread
 from dornix_dashboard.core import theme as T
-from helpers import touch
+from dornix_dashboard.core.compat import to_text
 
 
 @pytest.fixture
@@ -31,14 +35,14 @@ def app(sandbox, monkeypatch):
     from dornix_dashboard.ui.app import Dashboard
 
     del tkinter.ERRORS[:]
-    dashboard = Dashboard(log_path=str(sandbox / "x.log"))
+    dashboard = Dashboard(log_path=to_text(sandbox / "x.log"))
     tkinter.run_after(2)
     yield dashboard
     try:
         dashboard.shutdown(run_exit_command=False)
     except SystemExit:
         pass
-    assert not tkinter.ERRORS, f"exceptions in Tk callbacks: {tkinter.ERRORS!r}"
+    assert not tkinter.ERRORS, 'exceptions in Tk callbacks: {!r}'.format(tkinter.ERRORS)
 
 
 def settle():
@@ -111,7 +115,7 @@ def test_grid_alphabet_and_paging(app):
     settle()
     grid = app.views["video"].grid
     items = [
-        {"path": f"/p/{i}", "name": name, "type": "file", "watched": i % 2, "image": None}
+        {"path": '/p/{}'.format(i), "name": name, "type": "file", "watched": i % 2, "image": None}
         for i, name in enumerate(["Альфа", "Бета", "Alpha", "Beta", "9 songs"] * 8)
     ]
     grid.set_items(items, alphabetical=True)

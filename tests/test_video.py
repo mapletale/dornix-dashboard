@@ -1,3 +1,7 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+
 def test_lists_are_reused_until_the_database_changes(sandbox):
     from dornix_dashboard.core import database
     from dornix_dashboard.core.video import VideoManager

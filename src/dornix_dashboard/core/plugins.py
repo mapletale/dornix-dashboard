@@ -1,8 +1,8 @@
-"""Pluggable providers: where the weather, media servers and calendars come from.
+# -*- coding: utf-8 -*-
+"""Pluggable providers: where the weather comes from.
 
-Each kind of provider is a small, documented interface (see the classes
-in services/weather.py, services/media_servers/base.py and
-services/calendar_ics.py). The ones that ship with the program register
+Each kind of provider is a small, documented interface (see
+WeatherProvider in services/weather.py). The ones that ship with the program register
 themselves when their module is imported; anyone can add another by
 putting a ``.py`` file in the plugins folder (``PLUGINS_DIR``, by default
 ``<data folder>/plugins``). Such a file is ordinary Python that calls
@@ -27,24 +27,28 @@ dashboard from starting. Plugins written for versions before 3.0 import
 for them (see ``_legacy_aliases``).
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
-import importlib.util
+import collections
+import imp
+import importlib
 import os
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("Plugins")
 
-KINDS = ("weather", "media_server", "calendar")
+KINDS = ("weather",)
 
-_registry: dict[str, dict[str, type]] = {kind: {} for kind in KINDS}
-_loaded_files: list[str] = []
-_failed_files: list[tuple[str, str]] = []
+# Ordered: the built-in providers first, in the order they registered.
+_registry = dict((kind, collections.OrderedDict()) for kind in KINDS)
+_loaded_files = []
+_failed_files = []
 
 
-def register(kind: str, provider: type) -> type:
+def register(kind, provider):
     """Make `provider` available under its ``name``. Usable as a decorator."""
     if kind not in _registry:
         raise ValueError("unknown provider kind %r (known: %s)" % (kind, ", ".join(KINDS)))
@@ -57,18 +61,18 @@ def register(kind: str, provider: type) -> type:
     return provider
 
 
-def get(kind: str, name: str) -> type | None:
+def get(kind, name):
     _ensure_builtin(kind)
     return _registry.get(kind, {}).get(name)
 
 
-def available(kind: str) -> list[type]:
+def available(kind):
     """Registered providers of one kind, built-in ones first."""
     _ensure_builtin(kind)
     return list(_registry.get(kind, {}).values())
 
 
-def names(kind: str) -> list[str]:
+def names(kind):
     return [provider.name for provider in available(kind)]
 
 
@@ -77,16 +81,11 @@ def names(kind: str) -> list[str]:
 # nothing until somebody asks for it.
 _BUILTIN = {
     "weather": ("dornix_dashboard.services.weather",),
-    "media_server": (
-        "dornix_dashboard.services.media_servers.jellyfin",
-        "dornix_dashboard.services.media_servers.plex",
-    ),
-    "calendar": ("dornix_dashboard.services.calendar_ics",),
 }
-_builtin_done: set[str] = set()
+_builtin_done = set()
 
 
-def _ensure_builtin(kind: str) -> None:
+def _ensure_builtin(kind):
     if kind in _builtin_done:
         return
     _builtin_done.add(kind)
@@ -97,7 +96,7 @@ def _ensure_builtin(kind: str) -> None:
             log.exception("Built-in %s provider %s failed to load", kind, module)
 
 
-def plugins_dir() -> str | None:
+def plugins_dir():
     folder = getattr(config, "PLUGINS_DIR", None)
     if folder is None and getattr(config, "DATA_DIR", None):
         folder = os.path.join(config.DATA_DIR, "plugins")
@@ -116,19 +115,18 @@ def _legacy_aliases():
     for interfaces in _BUILTIN.values():
         for module in interfaces:
             try:
-                importlib.import_module(
-                    module.rsplit(".", 1)[0] + ".base" if "media_servers" in module else module
-                )
+                importlib.import_module(str(module))
             except Exception:
                 pass
     for name, module in (("core", core), ("services", services), ("config", config)):
-        sys.modules.setdefault(name, module)
+        sys.modules.setdefault(str(name), module)
     for full in list(sys.modules):
         if full.startswith(("dornix_dashboard.core.", "dornix_dashboard.services.")):
-            sys.modules.setdefault(full[len("dornix_dashboard.") :], sys.modules[full])
+            if sys.modules[full] is not None:
+                sys.modules.setdefault(full[len("dornix_dashboard."):], sys.modules[full])
 
 
-def load_user_plugins(folder: str | None = None) -> list[str]:
+def load_user_plugins(folder=None):
     """Run every .py file in the plugins folder once. Returns the files loaded."""
     folder = folder or plugins_dir()
     if not folder or not os.path.isdir(folder):
@@ -142,12 +140,11 @@ def load_user_plugins(folder: str | None = None) -> list[str]:
             continue
         module_name = "dashboard_plugin_" + os.path.splitext(name)[0]
         try:
-            spec = importlib.util.spec_from_file_location(module_name, path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
+            # The module name must be a native string on Python 2.
+            imp.load_source(str(module_name), path)
         except Exception as exc:
             log.exception("Plugin %s failed to load", path)
-            _failed_files.append((path, str(exc)))
+            _failed_files.append((path, to_text(exc)))
             continue
         _loaded_files.append(path)
         loaded.append(path)
@@ -155,7 +152,7 @@ def load_user_plugins(folder: str | None = None) -> list[str]:
     return loaded
 
 
-def report() -> dict:
+def report():
     """What the System screen shows."""
     return {
         "loaded": list(_loaded_files),

@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """Per-user folders (XDG) and moving files out of pre-3.0 places."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import json
 import os
@@ -15,6 +18,23 @@ linux_only = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="XD
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
+
+
+def _run(args, env):
+    child = subprocess.Popen(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = child.communicate()
+    return child.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+
+
+def _clean_env(home, extra=None):
+    env = dict((str(k), str(v)) for k, v in os.environ.items()
+               if not k.startswith(("XDG_", "DASHBOARD_")))
+    env[str("HOME")] = str(home)
+    env[str("PYTHONPATH")] = str(SRC)
+    env.setdefault(str("LC_ALL"), str("C.UTF-8"))
+    for key, value in (extra or {}).items():
+        env[str(key)] = str(value)
+    return env
 
 
 def test_xdg_defaults_and_variables(tmp_path, monkeypatch):
@@ -60,19 +80,10 @@ def test_move_into_place(tmp_path):
 
 
 def _config_in(home, code, extra_env=None):
-    env = dict(os.environ)
-    for name in list(env):
-        if name.startswith(("XDG_", "DASHBOARD_")):
-            del env[name]
-    env["HOME"] = str(home)
-    env["PYTHONPATH"] = SRC
-    env.update(extra_env or {})
     script = "import json\nfrom dornix_dashboard import config\n" + code
-    result = subprocess.run(
-        [sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=60
-    )
-    assert result.returncode == 0, result.stderr
-    return json.loads(result.stdout.strip().splitlines()[-1])
+    code_, out, err = _run([sys.executable, "-c", script], _clean_env(home, extra_env))
+    assert code_ == 0, err
+    return json.loads(out.strip().splitlines()[-1])
 
 
 @linux_only
@@ -175,7 +186,7 @@ def test_folders_of_the_old_name_are_taken_over(tmp_path, monkeypatch):
     environ = {}
     old = tmp_path / ".local" / "share" / paths.LEGACY_APP_NAME
     old.mkdir(parents=True)
-    (old / "favorites.json").write_text("[]")
+    (old / "favorites.json").write_text(u"[]")
     new = paths.adopted_user_dir("data", "linux", environ)
     assert new == os.path.join(str(tmp_path), ".local", "share", "dornix-dashboard")
     assert os.path.isfile(os.path.join(new, "favorites.json"))

@@ -1,0 +1,7 @@
+#!/usr/bin/env python2
+# Launcher used when setup.py runs without setuptools (plain distutils).
+import sys
+
+from dornix_dashboard.selftest import main
+
+sys.exit(main())

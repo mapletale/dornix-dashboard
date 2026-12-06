@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import pytest
 
 from dornix_dashboard import config
@@ -10,18 +13,18 @@ def fake_tools(monkeypatch):
     state = {"installed": set(), "volume": 40, "calls": []}
 
     def which(tool):
-        return f"/usr/bin/{tool}" if tool in state["installed"] else None
+        return '/usr/bin/{}'.format(tool) if tool in state["installed"] else None
 
     def run(cmd, timeout, capture=True):
         state["calls"].append(cmd)
         tool, args = cmd[0], cmd[1:]
         if tool == "wpctl" and args[0] == "get-volume":
-            return 0, f"Volume: {state['volume'] / 100:.2f}\n".encode()
+            return 0, 'Volume: {:.2f}\n'.format(state['volume'] / 100).encode()
         if tool == "wpctl" and args[0] == "set-volume":
             state["volume"] = int(args[2].rstrip("%"))
             return 0, b""
         if tool == "amixer" and "get" in args:
-            return 0, f"  Front Left: Playback 26214 [{state['volume']}%] [on]".encode()
+            return 0, '  Front Left: Playback 26214 [{}%] [on]'.format(state['volume']).encode()
         if tool == "amixer" and "sset" in args:
             state["volume"] = int(args[-1].rstrip("%"))
             return 0, b""

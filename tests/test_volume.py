@@ -1,11 +1,14 @@
+# -*- coding: utf-8 -*-
 """core.volume: the players' level survives libVLC and the sound server."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 from dornix_dashboard import config
 from dornix_dashboard.core import volume as volume_module
 from dornix_dashboard.core.volume import VolumeGuard
 
 
-class Libvlc:
+class Libvlc(object):
     """libVLC's volume rules, which the plain fake player does not follow.
 
     version=3: a volume can only be read or set while an audio output
@@ -25,7 +28,7 @@ class Libvlc:
         self.remembered = remembered
         player.audio_get_volume = self._get
         player.audio_set_volume = self._set
-        player.audio_get_mute = lambda: int(self.muted) if self.output or version == 2 else -1
+        player.audio_get_mute = lambda: (int(self.muted) if self.output or version == 2 else -1)
         player.audio_set_mute = self._mute
         original_play, original_stop = player.play, player.stop
 
@@ -68,7 +71,7 @@ def run_jobs(jobs, rounds=50):
         jobs.pop(0)()
 
 
-class Clock:
+class Clock(object):
     def __init__(self):
         self.now = 100.0
 

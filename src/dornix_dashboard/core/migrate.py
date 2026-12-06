@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Bring settings and data over from a version that ran from its own folder.
 
     dornix-dashboard --import ~/smart_dashboard
@@ -9,11 +10,14 @@ This copies (never moves) them to the per-user folders, so the old folder
 stays as it was and can be deleted once the new version works.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 import shutil
 
 from dornix_dashboard import config
 from dornix_dashboard.core import config_upgrade
+from dornix_dashboard.core.compat import string_types
 
 PATH_SUFFIXES = ("_DIR", "_FILE", "_SOUND")
 
@@ -33,7 +37,7 @@ def _relative_paths(path):
     for name, value in namespace.items():
         if not name.isupper() or not name.endswith(PATH_SUFFIXES):
             continue
-        if value == before.get(name) or not isinstance(value, str) or not value:
+        if value == before.get(name) or not isinstance(value, string_types) or not value:
             continue
         if not os.path.isabs(os.path.expanduser(value)):
             found[name] = value

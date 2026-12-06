@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Paginated poster grid.
 
 set_items() and select_path() are deliberately different in cost:
@@ -6,8 +7,13 @@ existing widgets. Rebuilding on every click made the whole tab visibly
 flicker on slow hardware.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import math
-import tkinter as tk
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T

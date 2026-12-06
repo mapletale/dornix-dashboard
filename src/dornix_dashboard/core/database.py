@@ -1,10 +1,14 @@
+# -*- coding: utf-8 -*-
 """SQLite layer. The single source of truth for library and watch state."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import sqlite3
 import time
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import to_text, string_types
 
 log = get_logger("DB")
 
@@ -84,7 +88,7 @@ def _changed():
     _REVISION[0] += 1
 
 
-class _TrackedConnection:
+class _TrackedConnection(object):
     """An sqlite3 connection that bumps the revision when it writes.
 
     Bumped when a write statement runs and again when it is committed, so
@@ -130,7 +134,31 @@ def _seed_threshold():
     return int(getattr(config, "PROGRESS_SEED_THRESHOLD_SEC", 15))
 
 
-class DatabaseManager:
+class Row(tuple):
+    """sqlite3.Row that also takes unicode column names.
+
+    Python 2's sqlite3.Row only accepts byte strings as keys, and every
+    literal in this code base is unicode.
+    """
+
+    def __new__(cls, cursor, values):
+        row = tuple.__new__(cls, values)
+        row._names = [to_text(column[0]) for column in cursor.description]
+        return row
+
+    def __getitem__(self, key):
+        if isinstance(key, string_types):
+            try:
+                return tuple.__getitem__(self, self._names.index(to_text(key)))
+            except ValueError:
+                raise IndexError("No item with that key")
+        return tuple.__getitem__(self, key)
+
+    def keys(self):
+        return list(self._names)
+
+
+class DatabaseManager(object):
     def __init__(self, db_path=None):
         self.db_path = db_path or config.DATABASE_FILE
         self._init_db()
@@ -140,8 +168,10 @@ class DatabaseManager:
         # the same moment; wait for the other writer instead of failing at
         # once with "database is locked".
         conn = sqlite3.connect(self.db_path, timeout=20)
-        conn.text_factory = str
-        conn.row_factory = sqlite3.Row
+        # Text comes back as unicode; a stray non-UTF-8 byte in an old row
+        # becomes U+FFFD instead of failing the whole query.
+        conn.text_factory = lambda data: data.decode("utf-8", "replace")
+        conn.row_factory = Row
         return _TrackedConnection(conn)
 
     def _init_db(self):
@@ -156,7 +186,7 @@ class DatabaseManager:
             conn.execute(SCHEMA)
             for column, coltype in MIGRATIONS:
                 try:
-                    conn.execute(f"ALTER TABLE videos ADD COLUMN {column} {coltype}")
+                    conn.execute('ALTER TABLE videos ADD COLUMN {} {}'.format(column, coltype))
                 except sqlite3.OperationalError:
                     pass  # already present
             for statement in INDEXES:
@@ -562,7 +592,7 @@ class DatabaseManager:
                     (key, time.time()),
                 )
                 conn.execute(
-                    f"UPDATE track_prefs SET {kind}=?, updated=? WHERE key=?",
+                    'UPDATE track_prefs SET {}=?, updated=? WHERE key=?'.format(kind),
                     (name, time.time(), key),
                 )
         finally:

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Network streams for the Video screen: "Open network stream", as in VLC.
 
 A stronger PC can serve a film over the network (VLC's own "Stream"
@@ -12,17 +13,21 @@ and SFTP. A bare "host:port/path" is taken as http. Local files are not
 streams and are refused here: they belong in the library.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import re
 import threading
 import time
-from urllib.parse import urlsplit, urlunsplit
+
+try:
+    from urlparse import urlsplit, urlunsplit
+except ImportError:  # Python 3, for development checks
+    from urllib.parse import urlsplit, urlunsplit
 
 from dornix_dashboard import config
 from dornix_dashboard.core import state
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import string_types, to_text
 from dornix_dashboard.core.utils import get_logger, redact_url
 
 log = get_logger("Streams")
@@ -58,10 +63,10 @@ _BARE_HOST_RE = re.compile(r"^[A-Za-z0-9.-]+(:\d{1,5})?(/.*)?$")
 
 
 class StreamError(ValueError):
-    """An address that cannot be played; str() is a message for the user."""
+    """An address that cannot be played; to_text() is a message for the user."""
 
 
-def normalize_url(text) -> str:
+def normalize_url(text):
     """The address ready for libvlc, or StreamError with a readable reason.
 
     Spaces around it are dropped, a bare "192.168.1.5:8080/live" becomes
@@ -99,7 +104,7 @@ def normalize_url(text) -> str:
     return url
 
 
-def display_url(url) -> str:
+def display_url(url):
     """The address for the screen and the log: passwords and tokens hidden."""
     url = to_text(url)
     try:
@@ -116,7 +121,7 @@ def display_url(url) -> str:
     return redact_url(url)
 
 
-def default_name(url) -> str:
+def default_name(url):
     """A short label for an address: host and the last part of the path."""
     try:
         parts = urlsplit(to_text(url))
@@ -137,7 +142,7 @@ def default_name(url) -> str:
     return (label or display_url(url))[:MAX_NAME]
 
 
-def caching_ms() -> int:
+def caching_ms():
     """STREAM_NETWORK_CACHING_MS, kept within what libvlc accepts."""
     try:
         value = int(getattr(config, "STREAM_NETWORK_CACHING_MS", 1000))
@@ -147,12 +152,12 @@ def caching_ms() -> int:
     return max(0, min(60000, value))
 
 
-def valid_option(option) -> bool:
+def valid_option(option):
     """True for a per-media libvlc option such as ":http-reconnect"."""
     return bool(_OPTION_RE.match(to_text(option).strip()))
 
 
-def media_options(url) -> list:
+def media_options(url):
     """libvlc per-media options for one stream."""
     options = [":network-caching=%d" % caching_ms()]
     if url.startswith(("rtsp://", "rtsps://")) and getattr(config, "STREAM_RTSP_TCP", True):
@@ -168,7 +173,7 @@ def media_options(url) -> list:
     return options
 
 
-def saved_streams() -> list:
+def saved_streams():
     """STREAM_URLS from the settings: [(name, url)], invalid ones skipped."""
     found = []
     for entry in getattr(config, "STREAM_URLS", None) or ():
@@ -176,7 +181,7 @@ def saved_streams() -> list:
             name, url = entry
         else:
             name, url = None, entry
-        if not isinstance(url, str):
+        if not isinstance(url, string_types):
             log.warning("Ignoring STREAM_URLS entry %r: not an address", entry)
             continue
         try:
@@ -188,19 +193,19 @@ def saved_streams() -> list:
     return found
 
 
-class StreamHistory:
+class StreamHistory(object):
     """Recently played addresses, newest first, in DATA_DIR/streams.json."""
 
-    def __init__(self, persist: bool = True, limit=None):
+    def __init__(self, persist=True, limit=None):
         self.persist = persist
         self._lock = threading.Lock()
-        self.items: list[dict] = []
+        self.items = []
         self._limit = limit
         if persist:
             self._load()
 
     @property
-    def limit(self) -> int:
+    def limit(self):
         value = self._limit
         if value is None:
             value = getattr(config, "STREAM_HISTORY_SIZE", 10)
@@ -209,7 +214,7 @@ class StreamHistory:
         except (TypeError, ValueError):
             return 10
 
-    def _load(self) -> None:
+    def _load(self):
         data = state.load(STATE_FILE, {})
         items = []
         for raw in data.get("recent", []) if isinstance(data, dict) else []:
@@ -228,17 +233,17 @@ class StreamHistory:
             )
         self.items = items[: self.limit]
 
-    def _save(self) -> None:
+    def _save(self):
         if self.persist:
             with self._lock:
                 data = [dict(item) for item in self.items]
             state.save(STATE_FILE, {"recent": data})
 
-    def recent(self) -> list:
+    def recent(self):
         with self._lock:
             return [dict(item) for item in self.items]
 
-    def remember(self, url, name=None, now=None) -> None:
+    def remember(self, url, name=None, now=None):
         """Put an address at the top of the list (moving it if present)."""
         limit = self.limit
         with self._lock:
@@ -259,7 +264,7 @@ class StreamHistory:
             del self.items[limit:]
         self._save()
 
-    def forget(self, url) -> bool:
+    def forget(self, url):
         with self._lock:
             before = len(self.items)
             self.items = [item for item in self.items if item["url"] != url]
@@ -268,7 +273,7 @@ class StreamHistory:
             self._save()
         return changed
 
-    def clear(self) -> None:
+    def clear(self):
         with self._lock:
             self.items = []
         self._save()

@@ -1,19 +1,19 @@
+# -*- coding: utf-8 -*-
 """Disk-backed poster thumbnail cache.
 
 Decoding a full-size poster on every grid render is by far the most
 expensive thing the UI does on slow hardware. Each thumbnail is produced
 once, stored as PNG and reused until the source file changes.
 """
-
 import collections
 import hashlib
 import os
-import queue
 import threading
 import time
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread
+from dornix_dashboard.core.compat import queue, text_type, to_fs
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Thumbs")
@@ -23,7 +23,6 @@ log = get_logger("Thumbs")
 # cache generation, and keeps the cache testable without a display.
 try:
     from PIL import Image, ImageEnhance, ImageOps
-
     HAS_IMAGING = True
 except ImportError:
     Image = ImageEnhance = ImageOps = None
@@ -43,7 +42,7 @@ def resampling_filter(image_module, *names):
     if image_module is None:
         return None
     places = [getattr(image_module, "Resampling", None), image_module]
-    for name in (*names, "BICUBIC"):
+    for name in names + ("BICUBIC",):
         for place in places:
             value = getattr(place, name, None) if place is not None else None
             if value is not None:
@@ -56,16 +55,13 @@ _LANCZOS = resampling_filter(Image, "LANCZOS", "ANTIALIAS")
 
 try:
     from PIL import ImageTk
-
     HAS_IMAGETK = True
 except ImportError:
     ImageTk = None
     HAS_IMAGETK = False
     if HAS_IMAGING:
-        log.warning(
-            "Pillow is present but ImageTk is missing (Debian/Ubuntu "
-            "system Python: sudo apt install python3-pil.imagetk)"
-        )
+        log.warning("Pillow is present but ImageTk is missing; install "
+                    "python-pil.imagetk to see posters")
 
 HAS_PIL = HAS_IMAGING and HAS_IMAGETK
 
@@ -80,7 +76,7 @@ MEMORY_LIMIT = 150
 BUILD_PAUSE_SEC = 0.05
 
 
-class ThumbnailCache:
+class ThumbnailCache(object):
     """Poster thumbnails, built once on a background thread.
 
     One worker thread builds everything, so two requests for the same
@@ -108,19 +104,17 @@ class ThumbnailCache:
 
     def _cache_path(self, src, width, height, dimmed):
         key = src
-        if isinstance(key, str):
+        if isinstance(key, text_type):
             key = key.encode("utf-8", "replace")
         digest = hashlib.md5(key).hexdigest()
-        return os.path.join(
-            self.cache_dir, "%s_%dx%d%s.png" % (digest, width, height, "_dim" if dimmed else "")
-        )
+        return os.path.join(self.cache_dir, "%s_%dx%d%s.png" % (
+            digest, width, height, "_dim" if dimmed else ""))
 
     def _is_fresh(self, src, cache_file):
         try:
-            return os.path.exists(cache_file) and os.path.getmtime(cache_file) >= os.path.getmtime(
-                src
-            )
-        except OSError:
+            return (os.path.exists(cache_file)
+                    and os.path.getmtime(cache_file) >= os.path.getmtime(src))
+        except EnvironmentError:
             return False
 
     # -- memory ------------------------------------------------------------
@@ -165,9 +159,9 @@ class ThumbnailCache:
                 photo = ImageTk.PhotoImage(Image.open(cache_file))
                 self._remember(memo_key, photo)
                 return photo
-            if not os.path.exists(src):
+            if not os.path.exists(to_fs(src)):
                 return None
-            if not self._is_fresh(src, cache_file):
+            if not self._is_fresh(to_fs(src), cache_file):
                 if on_ready is not None:
                     self._enqueue(src, width, height, dimmed, on_ready)
                     return None
@@ -189,7 +183,7 @@ class ThumbnailCache:
         if not HAS_IMAGING or not src:
             return None
         try:
-            native = src
+            native = to_fs(src)
             if not os.path.exists(native):
                 return None
             cache_file = self._cache_path(src, width, height, dimmed)
@@ -210,22 +204,23 @@ class ThumbnailCache:
         except Exception:
             pass
         img.load()
-        # Crop to the cell's aspect (keeping faces, which sit high on a
-        # poster) and resample with Lanczos: a modern CPU does this in a
-        # few milliseconds, and the cache means it happens once.
+        # Downscale in two steps: a cheap draft-quality reduction first,
+        # then a filtered resize. Plain NEAREST made posters jagged.
         img = img.convert("RGB")
-        img = ImageOps.fit(img, (width, height), method=_LANCZOS, centering=(0.5, 0.35))
+        if img.size[0] > width * 2 or img.size[1] > height * 2:
+            img.thumbnail((width * 2, height * 2), Image.NEAREST)
+        img = img.resize((width, height), getattr(Image, "BILINEAR", 2))
         if dimmed:
             img = ImageEnhance.Brightness(img).enhance(0.38)
         temporary = "%s.%d.tmp" % (cache_file, os.getpid())
         try:
             img.save(temporary, "PNG")
-            os.replace(temporary, cache_file)
+            os.rename(temporary, cache_file)
         finally:
             if os.path.exists(temporary):
                 try:
                     os.remove(temporary)
-                except OSError:
+                except EnvironmentError:
                     pass
 
     def _enqueue(self, src, width, height, dimmed, on_ready=None):
@@ -236,7 +231,8 @@ class ThumbnailCache:
             self._pending.add(key)
             self._jobs.put((key, on_ready))
             if self._worker is None or not self._worker.is_alive():
-                self._worker = threading.Thread(target=self._work, name="Thumbnails")
+                self._worker = threading.Thread(target=self._work,
+                                                name="Thumbnails")
                 self._worker.daemon = True
                 self._worker.start()
 
@@ -269,7 +265,8 @@ class ThumbnailCache:
             if time.time() - started > 0.01:  # a poster was built, not just checked
                 time.sleep(BUILD_PAUSE_SEC)
 
-    def warm(self, sources, width, height, dimmed_too=True, on_done=None):
+    def warm(self, sources, width, height, dimmed_too=True,
+             on_done=None):
         """Build thumbnails ahead of time, off the UI thread.
 
         Only needs Pillow, no Tk. on_done(count) runs on the Tk thread
@@ -296,7 +293,8 @@ class ThumbnailCache:
                     queued += 1
 
         if queued:
-            log.info("Queued %d thumbnail(s) to build in the background", queued)
+            log.info("Queued %d thumbnail(s) to build in the background",
+                     queued)
         if on_done:
             # Queued after the builds, so it runs when they are done.
             self._enqueue_marker(lambda: on_done(queued))
@@ -306,7 +304,8 @@ class ThumbnailCache:
         with self._lock:
             self._jobs.put(((None, 0, 0, False), callback))
             if self._worker is None or not self._worker.is_alive():
-                self._worker = threading.Thread(target=self._work, name="Thumbnails")
+                self._worker = threading.Thread(target=self._work,
+                                                name="Thumbnails")
                 self._worker.daemon = True
                 self._worker.start()
 
@@ -319,7 +318,8 @@ class ThumbnailCache:
         """
         if not os.path.exists(self.cache_dir):
             return 0
-        keep = ("_%dx%d.png" % (width, height), "_%dx%d_dim.png" % (width, height))
+        keep = ("_%dx%d.png" % (width, height),
+                "_%dx%d_dim.png" % (width, height))
         removed = 0
         try:
             for name in os.listdir(self.cache_dir):
@@ -330,9 +330,9 @@ class ThumbnailCache:
                     try:
                         os.remove(os.path.join(self.cache_dir, name))
                         removed += 1
-                    except OSError:
+                    except EnvironmentError:
                         pass
-        except OSError:
+        except EnvironmentError:
             return 0
         if removed:
             log.info("Removed %d stale thumbnail file(s)", removed)

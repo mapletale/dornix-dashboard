@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Top status strip: clock, date, air quality, weather and live indicators.
 
 Everything shares one band so the content area keeps as much height as
@@ -6,9 +7,17 @@ drawn in the same face at the same size so they read as a matched pair;
 their smaller companion text stacks underneath each.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import datetime
-import tkinter as tk
-import tkinter.font as tkfont
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkFont as tkfont
+except ImportError:
+    import tkinter.font as tkfont
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
@@ -42,7 +51,7 @@ class StatusBar(tk.Frame):
         timer_service,
         on_timer_click=None,
         sleep_timer=None,
-        **kwargs,
+        **kwargs
     ):
         tk.Frame.__init__(self, parent, bg=T.BG_SURFACE, height=T.STATUS_BAR_H, **kwargs)
         self.pack_propagate(False)
@@ -239,7 +248,7 @@ class StatusBar(tk.Frame):
             return icon
         if style == "text":
             return label
-        return f"{icon} {label}"
+        return '{} {}'.format(icon, label)
 
     @property
     def now_playing(self):

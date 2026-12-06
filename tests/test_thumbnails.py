@@ -1,16 +1,20 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 
 import pytest
+from helpers import touch, wait_for
 
 from dornix_dashboard.core import thumbnails as th
-from helpers import touch, wait_for
+from dornix_dashboard.core.compat import to_text
 
 
 @pytest.fixture
 def cache(sandbox, monkeypatch):
     monkeypatch.setattr(th, "HAS_IMAGING", True)
     monkeypatch.setattr(th, "HAS_IMAGETK", True)
-    return th.ThumbnailCache(cache_dir=str(sandbox / "thumbs"))
+    return th.ThumbnailCache(cache_dir=to_text(sandbox / "thumbs"))
 
 
 def test_build_happens_in_background_and_dedups(cache, sandbox):
@@ -37,9 +41,9 @@ def test_memory_cache_is_bounded(cache):
 def test_real_poster_is_cropped_to_cell(sandbox):
     from PIL import Image
 
-    src = str(sandbox / "poster.png")
+    src = to_text(sandbox / "poster.png")
     Image.new("RGB", (600, 900), "red").save(src)
-    cache = th.ThumbnailCache(cache_dir=str(sandbox / "thumbs"))
+    cache = th.ThumbnailCache(cache_dir=to_text(sandbox / "thumbs"))
     out = cache.ensure_cached(src, 160, 120)
     assert out and os.path.exists(out)
     with Image.open(out) as result:
@@ -51,20 +55,20 @@ def test_real_poster_is_cropped_to_cell(sandbox):
 def test_resampling_filter_on_every_pil_generation():
     from dornix_dashboard.core.thumbnails import resampling_filter
 
-    class Old:  # PIL 1.1.7 / Pillow < 2.7: ANTIALIAS only
+    class Old(object):  # PIL 1.1.7 / Pillow < 2.7: ANTIALIAS only
         ANTIALIAS, BICUBIC = 1, 3
 
-    class Middle:  # Pillow 2.7 - 9.0
+    class Middle(object):  # Pillow 2.7 - 9.0
         LANCZOS = ANTIALIAS = 1
         BICUBIC = 3
 
-    class New:  # Pillow >= 10: Image.Resampling, no ANTIALIAS
-        class Resampling:
+    class New(object):  # Pillow >= 10: Image.Resampling, no ANTIALIAS
+        class Resampling(object):
             LANCZOS, BICUBIC = "lanczos", "bicubic"
 
         BICUBIC = 3
 
-    class Bare:
+    class Bare(object):
         BICUBIC = 3
 
     assert resampling_filter(Old, "LANCZOS", "ANTIALIAS") == 1

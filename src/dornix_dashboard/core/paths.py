@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Per-user folders, and moving files left where older versions put them.
 
 Linux and other XDG systems follow the XDG Base Directory specification:
@@ -13,6 +14,8 @@ Nothing here writes outside the user's home folder.
 
 This module must not import config: config imports it.
 """
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import shutil
@@ -89,5 +92,5 @@ def move_into_place(old, new):
             os.makedirs(folder)
         shutil.move(old, new)
         return new
-    except OSError:
+    except (IOError, OSError):
         return old

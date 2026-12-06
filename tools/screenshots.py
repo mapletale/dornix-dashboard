@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Make the README screenshots with made-up demo data.
 
     xvfb-run -a -s "-screen 0 1024x600x24" python tools/screenshots.py OUT_DIR [WxH] [LANG]
@@ -10,6 +11,9 @@ folder and OUT_DIR is written. Needs Pillow (posters) and ImageMagick.
 Runs on Python 2.7 and 3.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+import io
 import os
 import shutil
 import subprocess
@@ -23,7 +27,7 @@ SIZE = sys.argv[2] if len(sys.argv) > 2 else "1024x600"
 LANG = sys.argv[3] if len(sys.argv) > 3 else "en"
 
 HOME = tempfile.mkdtemp(prefix="dashboard_demo_")
-os.environ["HOME"] = str(HOME)
+os.environ[str("HOME")] = str(HOME)
 for name in (
     "XDG_CONFIG_HOME",
     "XDG_DATA_HOME",
@@ -81,7 +85,7 @@ def write(path, data=b""):
     folder = os.path.dirname(path)
     if not os.path.isdir(folder):
         os.makedirs(folder)
-    with open(path, "wb") as handle:
+    with io.open(path, "wb") as handle:
         handle.write(data)
 
 
@@ -99,9 +103,7 @@ def poster(path, title, year, colour):
     try:
         # Basic layout: Pillow's optional libraqm has crashed with
         # mismatched system libraries, and posters need no complex scripts.
-        basic = (
-            {"layout_engine": ImageFont.LAYOUT_BASIC} if hasattr(ImageFont, "LAYOUT_BASIC") else {}
-        )
+        basic = {"layout_engine": ImageFont.LAYOUT_BASIC} if hasattr(ImageFont, "LAYOUT_BASIC") else {}
         big = ImageFont.truetype(font_path, 40, **basic)
         small = ImageFont.truetype(font_path, 26, **basic)
     except Exception:

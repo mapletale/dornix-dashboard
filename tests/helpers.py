@@ -1,17 +1,20 @@
+# -*- coding: utf-8 -*-
 """Small helpers shared by the tests."""
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import time
+import io
+from dornix_dashboard.core.compat import makedirs, to_text
 
 
 def wait_for(predicate, timeout=2.0):
     """Drain the Tk-thread queue until predicate() is true."""
     from dornix_dashboard.core import mainthread
 
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
         mainthread.drain()
         if predicate():
             return True
@@ -21,14 +24,14 @@ def wait_for(predicate, timeout=2.0):
 
 
 def touch(base, relative, content=""):
-    path = os.path.join(str(base), relative)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
+    path = os.path.join(to_text(base), relative)
+    makedirs(os.path.dirname(path))
+    with io.open(path, "w", encoding="utf-8") as handle:
         handle.write(content)
     return path
 
 
-class Scheduler:
+class Scheduler(object):
     """Stands in for the Tk root's after()/after_cancel(): jobs are kept
     and run only when the test calls run()."""
 
@@ -51,7 +54,7 @@ class Scheduler:
         return len(jobs)
 
 
-class FakeEngine:
+class FakeEngine(object):
     """The bits of AudioEngine the alarm and sleep timer use."""
 
     SOURCE_NONE = None
@@ -95,7 +98,7 @@ class FakeEngine:
         self.source = None
 
 
-class FakeSfx:
+class FakeSfx(object):
     def __init__(self):
         self.calls = []
 
@@ -104,3 +107,10 @@ class FakeSfx:
 
     def play_alarm(self, **kwargs):
         self.calls.append(("alarm", kwargs))
+
+
+class Namespace(object):
+    """types.SimpleNamespace, which Python 2 does not have."""
+
+    def __init__(self, **values):
+        self.__dict__.update(values)

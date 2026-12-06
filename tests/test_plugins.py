@@ -1,22 +1,25 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import sys
 import textwrap
 
 import pytest
 
 from dornix_dashboard.core import plugins
+from dornix_dashboard.core.compat import to_text
 
 
 def test_builtin_providers_are_listed():
-    assert {"open-meteo", "owm"} <= set(plugins.names("weather"))
-    assert {"jellyfin", "plex"} <= set(plugins.names("media_server"))
-    assert "ics" in plugins.names("calendar")
+    assert plugins.names("weather")[:2] == ["open-meteo", "owm"]
+    assert plugins.KINDS == ("weather",)
 
 
 def test_register_checks_its_input():
     with pytest.raises(ValueError):
-        plugins.register("nonsense", type("X", (), {"name": "x"}))
+        plugins.register("nonsense", type(str("X"), (), {"name": "x"}))
     with pytest.raises(ValueError):
-        plugins.register("weather", type("X", (), {}))
+        plugins.register("weather", type(str("X"), (), {}))
 
 
 def test_user_plugins_load_and_failures_are_contained(tmp_path):
@@ -40,13 +43,13 @@ def test_user_plugins_load_and_failures_are_contained(tmp_path):
     )
     (tmp_path / "broken.py").write_text("raise RuntimeError('boom')\n", encoding="utf-8")
     (tmp_path / "_private.py").write_text("raise RuntimeError('never run')\n", encoding="utf-8")
-    loaded = plugins.load_user_plugins(str(tmp_path))
+    loaded = plugins.load_user_plugins(to_text(tmp_path))
     assert [p.rsplit("/", 1)[-1] for p in loaded] == ["good.py"]
     assert plugins.get("weather", "test-fixed") is not None
     report = plugins.report()
     assert any("broken.py" in path and "boom" in error for path, error in report["failed"])
     # A second call does not run the same file again.
-    assert plugins.load_user_plugins(str(tmp_path)) == []
+    assert plugins.load_user_plugins(to_text(tmp_path)) == []
 
 
 def test_missing_folder():
@@ -67,9 +70,7 @@ def test_pre_3_plugin_imports_still_work(tmp_path, monkeypatch):
     )
     for name in ("core", "services", "config"):
         monkeypatch.delitem(sys.modules, name, raising=False)
-    monkeypatch.setattr(
-        plugins, "_registry", dict((k, dict(v)) for k, v in plugins._registry.items())
-    )
+    monkeypatch.setattr(plugins, "_registry", dict((k, dict(v)) for k, v in plugins._registry.items()))
     monkeypatch.setattr(plugins, "_loaded_files", [])
     loaded = plugins.load_user_plugins(str(folder))
     assert loaded == [str(folder / "old_style.py")]

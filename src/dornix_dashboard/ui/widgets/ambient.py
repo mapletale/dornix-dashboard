@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """The idle screen and the night screen, drawn over the whole window.
 
 A single Canvas placed on top of everything: a large clock, the date, the
@@ -11,13 +12,18 @@ the screen never presses a button by accident.
 When it shows is decided by core.ambient.AmbientPolicy.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import datetime
 import os
 import random
-import threading
 import time
-import tkinter as tk
-import tkinter.font as tkfont
+try:
+    import Tkinter as tk
+    import tkFont as tkfont
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+    import tkinter.font as tkfont
 
 from dornix_dashboard import config
 from dornix_dashboard.core import display, mainthread
@@ -27,6 +33,7 @@ from dornix_dashboard.core.i18n import format_long_date
 from dornix_dashboard.core.thumbnails import HAS_PIL, Image, ImageOps, ImageTk
 from dornix_dashboard.core.utils import format_duration, get_logger
 from dornix_dashboard.ui.widgets.forecast import hour_label, hour_text
+from dornix_dashboard.core.compat import start_daemon
 
 log = get_logger("Ambient")
 
@@ -67,7 +74,7 @@ def fit_photo(image, width, height, mode="contain"):
     return image.resize(size)
 
 
-class AmbientScreen:
+class AmbientScreen(object):
     def __init__(
         self, root, weather=None, timers=None, video_player=None, now_playing=None, next_alarm=None
     ):
@@ -84,13 +91,13 @@ class AmbientScreen:
         self.screen_is_off = False
         self.last_activity = time.time()
 
+        self._portrait = False
         self.photos = []
         self._photo_index = -1
         self._photo_image = None  # keeps the PhotoImage alive
         self._photo_shown_at = 0.0
         self._photo_loading = False
         self._shift = (0, 0)
-        self._portrait = False
 
         self.canvas = tk.Canvas(root, bg="#000000", highlightthickness=0, bd=0)
         try:
@@ -108,7 +115,7 @@ class AmbientScreen:
             return
         folder = getattr(config, "IDLE_PHOTOS_DIR", None)
         if folder and HAS_PIL:
-            threading.Thread(target=self._scan_photos, args=(folder,), daemon=True).start()
+            start_daemon(self._scan_photos, (folder,))
         elif folder:
             log.warning("IDLE_PHOTOS_DIR is set but Pillow is missing; no photos")
         self.root.after(1000, self._tick)
@@ -412,7 +419,7 @@ class AmbientScreen:
         path = self.photos[self._photo_index]
         width, height, _margin = self._geometry
         self._photo_loading = True
-        threading.Thread(target=self._load_photo, args=(path, width, height), daemon=True).start()
+        start_daemon(self._load_photo, (path, width, height))
 
     def _load_photo(self, path, width, height):
         """Worker thread: decode and scale; Tk gets the result."""

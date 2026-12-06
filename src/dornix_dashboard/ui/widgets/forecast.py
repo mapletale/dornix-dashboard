@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """A compact forecast: the next hours, then the next days.
 
     15:00   18:00   21:00   00:00  |  Sat      Sun      Mon
@@ -7,8 +8,13 @@ Shown above the news, and used by the idle screen as text. Redrawn only
 when a new report arrives, not on every tick.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import datetime
-import tkinter as tk
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, format_short_date

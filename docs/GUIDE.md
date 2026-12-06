@@ -1,4 +1,4 @@
-# Dornix Dashboard guide
+# Dornix Dashboard guide (Python 2.7 edition)
 Everything about using and configuring the dashboard. Installing,
 updating and removing it is in [INSTALL.md](../INSTALL.md).
 
@@ -15,9 +15,7 @@ you change. The first one found is used:
 
 1. `$DASHBOARD_CONFIG` or `--config FILE`
 2. `config.py` in the per-user settings folder:
-   - Linux: `~/.config/dornix-dashboard/` (`$XDG_CONFIG_HOME` is honoured)
-   - Windows: `%APPDATA%\dornix-dashboard\`
-   - macOS: `~/Library/Application Support/dornix-dashboard/`
+   (`~/.config/dornix-dashboard/`, `$XDG_CONFIG_HOME` is honoured)
 3. `config_local.py` in the folder of a source checkout started with
    `run.py` (the layout of versions before 3.0)
 
@@ -58,12 +56,10 @@ defaults are used.
 | `STREAM_URLS`, `STREAM_HISTORY_SIZE`, `STREAM_NETWORK_CACHING_MS`, `STREAM_RTSP_TCP`, `STREAM_VLC_OPTIONS` | network streams |
 | `VIDEO_AUDIO_LANGUAGE`, `VIDEO_SUBTITLE_LANGUAGE`, `SUBTITLE_ENCODING` | track choice |
 | `MUSIC_REPEAT`, `MUSIC_RESUME`, `MUSIC_SHOW_COVERS` | music player |
-| `JELLYFIN_*`, `PLEX_URL`, `PLEX_TOKEN` | media servers |
-| `CALENDAR_URLS`, `CALENDAR_DAYS` | calendar feeds |
 | `PLUGINS_DIR` | your own plugins |
 | `RSS_FEEDS`, `RADIO_STATIONS` | news and radio |
 | `VOLUME_CONTROL` | `"auto"` (shown if a mixer tool exists), `True`, `False` |
-| `MIXER_BACKENDS` | order to try: `wpctl`, `pactl`, `amixer`, `osascript` |
+| `MIXER_BACKENDS`, `MIXER_CONTROL`, `MIXER_DEVICES` | order to try (`wpctl`, `pactl`, `amixer`); ALSA control and cards |
 | `HOTKEYS`, `GLOBAL_HOTKEYS` | keyboard shortcuts |
 | `DISABLE_SCREEN_BLANKING` | keep the display on while running (default on) |
 | `EXIT_COMMAND` | adds an "Exit session" button (e.g. `"i3-msg exit"`) |
@@ -88,39 +84,23 @@ translation is a plain gettext `.po` file read directly, so a new language
 needs no build step:
 
 ```bash
-python tools/i18n.py update de     # creates or refreshes src/dornix_dashboard/core/locale/de.po
+python2 tools/i18n.py update de     # creates or refreshes src/dornix_dashboard/core/locale/de.po
 # translate it in any editor or Poedit, then:
-python tools/i18n.py check de      # untranslated lines and broken {placeholders}
+python2 tools/i18n.py check de      # untranslated lines and broken {placeholders}
 ```
 
 Put a `.po` file in `LOCALE_DIR` to add or override a language without
 touching the program. Untranslated lines are shown in English.
 
-## Media servers
-
-Set `JELLYFIN_URL` with `JELLYFIN_USER` and either `JELLYFIN_PASSWORD` or
-an API key (`JELLYFIN_API_KEY`, from the Jellyfin dashboard), and/or
-`PLEX_URL` with `PLEX_TOKEN` (see "Finding an authentication token" in
-the Plex help). A **Servers** screen then appears. Files play directly
-from the server with the dashboard's own player; progress and "watched"
-go back to the server (`MEDIA_SERVER_REPORT_PROGRESS`). Jellyfin 10.9 or
-later is needed.
-
-## Calendar
-
-`pip install ".[calendar]"`, then list your feeds in `CALENDAR_URLS`:
-Google Calendar's "secret address in iCal format", a Nextcloud, Outlook
-or iCloud share link (`webcal://` works), or a local `.ics` file. The
-coming days appear beside the news; repeating events are expanded.
-
 ## Plugins
 
-Weather, media servers and calendars are providers. Built-in ones:
-`open-meteo`, `owm`, `jellyfin`, `plex`, `ics`. To add one, drop a `.py`
+Weather sources are providers. Built-in ones: `open-meteo`, `owm`. To add one, drop a `.py`
 file in `PLUGINS_DIR` (default: `~/.local/share/dornix-dashboard/plugins`). Plugins written for
 versions before 3.0 (`from core import plugins`) keep working:
 
 ```python
+from __future__ import unicode_literals
+
 from dornix_dashboard.core import plugins
 from dornix_dashboard.services.weather import WeatherProvider
 
@@ -143,9 +123,8 @@ class MyWeather(WeatherProvider):
 plugins.register("weather", MyWeather)
 ```
 
-and set `WEATHER_PROVIDER = "my-weather"`. The interfaces are documented
-in `src/dornix_dashboard/services/weather.py`, `src/dornix_dashboard/services/media_servers/base.py` and
-`src/dornix_dashboard/services/calendar_ics.py`. A plugin that fails to load is reported on
+and set `WEATHER_PROVIDER = "my-weather"`. The interface is documented in
+`src/dornix_dashboard/services/weather.py`. A plugin that fails to load is reported on
 the System screen and never stops the dashboard.
 
 ## Network streams
@@ -216,9 +195,8 @@ JSON, one file per recipe, in `RECIPES_DIR`:
 
 Only `title` is required. A file with a JSON mistake shows the line and
 column on the card. Old plain-text recipes still open, and
-`dornix-dashboard-convert-recipes` turns them into JSON, keeping the originals.
-`dornix-dashboard-recipes` is a text-mode
-editor for use over SSH; on Windows it needs `pip install ".[tui]"`.
+`dornix-dashboard-convert-recipes` turns them into JSON, keeping the
+originals. `dornix-dashboard-recipes` is a text-mode editor for use over SSH.
 
 ## Shortcuts
 
@@ -236,7 +214,7 @@ The actions `next`, `prev` and `sleep` (cycles the sleep timer: 15, 30,
 45... minutes, off) have no keyboard shortcut by default; add one to
 `HOTKEYS` in your settings file, for example `("Control+t", "sleep", "sleep timer")`.
 
-Inside the dashboard window these are normal key bindings, on every OS.
+Inside the dashboard window these are normal key bindings.
 On X11 with `xbindkeys` installed they also work while the VLC window has
 focus. Each one touches a flag file, so a script or an SSH session can do
 the same (`dornix-dashboard --paths` shows the folder):
@@ -247,10 +225,10 @@ touch "$XDG_RUNTIME_DIR/dornix-dashboard/dashboard_pause.flag"
 
 ## Troubleshooting
 
-- **`No module named tkinter`**: install `python3-tk` (Debian/Ubuntu) or
-  `python3-tkinter` (Fedora), then recreate the venv.
-- **No sound or video, the log says libVLC was not found**: install VLC;
-  on Windows it must match Python's bitness (both 64-bit).
+- **`No module named Tkinter`**: `sudo apt-get install python-tk`.
+- **No sound or video, the log says libVLC was not found**: install VLC.
+- **Films with Cyrillic names are missing**: the system has no UTF-8
+  locale; `sudo locale-gen en_US.UTF-8` (see "Text encoding").
 - **Icons are boxes**: set `ICON_STYLE = "ascii"`, or install a font with
   symbols (`fonts-dejavu`, `fonts-noto`).
 - **Everything too big or too small**: `UI_SCALE = 0.9` (or `1.2`).

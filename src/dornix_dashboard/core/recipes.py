@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Recipe loading.
 
 Recipes are JSON. The format is explicit rather than guessed at, which
@@ -28,14 +29,18 @@ Older plain-text recipes are still read, so an existing collection keeps
 working; convert_recipes.py turns them into JSON.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import json
 import os
 import re
 
 from dornix_dashboard import config
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.text import is_displayable, to_text
+from dornix_dashboard.core.compat import is_displayable, string_types, to_text
 from dornix_dashboard.core.utils import get_logger
+import io
+from dornix_dashboard.core.compat import replace_file
 
 log = get_logger("Recipes")
 
@@ -96,7 +101,7 @@ def _as_list(value):
         return []
     if isinstance(value, list):
         return value
-    if isinstance(value, (str, bytes)):
+    if isinstance(value, string_types):
         return [value]
     return []
 
@@ -118,7 +123,7 @@ def format_amount(value):
         if abs(remainder - fraction_value) < FRACTION_TOLERANCE:
             return "%d %s" % (whole, text) if whole else text
 
-    rendered = f"{value:.2f}"
+    rendered = '{:.2f}'.format(value)
     return rendered.rstrip("0").rstrip(".")
 
 
@@ -143,7 +148,7 @@ def _parse_ingredient(entry):
     A string is kept as a name with no amount, so it displays correctly
     and is left alone when scaling.
     """
-    if isinstance(entry, (str, bytes)):
+    if isinstance(entry, string_types):
         return {"amount": None, "unit": None, "name": _text(entry) or ""}
 
     if not isinstance(entry, dict):
@@ -209,7 +214,7 @@ def _parse_json(text, filename):
     recipe["serves"] = _text(serves) if serves is not None else None
 
     tags = data.get("tags")
-    if isinstance(tags, (str, bytes)):
+    if isinstance(tags, string_types):
         tags = (_text(tags) or "").split(",")
     recipe["tags"] = [t for t in (_text(tag) for tag in _as_list(tags)) if t]
 
@@ -378,7 +383,7 @@ def to_json(recipe):
 
 
 def _title_from_filename(name):
-    title = os.path.splitext(name)[0].replace("_", " ").strip()
+    title = os.path.splitext(to_text(name))[0].replace("_", " ").strip()
     return title[:1].upper() + title[1:]
 
 
@@ -396,7 +401,7 @@ def sample_folder(language):
     return None
 
 
-class RecipeManager:
+class RecipeManager(object):
     def __init__(self, folder=None, language=None):
         self.folder = to_text(folder or config.RECIPES_DIR)
         self.files = []
@@ -441,7 +446,7 @@ class RecipeManager:
             if not name.endswith(".json"):
                 continue
             try:
-                with open(os.path.join(folder, name), encoding="utf-8") as handle:
+                with io.open(os.path.join(folder, name), encoding="utf-8") as handle:
                     recipe = parse_json(handle.read(), filename=name)
             except Exception:
                 log.exception("Could not read the example recipe %s", name)
@@ -472,7 +477,7 @@ class RecipeManager:
                     continue
                 if name.lower().endswith((".json", ".txt", ".md")):
                     self.files.append(name)
-        except OSError:
+        except EnvironmentError:
             log.exception("Could not read the recipes folder")
 
     def get_count(self):
@@ -495,7 +500,7 @@ class RecipeManager:
         filename = self.files[index]
         path = os.path.join(self.folder, filename)
         try:
-            with open(path, encoding="utf-8") as handle:
+            with io.open(path, encoding="utf-8") as handle:
                 text = handle.read()
         except Exception as exc:
             log.exception("Could not read %s", filename)
@@ -556,13 +561,13 @@ class RecipeManager:
 
         temporary = path + ".tmp"
         try:
-            with open(temporary, "w", encoding="utf-8") as handle:
+            with io.open(temporary, "w", encoding="utf-8") as handle:
                 handle.write(to_json(recipe))
                 handle.flush()
                 os.fsync(handle.fileno())
-            # os.replace() is atomic on POSIX and Windows; removing it
+            # replace_file() is atomic on POSIX and Windows; removing it
             # first would leave a window where the recipe does not exist.
-            os.replace(temporary, path)
+            replace_file(temporary, path)
         except Exception as exc:
             log.exception("Could not save %s", target)
             if os.path.exists(temporary):

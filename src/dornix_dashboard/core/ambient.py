@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """When to show the idle screen, the night screen, or nothing at all.
 
 The idle screen replaces the interface after a few minutes without a
@@ -11,7 +12,7 @@ time, the last activity and what is playing, so it is tested directly.
 The overlay in ui/widgets/ambient.py follows what it says.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import datetime
 import re
@@ -19,6 +20,7 @@ import re
 from dornix_dashboard import config
 from dornix_dashboard.core.sun import sun_times
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("Ambient")
 
@@ -31,9 +33,9 @@ NIGHT_SCHEDULE = "schedule"
 NIGHT_SUN = "sun"
 
 
-def parse_clock(text: str) -> datetime.time | None:
+def parse_clock(text):
     """ "22:30" -> time(22, 30); None for anything else."""
-    match = re.match(r"^\s*(\d{1,2})[:.](\d{2})\s*$", str(text or ""))
+    match = re.match(r"^\s*(\d{1,2})[:.](\d{2})\s*$", to_text(text or ""))
     if not match:
         return None
     hours, minutes = int(match.group(1)), int(match.group(2))
@@ -42,7 +44,7 @@ def parse_clock(text: str) -> datetime.time | None:
     return datetime.time(hours, minutes)
 
 
-def in_window(moment: datetime.time, start: datetime.time, end: datetime.time) -> bool:
+def in_window(moment, start, end):
     """Is `moment` inside [start, end), where the window may wrap midnight."""
     if start == end:
         return False
@@ -51,7 +53,7 @@ def in_window(moment: datetime.time, start: datetime.time, end: datetime.time) -
     return moment >= start or moment < end
 
 
-class AmbientPolicy:
+class AmbientPolicy(object):
     def __init__(self, settings=None):
         settings = settings or config
         self.idle_after = max(0, float(getattr(settings, "IDLE_SCREEN_AFTER_MIN", 10) or 0)) * 60
@@ -75,10 +77,10 @@ class AmbientPolicy:
             self.night_mode = NIGHT_OFF
 
     @property
-    def enabled(self) -> bool:
+    def enabled(self):
         return self.idle_enabled or self.night_mode != NIGHT_OFF
 
-    def is_night(self, now: datetime.datetime) -> bool:
+    def is_night(self, now):
         if self.night_mode == NIGHT_SCHEDULE:
             return in_window(now.time(), self.night_from, self.night_to)
         if self.night_mode == NIGHT_SUN:
@@ -101,7 +103,7 @@ class AmbientPolicy:
             self._sun_cache = (day, rise, fall)
         return self._sun_cache[1], self._sun_cache[2]
 
-    def decide(self, now: datetime.datetime, idle_sec: float, video: bool, alerting: bool):
+    def decide(self, now, idle_sec, video, alerting):
         """(mode, screen_off) for this moment.
 
         video: a film is on screen - never cover it. alerting: a timer is

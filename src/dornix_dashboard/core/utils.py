@@ -1,11 +1,13 @@
+# -*- coding: utf-8 -*-
 """Shared helpers: logging, process control, media probing, formatting."""
-
 import logging
 import logging.handlers
 import os
 import re
-import shutil
 import subprocess
+import time
+
+from dornix_dashboard.core.compat import which as _which
 
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
@@ -32,8 +34,7 @@ def enable_file_logging(path, max_bytes=512 * 1024, backups=2):
         if folder and not os.path.isdir(folder):
             os.makedirs(folder)
         handler = logging.handlers.RotatingFileHandler(
-            path, maxBytes=max_bytes, backupCount=backups
-        )
+            path, maxBytes=max_bytes, backupCount=backups)
         handler.setFormatter(logging.Formatter(LOG_FORMAT))
         logging.getLogger().addHandler(handler)
         _file_logging = True
@@ -43,30 +44,73 @@ def enable_file_logging(path, max_bytes=512 * 1024, backups=2):
         return False
 
 
-def run_with_timeout(cmd, timeout, capture=True):
-    """Run *cmd* with a deadline.
+_DEVNULL = None
 
-    Returns ``(returncode, stdout bytes)``; returncode is ``None`` on
-    timeout or when the program could not be started. Never raises.
+
+def devnull():
+    """One shared handle on /dev/null for subprocess output."""
+    global _DEVNULL
+    if _DEVNULL is None:
+        _DEVNULL = open(os.devnull, "wb")
+    return _DEVNULL
+
+
+def run_with_timeout(cmd, timeout, capture=True):
+    """subprocess with a deadline (Python 2.7 has no timeout argument).
+
+    Returns (returncode, stdout bytes); returncode is None on timeout or
+    when the program could not be started.
     """
     try:
-        proc = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE if capture else devnull(),
+            stderr=devnull())
+    except (EnvironmentError, ValueError):
         return None, b""
-    except (OSError, ValueError):
+
+    if not capture:
+        deadline = time.time() + timeout
+        while proc.poll() is None and time.time() < deadline:
+            time.sleep(0.05)
+        if proc.poll() is None:
+            _kill(proc)
+            return None, b""
+        return proc.returncode, b""
+
+    # Read in a helper thread so a chatty process cannot block on a full
+    # pipe while we wait for it.
+    import threading
+    result = {}
+
+    def reader():
+        try:
+            result["out"] = proc.stdout.read()
+        except Exception:
+            result["out"] = b""
+
+    thread = threading.Thread(target=reader)
+    thread.daemon = True
+    thread.start()
+    thread.join(timeout)
+    if thread.is_alive():
+        _kill(proc)
+        thread.join(1.0)
         return None, b""
-    return proc.returncode, (proc.stdout or b"") if capture else b""
+    proc.wait()
+    return proc.returncode, result.get("out") or b""
+
+
+def _kill(proc):
+    try:
+        proc.kill()
+        proc.wait()
+    except Exception:
+        pass
 
 
 def which(cmd):
-    """Locate an executable on PATH."""
-    return shutil.which(cmd)
+    """Locate an executable on PATH (PATHEXT too, on Windows)."""
+    return _which(cmd)
 
 
 _FFPROBE = None
@@ -92,18 +136,9 @@ def probe_duration(path):
     # float() fail. The timeout matters on a network share, where a damaged
     # file can keep ffprobe busy for minutes.
     code, out = run_with_timeout(
-        [
-            _FFPROBE,
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            path,
-        ],
-        timeout=PROBE_TIMEOUT_SEC,
-    )
+        [_FFPROBE, "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", path],
+        timeout=PROBE_TIMEOUT_SEC)
     if code != 0 or not out:
         return None
     try:
@@ -147,16 +182,15 @@ def format_short_duration(seconds):
     from dornix_dashboard.core.i18n import _
 
     if seconds < 60:
-        return _("{s}s").format(s=seconds)
+        return _(u"{s}s").format(s=seconds)
     if seconds < 3600:
-        return _("{m}m").format(m=seconds // 60)
-    return _("{h}h{m:02d}m").format(h=seconds // 3600, m=(seconds % 3600) // 60)
+        return _(u"{m}m").format(m=seconds // 60)
+    return _(u"{h}h{m:02d}m").format(h=seconds // 3600, m=(seconds % 3600) // 60)
 
 
 # Never write an API key or token to the log file.
 _SECRET_RE = re.compile(
-    r"((?:appid|apikey|api_key|key|token|X-Plex-Token|Pw|password)=)[^&\s]+", re.I
-)
+    r"((?:appid|apikey|api_key|key|token|X-Plex-Token|Pw|password)=)[^&\s]+", re.I)
 
 
 def player_volume():
@@ -171,4 +205,31 @@ def player_volume():
 
 def redact_url(url):
     """The URL with every key, token or password replaced by ***."""
-    return _SECRET_RE.sub(r"\1***", url or "")
+    return _SECRET_RE.sub(r"\1***", url or u"")
+
+
+_MIXER_DEVICE = None
+
+
+def run_mixer(args, devices, capture=False, timeout=3):
+    """Run amixer against the first device that responds.
+
+    PulseAudio is tried first, then bare ALSA, because minimal installs may
+    not have Pulse at all. The device that worked is remembered, so the
+    periodic volume poll costs one process instead of two.
+    """
+    global _MIXER_DEVICE
+    order = list(devices)
+    if _MIXER_DEVICE is not None and _MIXER_DEVICE in order:
+        order.remove(_MIXER_DEVICE)
+        order.insert(0, _MIXER_DEVICE)
+
+    for device in order:
+        cmd = ["amixer"] + list(device) + list(args)
+        code, out = run_with_timeout(cmd, timeout, capture=True)
+        if code == 0:
+            _MIXER_DEVICE = device
+            if capture:
+                return out.decode("utf-8", "ignore") if out else None
+            return True
+    return None if capture else False

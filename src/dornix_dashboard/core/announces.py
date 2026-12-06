@@ -1,9 +1,9 @@
+# -*- coding: utf-8 -*-
 """Manual announcement playback: play every file in the folder, in order.
 
 Advancing happens on the engine's end-of-track event rather than by polling
 a process, so it is both accurate and idle between tracks.
 """
-
 import os
 
 from dornix_dashboard import config
@@ -12,7 +12,7 @@ from dornix_dashboard.core.utils import get_logger
 log = get_logger("Announces")
 
 
-class AnnouncePlayer:
+class AnnouncePlayer(object):
     def __init__(self, engine, folder=None, on_state_change=None):
         self.engine = engine
         self.folder = folder or config.ANNOUNCES_DIR
@@ -42,7 +42,7 @@ class AnnouncePlayer:
             return []
         try:
             names = sorted(os.listdir(self.folder))
-        except OSError:
+        except EnvironmentError:
             log.exception("Cannot read announcements folder: %s", self.folder)
             return []
 
@@ -103,9 +103,9 @@ class AnnouncePlayer:
         # The engine runs on_finished on the Tk thread, so starting the next
         # file from it is safe (it used to run on libvlc's thread and
         # deadlock inside player.stop()).
-        ok = self.engine.play_music(
-            path, title=name, on_finished=self._on_track_finished, owner="announce"
-        )
+        ok = self.engine.play_music(path, title=name,
+                                    on_finished=self._on_track_finished,
+                                    owner="announce")
         if not ok:
             log.warning("Skipping unplayable file: %s", name)
             return self._play_next()
@@ -123,6 +123,8 @@ class AnnouncePlayer:
         if not self.on_state_change:
             return
         try:
-            self.on_state_change(playing, name, self.index + 1 if playing else 0, len(self.queue))
+            self.on_state_change(playing, name,
+                                 self.index + 1 if playing else 0,
+                                 len(self.queue))
         except Exception:
             log.exception("Announcement state handler raised")

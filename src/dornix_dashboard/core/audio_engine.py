@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Music, radio and announcement playback through libvlc.
 
 One player instance serves all three: they are mutually exclusive anyway,
@@ -8,6 +9,8 @@ Tk thread (core.mainthread); the old version ran the end-of-track handler
 right there, and the announcement player started the next file from it -
 calling player.stop() from inside a libvlc callback, which deadlocks.
 """
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import threading
 import time
@@ -25,7 +28,7 @@ RADIO_RECONNECT_ATTEMPTS = getattr(config, "RADIO_RECONNECT_ATTEMPTS", 3)
 RADIO_RECONNECT_DELAY_SEC = getattr(config, "RADIO_RECONNECT_DELAY_SEC", 4)
 
 
-class AudioEngine:
+class AudioEngine(object):
     SOURCE_NONE = None
     SOURCE_MUSIC = "music"
     SOURCE_RADIO = "radio"
@@ -58,7 +61,7 @@ class AudioEngine:
 
         if HAS_VLC:
             try:
-                args = [*list(config.VLC_INSTANCE_ARGS), "--no-video"]
+                args = list(list(config.VLC_INSTANCE_ARGS)) + ['--no-video']
                 self.instance = vlc.Instance(*args)
                 self.player = self.instance.media_player_new()
                 self.volume.player = self.player

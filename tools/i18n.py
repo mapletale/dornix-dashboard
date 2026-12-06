@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Keep the translations in step with the code.
 
     python tools/i18n.py extract            print a .pot of every string
@@ -16,11 +17,15 @@ msgstr and drops strings the code no longer uses. Nothing else is
 needed: the program reads .po files directly.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import ast
 import os
 import sys
+import io
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+from dornix_dashboard.core.compat import string_types, to_text  # noqa: E402
 
 # The package folder: source references in the .po files are relative to it.
 ROOT = os.path.join(
@@ -55,9 +60,15 @@ def source_files():
 
 
 def _literal(node):
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return node.value
-    return None
+    """The text of a string literal node (Python 2 and 3 trees), else None."""
+    constant = getattr(ast, "Constant", None)
+    if constant is not None and isinstance(node, constant):
+        value = node.value
+    elif isinstance(node, ast.Str):  # Python 2, and 3 before 3.8
+        value = node.s
+    else:
+        return None
+    return to_text(value) if isinstance(value, string_types) else None
 
 
 def messages():
@@ -65,7 +76,8 @@ def messages():
     found = {}
     order = []
     for path in source_files():
-        with open(path, encoding="utf-8") as handle:
+        # Bytes: Python 2 refuses to parse unicode that has a coding line.
+        with open(path, "rb") as handle:
             tree = ast.parse(handle.read(), path)
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
@@ -99,7 +111,7 @@ def messages():
         if key not in found:
             found[key] = [context, msgid, None, ["core/i18n.py"]]
             order.append(key)
-    return [tuple(found[key]) for key in order]
+    return [tuple(found[k]) for k in order]
 
 
 def quote(text):
@@ -129,7 +141,7 @@ def render_entry(context, msgid, plural, locations, translation=None, nplurals=2
             value = forms[index] if index < len(forms) else ""
             lines.append("msgstr[%d] %s" % (index, quote(value)))
     else:
-        lines.append("msgstr " + quote(translation if isinstance(translation, str) else ""))
+        lines.append("msgstr " + quote(translation if isinstance(translation, string_types) else ""))
     return "\n".join(lines)
 
 
@@ -151,7 +163,7 @@ def _read_po(path):
     sys.path.insert(0, os.path.dirname(ROOT))
     from dornix_dashboard.core.i18n import parse_po
 
-    with open(path, encoding="utf-8") as handle:
+    with io.open(path, encoding="utf-8") as handle:
         text = handle.read()
     header_end = text.find("\n\n")
     header = text[:header_end] if header_end > 0 else text
@@ -174,10 +186,10 @@ def update(code):
     for context, msgid, plural, locations in messages():
         key = msgid if context is None else context + "\x04" + msgid
         translation = catalog.get(key)
-        if plural is not None and isinstance(translation, str):
+        if plural is not None and isinstance(translation, string_types):
             translation = [translation]
         entries.append(render_entry(context, msgid, plural, locations, translation, nplurals))
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+    with io.open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(header.rstrip("\n") + "\n\n" + "\n\n".join(entries) + "\n")
     return path
 

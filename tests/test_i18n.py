@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import datetime
 import os
 import sys
@@ -11,6 +14,7 @@ from dornix_dashboard.core.i18n import Catalog, parse_po
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import i18n as i18n_tool  # noqa: E402  (tools/i18n.py)
+from dornix_dashboard.core.compat import to_text  # noqa: E402
 
 PO = r"""
 msgid ""
@@ -82,7 +86,7 @@ def test_language_selection(monkeypatch, tmp_path):
         'msgid ""\nmsgstr ""\n"X-Language-Name: Xish\\n"\n\nmsgid "Settings"\nmsgstr "Xettings"\n',
         encoding="utf-8",
     )
-    monkeypatch.setattr(config, "LOCALE_DIR", str(tmp_path), raising=False)
+    monkeypatch.setattr(config, "LOCALE_DIR", to_text(tmp_path), raising=False)
     codes = dict(i18n.available_languages())
     assert codes["en"] == "English" and codes["xx"] == "Xish" and "ru" in codes
     try:

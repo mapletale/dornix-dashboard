@@ -1,5 +1,9 @@
+# -*- coding: utf-8 -*-
 """New settings are appended to the personal file, commented out."""
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+import io
 import os
 import stat
 import sys
@@ -85,7 +89,7 @@ def test_broken_file_is_not_touched(tmp_path):
 def test_create_writes_a_complete_commented_file(tmp_path):
     path = str(tmp_path / "sub" / "config.py")
     assert config_upgrade.create(path) == path
-    with open(path, encoding="utf-8") as handle:
+    with io.open(path, encoding="utf-8") as handle:
         text = handle.read()
     values = settings_store.evaluate(text)
     for key in ("VIDEO_DIR", "LANGUAGE", "HOTKEYS"):

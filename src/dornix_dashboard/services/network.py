@@ -1,9 +1,11 @@
+# -*- coding: utf-8 -*-
 """Minimal HTTP fetch used by the weather and news workers."""
 
-import json
-import urllib.error as urllib_error
-import urllib.request as urllib_request
+from __future__ import absolute_import, division, print_function, unicode_literals
 
+import json
+
+from dornix_dashboard.core.compat import to_native, to_text, urllib_error, urllib_request
 from dornix_dashboard.core.utils import get_logger, redact_url
 from dornix_dashboard.services import http_tools
 
@@ -35,29 +37,34 @@ def request(url, headers=None, data=None, method=None, timeout=10):
     """
     all_headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
     all_headers.update(headers or {})
+    # httplib glues the request together as `str`: unicode headers next
+    # to a binary body would fail on Python 2, so everything goes native.
+    native = dict((to_native(k), to_native(v)) for k, v in all_headers.items())
     simple_https = url.lower().startswith("https:") and data is None and method in (None, "GET")
     if simple_https and _use_tools_for_https:
         return _via_tools(url, all_headers, timeout)
     handle = None
     try:
-        req = urllib_request.Request(url, data=data, headers=all_headers, method=method)
+        req = urllib_request.Request(to_native(url), data=data, headers=native)
+        if method:
+            req.get_method = lambda: to_native(method)
         handle = urllib_request.urlopen(req, timeout=timeout)
         return handle.read()
     except urllib_error.HTTPError as exc:
         raise HttpError("HTTP %s from %s" % (exc.code, redact(url)), exc.code)
     except Exception as exc:
         if simple_https and http_tools.available():
-            log.info("HTTPS failed in Python (%s); trying curl/wget", exc)
+            log.info("HTTPS failed in Python (%s); trying curl/wget", to_text(exc))
             body = _via_tools(url, all_headers, timeout)
             if not _use_tools_for_https:
                 _use_tools_for_https.append(True)
                 log.warning(
                     "Python's HTTPS does not work here (%s); using %s instead",
-                    exc,
+                    to_text(exc),
                     " or ".join(http_tools.available()),
                 )
             return body
-        raise HttpError("%s: %s" % (redact(url), exc))
+        raise HttpError("%s: %s" % (redact(url), to_text(exc)))
     finally:
         if handle is not None:
             try:
@@ -71,7 +78,7 @@ def _via_tools(url, headers, timeout):
         return http_tools.get(url, headers, timeout)
     except http_tools.ToolError as exc:
         status = exc.status if isinstance(exc.status, int) else None
-        raise HttpError("%s: %s" % (redact(url), exc), status)
+        raise HttpError("%s: %s" % (redact(url), to_text(exc)), status)
 
 
 def request_json(url, headers=None, data=None, method=None, timeout=10):
@@ -84,7 +91,7 @@ def request_json(url, headers=None, data=None, method=None, timeout=10):
     try:
         return json.loads(body.decode("utf-8"))
     except ValueError as exc:
-        raise HttpError("Not JSON from %s: %s" % (redact(url), exc))
+        raise HttpError("Not JSON from %s: %s" % (redact(url), to_text(exc)))
 
 
 def fetch_url(url, timeout=10):

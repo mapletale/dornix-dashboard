@@ -1,8 +1,12 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 
 import pytest
 
 from dornix_dashboard import config
+from dornix_dashboard.core.compat import to_text
 
 
 @pytest.fixture
@@ -25,7 +29,7 @@ def test_personal_file_overrides_and_extends(tmp_path, fresh_config):
     feeds = len(config.RSS_FEEDS)
     config.MOVIES_DIR = config.SERIES_DIR = None
     config.WEATHER_ENABLED = True
-    assert config._load_personal_config(str(personal))
+    assert config._load_personal_config(to_text(personal))
     config._finish()
     assert os.path.join(os.path.expanduser("~/films"), config.MOVIES_SUBDIR) == config.MOVIES_DIR
     assert len(config.RSS_FEEDS) == feeds + 1
@@ -35,7 +39,7 @@ def test_personal_file_overrides_and_extends(tmp_path, fresh_config):
 def test_broken_personal_file_is_not_fatal(tmp_path, fresh_config):
     personal = tmp_path / "broken.py"
     personal.write_text("this is not python\n", encoding="utf-8")
-    assert not config._load_personal_config(str(personal))
+    assert not config._load_personal_config(to_text(personal))
 
 
 def test_weather_needs_key_and_place(fresh_config):

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Settings screen: every setting from core.settings_store, editable.
 
 Sections on the left, the fields of one section on the right. Nothing is
@@ -6,13 +7,21 @@ save is refused, so a typo can never leave the dashboard unable to start.
 Saved values take effect after a restart, offered by a button here.
 """
 
-import tkinter as tk
-from tkinter import filedialog
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkFileDialog as filedialog
+except ImportError:
+    from tkinter import filedialog
 
 from dornix_dashboard.core import settings_store as store
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, ngettext
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.ui.components import Button, Card, FlowFrame, ScrollableFrame, SectionTitle
 from dornix_dashboard.ui.widgets.dropdown import Dropdown
@@ -50,7 +59,7 @@ class Toggle(Button):
         self._show()
 
 
-class FieldEditor:
+class FieldEditor(object):
     """Widgets for one field; get()/set() speak the store's widget format."""
 
     def __init__(self, parent, field, on_change):
@@ -388,7 +397,7 @@ class SettingsView(tk.Frame):
             self.editors[key].show_message(note, T.WARNING)
         try:
             path = store.save(values)
-        except OSError as exc:
+        except EnvironmentError as exc:
             log.exception("Could not save settings")
             self._set_status(_("Could not save: {error}").format(error=to_text(exc)), T.DANGER)
             return False

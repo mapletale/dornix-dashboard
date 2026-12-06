@@ -1,15 +1,14 @@
-from dornix_dashboard import config
-from dornix_dashboard.core import timers as timers_module
-from dornix_dashboard.core.timers import (
-    TimerService,
-    finished_message,
-    parse_preset,
-    presets_from_config,
-)
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 from helpers import FakeSfx
 
+from dornix_dashboard import config
+from dornix_dashboard.core import timers as timers_module
+from dornix_dashboard.core.timers import TimerService, finished_message, parse_preset, presets_from_config
 
-class Bus:
+
+class Bus(object):
     def __init__(self):
         self.events = []
 
@@ -27,7 +26,7 @@ def make(presets=None, **kwargs):
         on_finished=done.append,
         start_thread=False,
         persist=kwargs.pop("persist", False),
-        **kwargs,
+        **kwargs
     )
     return service, sfx, done
 

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Reusable widgets styled from the theme.
 
 Everything is built on Frame and Label rather than tk.Button: the native
@@ -5,14 +6,22 @@ button draws its own border and highlight that cannot be reconciled with a
 custom palette.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import threading
-import tkinter as tk
-import tkinter.font as tkfont
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkFont as tkfont
+except ImportError:
+    import tkinter.font as tkfont
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread, mixer
 from dornix_dashboard.core import theme as T
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 
 
 def safe_text(value):
@@ -94,7 +103,7 @@ def fit_text(value, font, width):
         return truncate(value, limit), len(value) > limit
 
 
-class Tooltip:
+class Tooltip(object):
     """A label with the full text that appears while the pointer rests.
 
     Placed inside the window rather than in a separate pop-up window: a
@@ -192,7 +201,7 @@ class Button(tk.Frame):
         icon=None,
         pady=None,
         padx=None,
-        **kwargs,
+        **kwargs
     ):
         bg_fn, fg_fn = self.VARIANTS.get(variant, self.VARIANTS["default"])
         self._base_bg = bg_fn()
@@ -222,7 +231,7 @@ class Button(tk.Frame):
             widget.bind("<ButtonRelease-1>", self._on_release)
 
     def _compose(self, text, icon):
-        return f"{icon}  {text}" if icon else text
+        return '{}  {}'.format(icon, text) if icon else text
 
     def _paint(self, bg):
         self.config(bg=bg)
@@ -368,13 +377,13 @@ class RailButton(tk.Frame):
         caption gets a size smaller - never a word broken in two.
         """
         room = T.NAV_RAIL_W - 2 * T.SP_XS
-        one_line = f"{icon} {text}"
+        one_line = '{} {}'.format(icon, text)
         size = T.SIZE_TINY
         if tkfont.Font(font=T.font(size, "bold")).measure(one_line) <= room:
             return one_line, size
         while size > 6 and tkfont.Font(font=T.font(size, "bold")).measure(text) > room:
             size -= 1
-        return f"{icon}\n{text}", size
+        return '{}\n{}'.format(icon, text), size
 
     def _paint(self, bg, fg):
         self.config(bg=bg)
@@ -628,7 +637,7 @@ class SectionTitle(tk.Label):
             fg=T.TEXT_DIM,
             font=T.font(T.SIZE_TINY, "bold"),
             anchor="w",
-            **kwargs,
+            **kwargs
         )
 
 

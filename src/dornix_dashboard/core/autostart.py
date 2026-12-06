@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Start the dashboard when the user logs in.
 
     dornix-dashboard --install-autostart     set it up
@@ -19,15 +20,16 @@ in use, so the autostarted copy is the same one that was just tested by
 hand. Both entries live in the user's home folder.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
-import shlex
 import subprocess
 import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core import paths
+import io
+from dornix_dashboard.core.compat import shell_quote
 
 ENTRY = config.APP_NAME
 
@@ -45,7 +47,7 @@ def _drop_legacy(path):
     return None
 
 
-def command() -> list[str]:
+def command():
     launcher = os.environ.get("DASHBOARD_LAUNCHER")
     if launcher and os.path.isfile(launcher):
         # The dornix-dashboard command that started us (pipx, pip, install.sh).
@@ -59,12 +61,12 @@ def command() -> list[str]:
     return args
 
 
-def _xdg_path() -> str:
+def _xdg_path():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
     return os.path.join(base, "autostart", ENTRY + ".desktop")
 
 
-def menu_target() -> str | None:
+def menu_target():
     """The applications-menu entry (XDG desktops only)."""
     if sys.platform.startswith("win") or sys.platform == "darwin":
         return None
@@ -74,18 +76,18 @@ def menu_target() -> str | None:
     return os.path.join(base, "applications", ENTRY + ".desktop")
 
 
-def _windows_path() -> str:
+def _windows_path():
     appdata = os.environ.get("APPDATA") or os.path.expanduser("~")
     return os.path.join(
         appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", ENTRY + ".cmd"
     )
 
 
-def _mac_path() -> str:
+def _mac_path():
     return os.path.join(os.path.expanduser("~"), "Library", "LaunchAgents", "org.%s.plist" % ENTRY)
 
 
-def target() -> str:
+def target():
     """Where the autostart entry lives on this system."""
     if sys.platform.startswith("win"):
         return _windows_path()
@@ -94,7 +96,7 @@ def target() -> str:
     return _xdg_path()
 
 
-def _desktop_exec(args: list[str]) -> str:
+def _desktop_exec(args):
     # The Desktop Entry spec quotes with double quotes and escapes
     # `"`, `` ` ``, `$` and `\` inside them.
     def quote(arg):
@@ -107,11 +109,11 @@ def _desktop_exec(args: list[str]) -> str:
     return " ".join(quote(arg) for arg in args).replace("%", "%%")
 
 
-def _work_dir() -> str:
+def _work_dir():
     return config.LEGACY_ROOT or os.path.expanduser("~")
 
 
-def render(platform: str | None = None, args: list[str] | None = None, menu=False) -> str:
+def render(platform=None, args=None, menu=False):
     platform = platform or sys.platform
     args = args or command()
     if platform.startswith("win"):
@@ -146,22 +148,22 @@ def render(platform: str | None = None, args: list[str] | None = None, menu=Fals
     return text + "X-GNOME-Autostart-enabled=true\n"
 
 
-def _xml(text: str) -> str:
+def _xml(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def install() -> str:
+def install():
     path = target()
     _drop_legacy(path)
     folder = os.path.dirname(path)
     if not os.path.isdir(folder):
         os.makedirs(folder)
-    with open(path, "w", encoding="utf-8", newline="") as handle:
+    with io.open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(render())
     return path
 
 
-def remove() -> str | None:
+def remove():
     path = target()
     _drop_legacy(path)
     if os.path.exists(path):
@@ -170,7 +172,7 @@ def remove() -> str | None:
     return None
 
 
-def install_menu_entry() -> str | None:
+def install_menu_entry():
     path = menu_target()
     _drop_legacy(path)
     if not path:
@@ -178,12 +180,12 @@ def install_menu_entry() -> str | None:
     folder = os.path.dirname(path)
     if not os.path.isdir(folder):
         os.makedirs(folder)
-    with open(path, "w", encoding="utf-8", newline="") as handle:
+    with io.open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(render(menu=True))
     return path
 
 
-def remove_menu_entry() -> str | None:
+def remove_menu_entry():
     path = menu_target()
     _drop_legacy(path)
     if path and os.path.exists(path):
@@ -192,5 +194,5 @@ def remove_menu_entry() -> str | None:
     return None
 
 
-def describe() -> str:
-    return "%s\n  %s" % (target(), " ".join(shlex.quote(a) for a in command()))
+def describe():
+    return "%s\n  %s" % (target(), " ".join(shell_quote(a) for a in command()))

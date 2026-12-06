@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """The built-in city list for the weather location."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 from dornix_dashboard import config
 from dornix_dashboard.core import cities

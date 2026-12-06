@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Pull season, episode number and title out of a filename.
 
 Per-episode metadata almost never exists in a home library, but the file
@@ -5,10 +6,12 @@ names usually carry everything needed. This handles the naming styles that
 actually turn up in the wild and gives up gracefully on the rest.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 import re
 
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 
 # Tags that describe the encode rather than the episode. Stripped from the
 # title, since "The Return 1080p x264" is not a title anyone wants to read.

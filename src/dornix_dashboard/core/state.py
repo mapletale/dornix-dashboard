@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Small JSON files that keep the program's state between runs.
 
 Timers, the shopping list, where the music stopped: each lives in its own
@@ -9,7 +10,7 @@ half a file, and a damaged file is set aside and replaced with the default
 instead of stopping the program.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import json
 import os
@@ -18,6 +19,8 @@ import threading
 from dornix_dashboard import config
 from dornix_dashboard.core import paths
 from dornix_dashboard.core.utils import get_logger
+import io
+from dornix_dashboard.core.compat import replace_file, to_text
 
 log = get_logger("State")
 
@@ -28,7 +31,7 @@ _lock = threading.Lock()
 DATA_FILES = frozenset(["shopping.json"])
 
 
-def path_for(name: str) -> str:
+def path_for(name):
     data_dir = config.DATA_DIR
     if name in DATA_FILES:
         return os.path.join(data_dir, name)
@@ -39,24 +42,24 @@ def path_for(name: str) -> str:
     return path
 
 
-def load(name: str, default=None):
+def load(name, default=None):
     """The stored value, or ``default`` when there is none or it is broken."""
     path = path_for(name)
     if not os.path.isfile(path):
         return default
     try:
-        with open(path, encoding="utf-8") as handle:
+        with io.open(path, encoding="utf-8") as handle:
             return json.load(handle)
-    except (OSError, ValueError) as exc:
+    except (EnvironmentError, ValueError) as exc:
         log.warning("Could not read %s (%s); starting afresh", path, exc)
         try:
-            os.replace(path, path + ".broken")
-        except OSError:
+            replace_file(path, path + ".broken")
+        except EnvironmentError:
             pass
         return default
 
 
-def save(name: str, value) -> bool:
+def save(name, value):
     """Store ``value`` (anything JSON can hold). Returns False on failure."""
     path = path_for(name)
     temporary = path + ".tmp"
@@ -65,16 +68,19 @@ def save(name: str, value) -> bool:
             folder = os.path.dirname(path)
             if folder and not os.path.isdir(folder):
                 os.makedirs(folder)
-            with open(temporary, "w", encoding="utf-8") as handle:
-                json.dump(value, handle, ensure_ascii=False, indent=1, sort_keys=True)
+            with io.open(temporary, "w", encoding="utf-8") as handle:
+                # json.dumps() gives bytes on Python 2 when all is ASCII;
+                # the text file wants unicode either way.
+                text = json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True)
+                handle.write(to_text(text))
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temporary, path)
+            replace_file(temporary, path)
             return True
-        except (OSError, TypeError, ValueError) as exc:
+        except (EnvironmentError, TypeError, ValueError) as exc:
             log.warning("Could not save %s: %s", path, exc)
             try:
                 os.remove(temporary)
-            except OSError:
+            except EnvironmentError:
                 pass
             return False

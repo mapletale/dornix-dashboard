@@ -1,11 +1,19 @@
+# -*- coding: utf-8 -*-
 """Music player: track list plus transport with position and seeking."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import random
-import threading
 import time
-import tkinter as tk
-from tkinter import messagebox
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkMessageBox as messagebox
+except ImportError:
+    from tkinter import messagebox
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread, state
@@ -15,6 +23,7 @@ from dornix_dashboard.core.music import PLAYLIST_FAVOURITES
 from dornix_dashboard.core.thumbnails import HAS_PIL, Image, ImageTk
 from dornix_dashboard.core.utils import format_duration, get_logger
 from dornix_dashboard.ui.components import Button, ProgressBar, SectionTitle, safe_text, truncate
+from dornix_dashboard.core.compat import start_daemon
 
 STATE_FILE = "music.json"
 SAVE_EVERY_SEC = 15
@@ -29,9 +38,9 @@ def find_cover(track_path):
     folder = os.path.dirname(track_path or "")
     try:
         names = os.listdir(folder)
-    except OSError:
+    except EnvironmentError:
         return None
-    for name in sorted(names, key=str.lower):
+    for name in sorted(names, key=lambda name: name.lower()):
         stem, extension = os.path.splitext(name.lower())
         if stem in COVER_NAMES and extension in COVER_EXTENSIONS:
             return os.path.join(folder, name)
@@ -445,7 +454,7 @@ class MusicView(tk.Frame):
                 image = None
             mainthread.post(self._cover_ready, cover, image)
 
-        threading.Thread(target=work, name="Cover", daemon=True).start()
+        start_daemon(work, name="Cover")
 
     def _cover_ready(self, path, image):
         if path != self._cover_path or image is None:

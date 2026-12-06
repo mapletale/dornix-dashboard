@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """The Settings screen: parsing, saving into the personal file, the UI."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import tkinter
@@ -7,6 +10,8 @@ import pytest
 
 from dornix_dashboard import config
 from dornix_dashboard.core import settings_store as store
+import io
+from dornix_dashboard.core.compat import to_text
 
 P = store.parse_value
 F = store.BY_KEY
@@ -19,7 +24,7 @@ def personal(tmp_path, monkeypatch):
         '# my file\nVIDEO_DIR = "/srv/media"\nRSS_FEEDS.append("https://example.com/a.xml")\n',
         encoding="utf-8",
     )
-    monkeypatch.setattr(config, "PERSONAL_CONFIG", str(path))
+    monkeypatch.setattr(config, "PERSONAL_CONFIG", to_text(path))
     return path
 
 
@@ -134,11 +139,11 @@ def test_block_disappears_when_nothing_differs(personal):
 
 def test_new_file_is_created_with_header(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PERSONAL_CONFIG", None)
-    monkeypatch.setattr(config, "CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setattr(config, "CONFIG_DIR", to_text(tmp_path / "cfg"))
     path = store.save(dict(store.current_values(), TIMERS=[1, 2]))
-    with open(path, encoding="utf-8") as handle:
+    with io.open(path, encoding="utf-8") as handle:
         text = handle.read()
-    assert path == os.path.join(str(tmp_path / "cfg"), "config.py")
+    assert path == os.path.join(to_text(tmp_path / "cfg"), "config.py")
     assert "TIMERS = [1, 2]" in text and text.startswith("# -*- coding")
 
 
@@ -154,7 +159,7 @@ def restore_config():
 
 def test_saved_file_loads_through_config(personal, restore_config):
     store.save(dict(store.current_values(), UI_SCALE=1.5, FULLSCREEN=False))
-    assert config._load_personal_config(str(personal))  # same loader as at start-up
+    assert config._load_personal_config(to_text(personal))  # same loader as at start-up
     assert config.UI_SCALE == 1.5 and config.FULLSCREEN is False
 
 
@@ -168,7 +173,7 @@ def test_round_trip_with_a_coding_line_and_cyrillic(tmp_path, monkeypatch, resto
         "WEATHER_COORDS = (59.9343, 30.3351)\nVIDEO_DIR = '/home/anna/Видео'\n",
         encoding="utf-8",
     )
-    monkeypatch.setattr(config, "PERSONAL_CONFIG", str(path))
+    monkeypatch.setattr(config, "PERSONAL_CONFIG", to_text(path))
     before = store.current_values()
     assert before["WEATHER_COORDS"] == (59.9343, 30.3351)  # read from the file, not defaults
     store.save(dict(before, IDLE_SCREEN_ENABLED=False, WEATHER_CITY="london"))
@@ -177,7 +182,7 @@ def test_round_trip_with_a_coding_line_and_cyrillic(tmp_path, monkeypatch, resto
     assert after["WEATHER_CITY"] == "london"
     assert after["VIDEO_DIR"] == "/home/anna/Видео"
     assert "Личные настройки" in path.read_text(encoding="utf-8")  # hand-written lines kept
-    assert config._load_personal_config(str(path))  # what a restart does
+    assert config._load_personal_config(to_text(path))  # what a restart does
     assert config.IDLE_SCREEN_ENABLED is False and config.WEATHER_CITY == "london"
     assert config._weather_location(config.WEATHER_CITY, config.WEATHER_COORDS) == (
         51.5074,
@@ -197,7 +202,7 @@ def app(sandbox, personal, monkeypatch):
     del tkinter.ERRORS[:]
     from dornix_dashboard.ui.app import Dashboard
 
-    dashboard = Dashboard(log_path=str(sandbox / "x.log"))
+    dashboard = Dashboard(log_path=to_text(sandbox / "x.log"))
     yield dashboard
     try:
         dashboard.shutdown(run_exit_command=False)
@@ -224,12 +229,12 @@ def test_settings_screen_edit_validate_save_restart(app, personal, monkeypatch):
     editors["TIMERS"].set("1, 2, 3")
     editors["ICON_STYLE"].options[1][1].flip()
     assert editors["ICON_STYLE"].get() == "ascii"
-    tkinter.filedialog.RESULT = str(personal.parent)
+    tkinter.filedialog.RESULT = to_text(personal.parent)
     editors["DATA_DIR"]._browse()
     assert view.save() is True
     saved = store.evaluate(personal.read_text(encoding="utf-8"))
     assert saved["UI_SCALE"] == 1.5 and saved["TIMERS"] == [1, 2, 3]
-    assert saved["ICON_STYLE"] == "ascii" and saved["DATA_DIR"] == str(personal.parent)
+    assert saved["ICON_STYLE"] == "ascii" and saved["DATA_DIR"] == to_text(personal.parent)
 
     editors["UI_SCALE"].set("2")
     view.load()  # undo: back to what is saved

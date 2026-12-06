@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """The "Keys" panel of the video screen: shortcuts and how to leave a film.
 
 A film covers the whole screen in VLC's own window, so the dashboard's
@@ -6,13 +7,19 @@ sends the same keys) is the way back. This panel says which keys do what,
 from HOTKEYS, and whether they work over the video on this machine.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import N_, _
 from dornix_dashboard.core.utils import which
 from dornix_dashboard.ui.components import Button
+from dornix_dashboard.core.compat import to_text
 
 ACTION_LABELS = {
     "stop": N_("Stop the film and return to the dashboard"),
@@ -46,7 +53,7 @@ _KEY_NAMES = {
 def key_text(key):
     """'Control+Right' -> 'Ctrl+→', as printed on a keyboard."""
     parts = []
-    for part in str(key).split("+"):
+    for part in to_text(key).split("+"):
         name = _KEY_NAMES.get(part)
         if name is not None:
             parts.append(_(name))

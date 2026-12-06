@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Kitchen timers.
 
 Lives outside the widgets so countdowns keep running when you switch
@@ -19,7 +20,7 @@ A finished timer stays "done" (and visible) until it is dismissed, so an
 alarm that went off while nobody was in the kitchen is not lost.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import threading
@@ -29,6 +30,7 @@ from dornix_dashboard import config
 from dornix_dashboard.core import state
 from dornix_dashboard.core.i18n import N_, _, ngettext
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("Timers")
 
@@ -52,7 +54,7 @@ DEFAULT_QUICK_LABELS = (
 )
 
 
-def parse_preset(entry) -> tuple[int, str] | None:
+def parse_preset(entry):
     """A config.TIMERS entry -> (seconds, label), or None if unusable.
 
     Accepted: 10 (minutes), 1.5, (10, "Pasta"), [10, "Pasta"].
@@ -63,7 +65,7 @@ def parse_preset(entry) -> tuple[int, str] | None:
             return None
         minutes = entry[0]
         if len(entry) > 1 and entry[1]:
-            label = str(entry[1])
+            label = to_text(entry[1])
     else:
         minutes = entry
     try:
@@ -75,7 +77,7 @@ def parse_preset(entry) -> tuple[int, str] | None:
     return seconds, label
 
 
-def presets_from_config() -> list[tuple[int, str]]:
+def presets_from_config():
     presets = []
     for entry in getattr(config, "TIMERS", None) or []:
         parsed = parse_preset(entry)
@@ -86,19 +88,19 @@ def presets_from_config() -> list[tuple[int, str]]:
     return presets
 
 
-def quick_labels() -> list[str]:
+def quick_labels():
     labels = getattr(config, "TIMER_QUICK_LABELS", None)
     if labels is None:
         return [_(label) for label in DEFAULT_QUICK_LABELS]
-    result: list[str] = []
+    result = []
     for label in labels:
-        text = str(label).strip()
+        text = to_text(label).strip()
         if text and text not in result:
             result.append(text)
     return result
 
 
-def describe_duration(seconds: int) -> str:
+def describe_duration(seconds):
     """ "10 min", "1 h 30 min", "45 s" - for captions and announcements."""
     seconds = int(seconds)
     hours, rest = divmod(seconds, 3600)
@@ -113,26 +115,26 @@ def describe_duration(seconds: int) -> str:
     return " ".join(parts)
 
 
-class Timer:
-    def __init__(self, timer_id: int, duration: int, label: str = ""):
+class Timer(object):
+    def __init__(self, timer_id, duration, label=""):
         self.id = timer_id
         self.label = label or ""
         self.duration = int(duration)  # including any minutes added
-        self.deadline: float | None = None  # while running
-        self.paused_left: float | None = None  # while paused
+        self.deadline = None  # while running
+        self.paused_left = None  # while paused
         self.finished = False
-        self.finished_at: float | None = None
+        self.finished_at = None
         self.alarms_played = 0
 
     @property
-    def running(self) -> bool:
+    def running(self):
         return self.deadline is not None
 
     @property
-    def paused(self) -> bool:
+    def paused(self):
         return self.paused_left is not None
 
-    def remaining(self, now: float | None = None) -> int:
+    def remaining(self, now=None):
         if self.finished:
             return 0
         if self.paused_left is not None:
@@ -141,12 +143,12 @@ class Timer:
             return max(0, int(round(self.deadline - (now or time.time()))))
         return self.duration
 
-    def title(self) -> str:
+    def title(self):
         return self.label or describe_duration(self.duration)
 
     # -- persistence ------------------------------------------------------
 
-    def to_dict(self) -> dict:
+    def to_dict(self):
         return {
             "id": self.id,
             "label": self.label,
@@ -158,9 +160,9 @@ class Timer:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> Timer | None:
+    def from_dict(cls, data):
         try:
-            timer = cls(int(data["id"]), int(data["duration"]), str(data.get("label") or ""))
+            timer = cls(int(data["id"]), int(data["duration"]), to_text(data.get("label") or ""))
             deadline = data.get("deadline")
             paused = data.get("paused_left")
             timer.deadline = float(deadline) if deadline is not None else None
@@ -175,7 +177,7 @@ class Timer:
         return timer
 
 
-class TimerService:
+class TimerService(object):
     """Every timer, driven by one background thread.
 
     on_finished(snapshot) is called on the service's own thread when a
@@ -201,11 +203,11 @@ class TimerService:
         self.max_active = max(1, int(getattr(config, "TIMER_MAX_ACTIVE", 8)))
         self.alarm_repeats = max(1, int(getattr(config, "TIMER_ALARM_REPEATS", 3)))
 
-        self.timers: dict[int, Timer] = {}
+        self.timers = {}
         self._next_id = 1
         self._lock = threading.RLock()
         self._stop_event = threading.Event()
-        self._countdown_fired: set[int] = set()
+        self._countdown_fired = set()
 
         if persist:
             self._restore()
@@ -217,7 +219,7 @@ class TimerService:
 
     # -- starting and controlling ----------------------------------------
 
-    def start(self, seconds: int, label: str = "") -> int | None:
+    def start(self, seconds, label=""):
         """Start a new timer. Returns its id, or None when none can start
         (too many running, or a duration out of range)."""
         seconds = int(seconds)
@@ -235,14 +237,14 @@ class TimerService:
         self._save()
         return timer.id
 
-    def start_preset(self, index: int) -> int | None:
+    def start_preset(self, index):
         try:
             seconds, label = self.presets[index]
         except IndexError:
             return None
         return self.start(seconds, label)
 
-    def pause(self, timer_id: int) -> None:
+    def pause(self, timer_id):
         """Pause a running timer, or resume a paused one."""
         with self._lock:
             timer = self.timers.get(timer_id)
@@ -258,7 +260,7 @@ class TimerService:
             self._countdown_fired.discard(timer_id)
         self._save()
 
-    def add_time(self, timer_id: int, seconds: int = 60) -> None:
+    def add_time(self, timer_id, seconds=60):
         """More time: on a running timer, or a finished one (restarts it)."""
         with self._lock:
             timer = self.timers.get(timer_id)
@@ -278,7 +280,7 @@ class TimerService:
             self._countdown_fired.discard(timer_id)
         self._save()
 
-    def cancel(self, timer_id: int) -> None:
+    def cancel(self, timer_id):
         """Stop a timer, or dismiss a finished one."""
         with self._lock:
             if self.timers.pop(timer_id, None) is None:
@@ -286,13 +288,13 @@ class TimerService:
             self._countdown_fired.discard(timer_id)
         self._save()
 
-    def dismiss_finished(self) -> None:
+    def dismiss_finished(self):
         with self._lock:
             for timer_id in [t.id for t in self.timers.values() if t.finished]:
                 del self.timers[timer_id]
         self._save()
 
-    def stop_all(self) -> None:
+    def stop_all(self):
         with self._lock:
             self.timers.clear()
             self._countdown_fired.clear()
@@ -300,12 +302,12 @@ class TimerService:
 
     # -- reading -----------------------------------------------------------
 
-    def get(self, timer_id: int) -> dict | None:
+    def get(self, timer_id):
         with self._lock:
             timer = self.timers.get(timer_id)
             return self._snapshot(timer, time.time()) if timer else None
 
-    def get_all(self) -> list[dict]:
+    def get_all(self):
         """Every timer, in the order they were started."""
         with self._lock:
             now = time.time()
@@ -313,17 +315,17 @@ class TimerService:
                 self._snapshot(t, now) for t in sorted(self.timers.values(), key=lambda t: t.id)
             ]
 
-    def get_running(self) -> list[dict]:
+    def get_running(self):
         """Finished ones first (they need attention), then soonest first."""
         active = self.get_all()
         active.sort(key=lambda x: (not x["finished"], x["paused"], x["remaining"]))
         return active
 
-    def can_start(self) -> bool:
+    def can_start(self):
         with self._lock:
             return len(self.timers) < self.max_active
 
-    def _snapshot(self, timer: Timer, now: float) -> dict:
+    def _snapshot(self, timer, now):
         # "ringing" is the short spell after a timer ends while its alarm
         # and reminders still sound. A finished timer nobody dismissed stays
         # on screen, but it should not keep the idle screen away forever.
@@ -345,14 +347,14 @@ class TimerService:
 
     # -- the clock ----------------------------------------------------------
 
-    def shutdown(self) -> None:
+    def shutdown(self):
         self._stop_event.set()
         self._save()
 
-    def has_countdown_sound(self) -> bool:
+    def has_countdown_sound(self):
         return bool(self.countdown_sound) and os.path.exists(self.countdown_sound)
 
-    def tick(self, now: float | None = None) -> list[tuple[str, int]]:
+    def tick(self, now=None):
         """Advance every timer. Returns the events produced (for tests)."""
         now = now or time.time()
         events = []
@@ -397,7 +399,7 @@ class TimerService:
             self._handle_event(kind, snapshots.get(timer_id))
         return events
 
-    def _handle_event(self, kind: str, snapshot: dict | None) -> None:
+    def _handle_event(self, kind, snapshot):
         try:
             if kind == "countdown":
                 if self.has_countdown_sound():
@@ -417,7 +419,7 @@ class TimerService:
         except Exception:
             log.exception("Timer event %s failed", kind)
 
-    def _loop(self) -> None:
+    def _loop(self):
         """One thread drives every timer; cheaper than a thread each."""
         while not self._stop_event.is_set():
             self.tick()
@@ -426,14 +428,14 @@ class TimerService:
 
     # -- persistence ----------------------------------------------------------
 
-    def _save(self) -> None:
+    def _save(self):
         if not self.persist:
             return
         with self._lock:
             data = {"next_id": self._next_id, "timers": [t.to_dict() for t in self.timers.values()]}
         state.save(STATE_FILE, data)
 
-    def _restore(self) -> None:
+    def _restore(self):
         data = state.load(STATE_FILE, {}) or {}
         if not isinstance(data, dict):
             return
@@ -458,12 +460,12 @@ class TimerService:
             next_id = int(data.get("next_id") or 1)
         except (TypeError, ValueError):
             next_id = 1
-        self._next_id = max([next_id, *[i + 1 for i in ids]])
+        self._next_id = max([next_id] + list([i + 1 for i in ids]))
         if restored:
             log.info("Restored %d timer(s) from the last run", restored)
 
 
-def finished_message(snapshot: dict) -> str:
+def finished_message(snapshot):
     """What the status bar says when a timer ends."""
     if snapshot.get("label"):
         return _("{label} is ready").format(label=snapshot["label"])

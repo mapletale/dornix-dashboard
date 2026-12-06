@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Reading the older plain-text recipe format.
 
 Kept so an existing collection keeps working after the move to JSON.
@@ -6,9 +7,11 @@ guessing, which is what made a recipe that "did not work" impossible to
 diagnose. Run convert_recipes.py to turn these into JSON.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import re
 
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Recipes")
@@ -178,7 +181,7 @@ def parse_text(text, filename=""):
     # Text ingredients are plain strings, so they become names with no
     # amount: they display correctly and are left alone when scaling.
     recipe["ingredients"] = [
-        {"amount": None, "unit": None, "name": line} for line in recipe["ingredients"]
+        {"amount": None, "unit": None, "name": item} for item in recipe["ingredients"]
     ]
     recipe["error"] = None
     recipe["scale_factor"] = 1
@@ -313,7 +316,7 @@ def format_amount(value, prefer_fraction=True):
             if abs(remainder - fraction_value) < FRACTION_TOLERANCE:
                 return "%d %s" % (whole, text) if whole else text
 
-    rendered = f"{value:.2f}"
+    rendered = '{:.2f}'.format(value)
     return rendered.rstrip("0").rstrip(".")
 
 
@@ -360,7 +363,7 @@ def scale_quantity(text, factor):
         high = float(high_text.replace(",", "."))
         return (
             padding
-            + f"{format_amount(low * factor, as_fraction)}-{format_amount(high * factor, as_fraction)}"
+            + '{}-{}'.format(format_amount(low * factor, as_fraction), format_amount(high * factor, as_fraction))
             + stripped[match.end() :]
         )
 

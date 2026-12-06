@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Quick self-test of the logic, runnable on the target machine itself.
 
     dornix-dashboard-selftest          (or: python -m dornix_dashboard.selftest)
@@ -11,12 +12,25 @@ everything happens in a temporary folder that is removed afterwards. Each
 check prints OK or FAIL; the exit code is the number of failures.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+import codecs
+import io
 import os
 import shutil
 import sys
 import tempfile
 
-from dornix_dashboard import config
+from dornix_dashboard.core.compat import ensure_utf8_locale  # noqa: E402
+
+ensure_utf8_locale(module="dornix_dashboard.selftest")
+
+from dornix_dashboard import config  # noqa: E402
+
+# Python 2 prints unicode with the terminal's encoding, and with ASCII when
+# the output goes to a pipe or a log file; the checks have non-Latin names.
+if sys.version_info[0] == 2:
+    sys.stdout = codecs.getwriter(sys.stdout.encoding or "utf-8")(sys.stdout, "replace")
 
 TMP = tempfile.mkdtemp(prefix="dashboard_selftest_")
 config.DATA_DIR = os.path.join(TMP, "data")
@@ -45,7 +59,7 @@ def check(name, condition):
 
 
 def section(title):
-    print(f"\n== {title} ==")
+    print('\n== {} =='.format(title))
 
 
 def touch(relative):
@@ -62,7 +76,7 @@ def test_config():
 
     print("  settings file: %s" % (defaults.PERSONAL_CONFIG or "none"))
     path = os.path.join(TMP, "personal.py")
-    with open(path, "w", encoding="utf-8") as handle:
+    with io.open(path, "w", encoding="utf-8") as handle:
         handle.write(
             'VIDEO_DIR = "~/films"\nRSS_FEEDS.append("x")\n'
             'OWM_API_KEY = "k"\nWEATHER_COORDS = (1, 2)\n'
@@ -82,7 +96,7 @@ def test_config():
         )
         check("defaults can be extended", len(defaults.RSS_FEEDS) == feeds + 1)
         check("weather on with key and place", defaults.WEATHER_ENABLED)
-        with open(path, "w", encoding="utf-8") as handle:
+        with io.open(path, "w", encoding="utf-8") as handle:
             handle.write("this is not python\n")
         check("broken file is not fatal", not defaults._load_personal_config(path))
     finally:
@@ -92,11 +106,11 @@ def test_config():
 
 def test_text():
     section("Python and text")
-    from dornix_dashboard.core.text import to_text
+    from dornix_dashboard.core.compat import PY2, to_text
 
-    print(f"Python {sys.version.split()[0]}")
-    check("running on Python 3.9+", sys.version_info >= (3, 9))
-    check("bytes decode", to_text("Борщ".encode()) == "Борщ")
+    print('Python {}'.format(sys.version.split()[0]))
+    check("running on Python 2.7", PY2 and sys.version_info >= (2, 7))
+    check("bytes decode", to_text("Борщ".encode("utf-8")) == "Борщ")
     check("broken bytes do not raise", "\ufffd" in to_text(b"\xff\xfe abc", "utf-8"))
     check("exception text", "Файл" in to_text(OSError("Файл")))
     check("None is empty", to_text(None) == "")
@@ -144,7 +158,7 @@ def test_timers():
     section("Timers")
     from dornix_dashboard.core.timers import TimerService
 
-    class Sounds:
+    class Sounds(object):
         def __init__(self):
             self.calls = []
 
@@ -154,7 +168,7 @@ def test_timers():
         def play_alarm(self, **kwargs):
             self.calls.append("alarm")
 
-    class Bus:
+    class Bus(object):
         def emit(self, *args, **kwargs):
             pass
 
@@ -198,7 +212,7 @@ def test_music():
         if not os.path.isdir(os.path.dirname(path)):
             os.makedirs(os.path.dirname(path))
         open(path, "wb").close()
-    with open(os.path.join(config.DATA_DIR, "favorites.json"), "w", encoding="utf-8") as handle:
+    with io.open(os.path.join(config.DATA_DIR, "favorites.json"), "w", encoding="utf-8") as handle:
         handle.write('["root.mp3", "intro.mp3"]')
 
     manager = music.MusicManager(folder=config.MUSIC_DIR)
@@ -307,7 +321,7 @@ def main():
                 import traceback
 
                 traceback.print_exc()
-                check(f"{test.__name__} ran without an exception ({exc})", False)
+                check('{} ran without an exception ({})'.format(test.__name__, exc), False)
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
 

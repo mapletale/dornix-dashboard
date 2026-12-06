@@ -1,10 +1,14 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 import time
 
 import pytest
+from helpers import touch, wait_for
 
 from dornix_dashboard.core import mainthread
-from helpers import touch, wait_for
+from dornix_dashboard.core.compat import to_text
 
 
 @pytest.fixture
@@ -64,7 +68,7 @@ def test_announcements_play_in_order_and_yield_to_radio(engine, sandbox):
     from dornix_dashboard.core.announces import AnnouncePlayer
 
     states = []
-    player = AnnouncePlayer(engine, folder=str(folder), on_state_change=lambda *a: states.append(a))
+    player = AnnouncePlayer(engine, folder=to_text(folder), on_state_change=lambda *a: states.append(a))
     player.start()
     assert engine.owner == "announce" and states[-1][:3] == (True, "1.mp3", 1)
     engine.player.em.fire("end")
@@ -74,4 +78,4 @@ def test_announcements_play_in_order_and_yield_to_radio(engine, sandbox):
     assert not player.is_active() and states[-1][0] is False
     player.stop()
     assert engine.source == "radio"
-    assert os.path.isdir(folder)
+    assert os.path.isdir(to_text(folder))

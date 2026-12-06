@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Shopping list screen: tick lines off, add and remove them.
 
 Lines arrive from a recipe card (the ingredients not ticked there) or are
@@ -5,19 +6,20 @@ typed into the box at the top. Ticked lines sink to the bottom, greyed
 out, until "Clear ticked" removes them.
 """
 
-import tkinter as tk
-from tkinter import messagebox
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkMessageBox as messagebox
+except ImportError:
+    from tkinter import messagebox
 
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, ngettext
-from dornix_dashboard.ui.components import (
-    Button,
-    Card,
-    ScrollableFrame,
-    bind_tap,
-    safe_text,
-    truncate,
-)
+from dornix_dashboard.ui.components import Button, Card, ScrollableFrame, bind_tap, safe_text, truncate
 
 
 class ShoppingView(tk.Frame):

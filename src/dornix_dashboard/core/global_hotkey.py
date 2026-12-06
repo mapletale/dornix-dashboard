@@ -1,10 +1,10 @@
+# -*- coding: utf-8 -*-
 """Global hotkeys via xbindkeys.
 
 Each binding touches a flag file that the app polls. Going through the
 filesystem means the shortcut works no matter which window has focus, which
 plain Tk key bindings cannot guarantee across window managers.
 """
-
 import os
 import subprocess
 
@@ -22,13 +22,14 @@ def config_path():
 
 
 def flag_path(action):
-    return os.path.join(config.FLAG_DIR, f"dashboard_{action}.flag")
+    return os.path.join(config.FLAG_DIR, "dashboard_%s.flag" % action)
 
 
-class GlobalHotkeyManager:
+class GlobalHotkeyManager(object):
     def __init__(self, bindings=None):
         self.bindings = bindings if bindings is not None else config.HOTKEYS
         self.proc = None
+        self.devnull = open(os.devnull, "wb")
 
     def start(self):
         if not config.HOTKEYS_ENABLED or not self.bindings:
@@ -44,17 +45,15 @@ class GlobalHotkeyManager:
             try:
                 os.makedirs(config.FLAG_DIR)
             except Exception:
-                log.warning("Cannot create %s; global shortcuts are off", config.FLAG_DIR)
+                log.warning("Cannot create %s; global shortcuts are off",
+                            config.FLAG_DIR)
                 return False
 
         binary = which("xbindkeys")
         if not binary:
-            log.warning(
-                "xbindkeys not installed; global shortcuts are off. "
-                "Install it, or trigger actions by hand, e.g. "
-                "touch %s",
-                flag_path("stop"),
-            )
+            log.warning("xbindkeys not installed; global shortcuts are off. "
+                        "Install it, or trigger actions by hand, e.g. "
+                        "touch %s", flag_path("stop"))
             return False
 
         # A previous run that exited badly may have left one behind. Only
@@ -63,11 +62,8 @@ class GlobalHotkeyManager:
         if which("pkill"):
             for pattern in (rc_path, LEGACY_CONFIG_PATH):
                 try:
-                    subprocess.call(
-                        ["pkill", "-f", "xbindkeys.*" + pattern],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                    )
+                    subprocess.call(["pkill", "-f", "xbindkeys.*" + pattern],
+                                    stdout=self.devnull, stderr=self.devnull)
                 except Exception:
                     pass
         if os.path.isfile(LEGACY_CONFIG_PATH):
@@ -83,7 +79,8 @@ class GlobalHotkeyManager:
             with open(rc_path, "w") as handle:
                 for key, action, _desc in self.bindings:
                     # Quoted for the shell: the folder may contain spaces.
-                    handle.write(f"\"touch '{flag_path(action)}' &\"\n    {key}\n\n")
+                    handle.write('"touch \'%s\' &"\n    %s\n\n'
+                                 % (flag_path(action), key))
         except Exception:
             log.exception("Could not write %s", rc_path)
             return False
@@ -91,9 +88,7 @@ class GlobalHotkeyManager:
         try:
             self.proc = subprocess.Popen(
                 [binary, "-f", rc_path, "-n"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+                stdout=self.devnull, stderr=self.devnull)
             log.info("Global shortcuts active:")
             for key, _action, desc in self.bindings:
                 log.info("    %-16s %s", key, desc)

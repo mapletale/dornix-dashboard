@@ -1,7 +1,10 @@
+# -*- coding: utf-8 -*-
 """Minimal stand-in for python-vlc: records calls, fires events on demand."""
 
+from __future__ import absolute_import, division, print_function, unicode_literals
 
-class _S:
+
+class _S(object):
     def __init__(self, n):
         self.n = n
 
@@ -9,7 +12,7 @@ class _S:
         return self.n
 
 
-class State:
+class State(object):
     NothingSpecial = _S("NothingSpecial")
     Opening = _S("Opening")
     Buffering = _S("Buffering")
@@ -20,13 +23,13 @@ class State:
     Error = _S("Error")
 
 
-class EventType:
+class EventType(object):
     MediaPlayerEndReached = "end"
     MediaPlayerStopped = "stopped"
     MediaPlayerEncounteredError = "error"
 
 
-class _EM:
+class _EM(object):
     def __init__(self):
         self.h = {}
 
@@ -37,12 +40,12 @@ class _EM:
         self.h[t](None)
 
 
-class Media:
+class Media(object):
     def __init__(self, p):
         self.p = p
 
     def add_option(self, option):
-        self.options = [*getattr(self, "options", []), option]
+        self.options = list(getattr(self, 'options', [])) + [option]
 
     def get_meta(self, key):
         return None
@@ -51,7 +54,7 @@ class Media:
         return 100000
 
 
-class Player:
+class Player(object):
     def __init__(self):
         self.em = _EM()
         self.state = State.NothingSpecial
@@ -120,7 +123,7 @@ class Player:
         return lambda *a, **k: None
 
 
-class Instance:
+class Instance(object):
     def __init__(self, *a):
         pass
 

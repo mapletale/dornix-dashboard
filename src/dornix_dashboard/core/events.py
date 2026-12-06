@@ -1,5 +1,5 @@
+# -*- coding: utf-8 -*-
 """Minimal pub/sub bus with per-handler error isolation."""
-
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("EventBus")
@@ -12,7 +12,7 @@ TIMER_FINISHED = "timer.finished"
 VOLUME_CHANGED = "volume.changed"
 
 
-class EventBus:
+class EventBus(object):
     def __init__(self):
         self._subscribers = {}
 
@@ -33,5 +33,6 @@ class EventBus:
                 handler(**kwargs)
                 delivered += 1
             except Exception:
-                log.exception("Handler for %s raised; other subscribers still run", event)
+                log.exception("Handler for %s raised; other subscribers "
+                              "still run", event)
         return delivered

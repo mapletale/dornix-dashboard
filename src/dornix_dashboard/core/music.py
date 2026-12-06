@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Music library.
 
 First-level subfolders of the music directory act as playlists, so sorting
@@ -9,14 +10,14 @@ Tracks are identified by their path relative to the music folder
 can be filtered by a search, and acting on "row 3" of a filtered list once
 starred or deleted a different file from the one the user had selected.
 """
-
+import io
 import json
 import os
 import threading
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread
-from dornix_dashboard.core.text import is_displayable, to_text
+from dornix_dashboard.core.compat import text_type, to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("MusicManager")
@@ -31,7 +32,8 @@ FAVOURITES_VERSION = 2
 def walk_tracks(top):
     """Every audio file below `top` as track dicts, sorted.
 
-    Hidden entries are skipped and a symlink that
+    Unicode in, unicode out, so Cyrillic names compare and display
+    correctly on Python 2. Hidden entries are skipped and a symlink that
     loops back to a folder already visited is not followed twice.
     """
     top = to_text(top)
@@ -51,14 +53,16 @@ def walk_tracks(top):
             continue
         seen.add(real)
 
-        dirs[:] = sorted(d for d in dirs if is_displayable(d) and not d.startswith("."))
+        dirs[:] = sorted(d for d in dirs
+                         if isinstance(d, text_type) and not d.startswith(u"."))
         for name in sorted(files, key=lambda value: to_text(value).lower()):
-            if not is_displayable(name):
-                # Not valid in the file-system encoding: it cannot be
-                # shown or matched reliably, so skip it.
-                log.warning("Skipping a track with a non-UTF-8 name in %s", root)
+            if not isinstance(name, text_type):
+                # Python 2 hands back undecodable names as bytes; they
+                # cannot be shown or matched reliably, so skip them.
+                log.warning("Skipping a track with a non-UTF-8 name in %s",
+                            root)
                 continue
-            if name.startswith("."):
+            if name.startswith(u"."):
                 continue
             if not name.lower().endswith(extensions):
                 continue
@@ -66,18 +70,16 @@ def walk_tracks(top):
             full = os.path.join(root, name)
             relative = os.path.relpath(full, top)
             parts = relative.split(os.sep)
-            tracks.append(
-                {
-                    "path": full,
-                    "relpath": relative.replace(os.sep, "/"),
-                    "name": name,
-                    "playlist": parts[0] if len(parts) > 1 else None,
-                }
-            )
+            tracks.append({
+                "path": full,
+                "relpath": relative.replace(os.sep, u"/"),
+                "name": name,
+                "playlist": parts[0] if len(parts) > 1 else None,
+            })
     return tracks
 
 
-class MusicManager:
+class MusicManager(object):
     def __init__(self, folder=None, scan=True):
         self.path = to_text(os.path.abspath(folder or config.MUSIC_DIR))
         self.fav_file = os.path.join(config.DATA_DIR, "favorites.json")
@@ -113,7 +115,7 @@ class MusicManager:
         if not os.path.exists(self.fav_file):
             return
         try:
-            with open(self.fav_file, encoding="utf-8") as handle:
+            with io.open(self.fav_file, "r", encoding="utf-8") as handle:
                 data = json.load(handle)
         except Exception:
             log.exception("Could not load favourites")
@@ -121,13 +123,14 @@ class MusicManager:
 
         if isinstance(data, dict):
             entries = data.get("favorites") or []
-            self.favorites = set(to_text(entry) for entry in entries if entry)
+            self.favorites = set(to_text(entry) for entry in entries
+                                 if entry)
             return
 
         if isinstance(data, list):
             entries = [to_text(entry) for entry in data if entry]
-            self.favorites = set(entry for entry in entries if "/" in entry)
-            legacy = [entry for entry in entries if "/" not in entry]
+            self.favorites = set(entry for entry in entries if u"/" in entry)
+            legacy = [entry for entry in entries if u"/" not in entry]
             if legacy:
                 self._loaded_legacy = legacy
 
@@ -136,7 +139,8 @@ class MusicManager:
         if not self._loaded_legacy:
             return
 
-        top_level = set(track["relpath"] for track in self._all_tracks if track["playlist"] is None)
+        top_level = set(track["relpath"] for track in self._all_tracks
+                        if track["playlist"] is None)
         by_name = {}
         for track in self._all_tracks:
             by_name.setdefault(track["name"], []).append(track["relpath"])
@@ -154,17 +158,12 @@ class MusicManager:
             self.favorites.add(matches[0])
             resolved += 1
             if len(matches) > 1:
-                log.warning(
-                    "Favourite %r matches %d files; kept %r. Star the "
-                    "other copy again if that was the wrong one.",
-                    name,
-                    len(matches),
-                    matches[0],
-                )
+                log.warning("Favourite %r matches %d files; kept %r. Star the "
+                            "other copy again if that was the wrong one.",
+                            name, len(matches), matches[0])
 
-        log.info(
-            "Upgraded %d of %d favourites to path-based entries", resolved, len(self._loaded_legacy)
-        )
+        log.info("Upgraded %d of %d favourites to path-based entries",
+                 resolved, len(self._loaded_legacy))
         self._loaded_legacy = None
         self.save_favorites()
 
@@ -177,15 +176,17 @@ class MusicManager:
             except Exception:
                 pass
 
-        payload = {"version": FAVOURITES_VERSION, "favorites": sorted(self.favorites)}
+        payload = {"version": FAVOURITES_VERSION,
+                   "favorites": sorted(self.favorites)}
         tmp = self.fav_file + ".tmp"
         try:
-            with open(tmp, "w", encoding="utf-8") as handle:
-                handle.write(to_text(json.dumps(payload, ensure_ascii=False, indent=2)))
+            with io.open(tmp, "w", encoding="utf-8") as handle:
+                handle.write(to_text(json.dumps(payload, ensure_ascii=False,
+                                                indent=2)))
                 handle.flush()
                 os.fsync(handle.fileno())
-            # os.replace() is atomic; there is no window without the file.
-            os.replace(tmp, self.fav_file)
+            # rename() replaces atomically; no window without the file.
+            os.rename(tmp, self.fav_file)
         except Exception:
             log.exception("Could not save favourites")
             if os.path.exists(tmp):
@@ -259,27 +260,19 @@ class MusicManager:
                 loose += 1
 
         playlists = [
-            {
-                "key": PLAYLIST_ALL,
-                "label": "All tracks",
-                "count": len(self._all_tracks),
-                "virtual": True,
-            },
-            {
-                "key": PLAYLIST_FAVOURITES,
-                "label": "Favourites",
-                # Only favourites that still exist, so the count matches the
-                # list that opens.
-                "count": len(self.favorites & present),
-                "virtual": True,
-            },
+            {"key": PLAYLIST_ALL, "label": u"All tracks",
+             "count": len(self._all_tracks), "virtual": True},
+            {"key": PLAYLIST_FAVOURITES, "label": u"Favourites",
+             # Only favourites that still exist, so the count matches the
+             # list that opens.
+             "count": len(self.favorites & present), "virtual": True},
         ]
         for name in sorted(folders, key=lambda value: value.lower()):
-            playlists.append({"key": name, "label": name, "count": folders[name], "virtual": False})
+            playlists.append({"key": name, "label": name,
+                              "count": folders[name], "virtual": False})
         if loose:
-            playlists.append(
-                {"key": PLAYLIST_UNSORTED, "label": "Unsorted", "count": loose, "virtual": True}
-            )
+            playlists.append({"key": PLAYLIST_UNSORTED, "label": u"Unsorted",
+                              "count": loose, "virtual": True})
         return playlists
 
     def set_playlist(self, key):
@@ -290,7 +283,7 @@ class MusicManager:
         for entry in self.get_playlists():
             if entry["key"] == self.playlist:
                 return entry["label"]
-        return "All tracks"
+        return u"All tracks"
 
     def refresh_list(self, favorites_only=False):
         """Populate self.files from the current playlist selection."""
@@ -298,11 +291,9 @@ class MusicManager:
             self.playlist = PLAYLIST_FAVOURITES
 
         known = (PLAYLIST_ALL, PLAYLIST_FAVOURITES, PLAYLIST_UNSORTED)
-        if (
-            self.scanned
-            and self.playlist not in known
-            and not any(track["playlist"] == self.playlist for track in self._all_tracks)
-        ):
+        if self.scanned and self.playlist not in known and not any(
+                track["playlist"] == self.playlist
+                for track in self._all_tracks):
             # The folder was removed or renamed since the last scan.
             self.playlist = PLAYLIST_ALL
 
@@ -372,10 +363,11 @@ class MusicManager:
         if track is None:
             return False
         try:
-            root = os.path.join(os.path.realpath(self.path), "")
+            root = os.path.join(os.path.realpath(self.path), u"")
             target = os.path.realpath(track["path"])
             if not target.startswith(root):
-                log.error("Refusing to delete %s: outside the music folder", track["path"])
+                log.error("Refusing to delete %s: outside the music folder",
+                          track["path"])
                 return False
 
             os.remove(track["path"])
@@ -388,9 +380,8 @@ class MusicManager:
             self.save_favorites()
         # Drop it from the cached library instead of walking the whole
         # folder again.
-        self._all_tracks = [
-            entry for entry in self._all_tracks if entry["relpath"] != track["relpath"]
-        ]
+        self._all_tracks = [entry for entry in self._all_tracks
+                            if entry["relpath"] != track["relpath"]]
         self.refresh_list()
         return True
 

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """HTTPS through the system's curl or wget, when Python's own cannot.
 
 An old Python (2.7.3 on Ubuntu 12.04 / Mint 13) has no SNI and an old
@@ -15,11 +16,15 @@ check, which is what Python 2.7.3's own urllib2 always does, and the log
 says so once.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 import subprocess
 import tempfile
+import threading
 
 from dornix_dashboard.core.utils import get_logger, which
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("Network")
 
@@ -53,11 +58,25 @@ def _run(args, stdin_text, timeout):
     process = subprocess.Popen(
         args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
+    # Python 2's communicate() has no timeout: a timer kills a tool that
+    # hangs past its own --max-time / -T.
+    killed = []
+
+    def kill():
+        killed.append(True)
+        try:
+            process.kill()
+        except OSError:
+            pass
+
+    timer = threading.Timer(timeout + 15, kill)
+    timer.daemon = True
+    timer.start()
     try:
-        out, err = process.communicate(stdin_text.encode("utf-8"), timeout=timeout + 15)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.communicate()
+        out, err = process.communicate(stdin_text.encode("utf-8"))
+    finally:
+        timer.cancel()
+    if killed:
         raise ToolError("%s did not finish" % args[0])
     return process.returncode, out, err
 
@@ -73,7 +92,7 @@ def _curl(url, headers, timeout, verify):
     try:
         lines = ["url = %s" % _quote(url)]
         lines += ["header = %s" % _quote("%s: %s" % item) for item in sorted(headers.items())]
-        args = ["curl", "-sS", "-L", "--max-time", str(int(timeout)), "-o", path]
+        args = ["curl", "-sS", "-L", "--max-time", to_text(int(timeout)), "-o", path]
         args += ["-w", "%{http_code}", "-K", "-"]
         if not verify:
             args.insert(1, "-k")
@@ -100,7 +119,7 @@ def _wget(url, headers, timeout, verify):
     handle, path = tempfile.mkstemp(prefix="dashboard-http-")
     os.close(handle)
     try:
-        args = ["wget", "-q", "--tries=1", "-T", str(int(timeout)), "-O", path, "-i", "-"]
+        args = ["wget", "-q", "--tries=1", "-T", to_text(int(timeout)), "-O", path, "-i", "-"]
         args += ["--header=%s: %s" % item for item in sorted(headers.items())]
         if not verify:
             args.insert(1, "--no-check-certificate")

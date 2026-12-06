@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Radio screen.
 
 Stations come from the list in config. There is no editor here: a station
@@ -10,13 +11,18 @@ while a tile is a large target for a trackpad and can carry a colour that
 makes each station recognisable without reading it.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import state
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.ui.components import safe_text, truncate
 
@@ -86,7 +92,7 @@ class RadioView(tk.Frame):
         on_now_playing=None,
         on_state_change=None,
         sleep_timer=None,
-        **kwargs,
+        **kwargs
     ):
         tk.Frame.__init__(self, parent, bg=T.BG_DEEP, **kwargs)
         self.engine = audio_engine

@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """Very small headless stand-in for tkinter, enough to build every screen."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 END = "end"
 LEFT = "left"
@@ -13,7 +16,7 @@ NONE = "none"
 _after = []
 
 
-class Misc:
+class Misc(object):
     def __init__(self, master=None, *a, **k):
         self.master = master
         self._cfg = dict(k)
@@ -204,7 +207,7 @@ class TclError(Exception):
     pass
 
 
-class StringVar:
+class StringVar(object):
     def __init__(self, value="", **k):
         self.v = value
 
