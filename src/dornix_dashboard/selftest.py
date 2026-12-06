@@ -77,8 +77,8 @@ def test_config():
         defaults._finish()
         check(
             "~ expanded and subfolders derived",
-            os.path.join(os.path.expanduser("~/films"), defaults.MOVIES_SUBDIR)
-            == defaults.MOVIES_DIR,
+            os.path.normpath(os.path.join(os.path.expanduser("~/films"), defaults.MOVIES_SUBDIR))
+            == os.path.normpath(defaults.MOVIES_DIR),
         )
         check("defaults can be extended", len(defaults.RSS_FEEDS) == feeds + 1)
         check("weather on with key and place", defaults.WEATHER_ENABLED)

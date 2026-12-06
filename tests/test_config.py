@@ -27,7 +27,8 @@ def test_personal_file_overrides_and_extends(tmp_path, fresh_config):
     config.WEATHER_ENABLED = True
     assert config._load_personal_config(str(personal))
     config._finish()
-    assert os.path.join(os.path.expanduser("~/films"), config.MOVIES_SUBDIR) == config.MOVIES_DIR
+    expected = os.path.join(os.path.expanduser("~/films"), config.MOVIES_SUBDIR)
+    assert os.path.normpath(expected) == os.path.normpath(config.MOVIES_DIR)
     assert len(config.RSS_FEEDS) == feeds + 1
     assert config.WEATHER_ENABLED
 
