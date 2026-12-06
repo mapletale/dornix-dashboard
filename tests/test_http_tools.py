@@ -3,10 +3,15 @@
 import os
 import shutil
 import stat
+import sys
 
 import pytest
 
 from dornix_dashboard.services import http_tools, network
+
+# The stand-ins for curl and wget below are POSIX shell scripts. The
+# fallback itself is for old Linux systems whose Python lacks SNI.
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="fake tools are sh scripts")
 
 
 def fake_tool(folder, name, script):

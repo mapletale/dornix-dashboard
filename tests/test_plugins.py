@@ -1,3 +1,4 @@
+import os
 import sys
 import textwrap
 
@@ -41,7 +42,7 @@ def test_user_plugins_load_and_failures_are_contained(tmp_path):
     (tmp_path / "broken.py").write_text("raise RuntimeError('boom')\n", encoding="utf-8")
     (tmp_path / "_private.py").write_text("raise RuntimeError('never run')\n", encoding="utf-8")
     loaded = plugins.load_user_plugins(str(tmp_path))
-    assert [p.rsplit("/", 1)[-1] for p in loaded] == ["good.py"]
+    assert [os.path.basename(p) for p in loaded] == ["good.py"]
     assert plugins.get("weather", "test-fixed") is not None
     report = plugins.report()
     assert any("broken.py" in path and "boom" in error for path, error in report["failed"])

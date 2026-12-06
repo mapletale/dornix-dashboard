@@ -35,7 +35,8 @@ def test_the_running_command_is_preferred(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PERSONAL_CONFIG", None, raising=False)
     assert autostart.command() == [str(launcher)]
     entry = autostart.render("linux", menu=True)
-    assert "Exec=%s\n" % launcher in entry and "Categories=" in entry
+    assert "Exec=%s\n" % autostart._desktop_exec([str(launcher)]) in entry
+    assert "Categories=" in entry
 
 
 def test_install_replaces_entry_of_the_old_name(tmp_path, monkeypatch):

@@ -16,7 +16,7 @@ def test_vendored_binding_is_present_and_imports():
         "try:\n"
         "    from dornix_dashboard.core.vendor import vlc\n"
         "    print('version', vlc.__version__)\n"
-        "except NotImplementedError:\n"  # Windows/macOS runner without VLC
+        "except (NotImplementedError, OSError):\n"  # Windows/macOS runner without VLC
         "    print('no libvlc')\n"
     )
     result = subprocess.run(
