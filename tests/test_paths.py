@@ -28,8 +28,9 @@ def test_xdg_defaults_and_variables(tmp_path, monkeypatch):
         tmp_path / ".local" / "state" / "dornix-dashboard"
     )
     assert paths.user_dir("cache", "linux", env) == str(tmp_path / ".cache" / "dornix-dashboard")
-    env = {"XDG_STATE_HOME": "/x/state", "XDG_CONFIG_HOME": "relative/is/ignored"}
-    assert paths.user_dir("state", "linux", env) == os.path.join("/x/state", "dornix-dashboard")
+    state = os.path.abspath(os.path.join(os.sep, "x", "state"))  # absolute on Windows too
+    env = {"XDG_STATE_HOME": state, "XDG_CONFIG_HOME": "relative/is/ignored"}
+    assert paths.user_dir("state", "linux", env) == os.path.join(state, "dornix-dashboard")
     assert paths.user_dir("config", "linux", env) == str(tmp_path / ".config" / "dornix-dashboard")
 
 

@@ -50,10 +50,15 @@ def test_no_secret_in_defaults():
     assert not config.OWM_API_KEY
 
 
+# An absolute folder on the machine running the tests ("/x" is not
+# absolute on Windows since Python 3.13).
+SOME_DIR = os.path.abspath(os.path.join(os.sep, "x", "cfg"))
+
+
 @pytest.mark.parametrize(
     "platform, env, expected",
     [
-        ("linux", {"XDG_CONFIG_HOME": "/x/cfg"}, os.path.join("/x/cfg", "dornix-dashboard")),
+        ("linux", {"XDG_CONFIG_HOME": SOME_DIR}, os.path.join(SOME_DIR, "dornix-dashboard")),
         (
             "win32",
             {"APPDATA": "C:/Users/me/AppData/Roaming"},
