@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # Personal settings for dornix-dashboard.
 #
 # Most of these can also be changed on the Settings screen, which writes
@@ -100,14 +101,3 @@ FULLSCREEN = True
 # START_VIEW = "video"
 # ENABLED_VIEWS = ["home", "video", "music", "timers", "system"]
 # PLUGINS_DIR = "~/dashboard-plugins"  # extra providers (see README)
-
-# --- Media servers (optional) -------------------------------------------------
-# JELLYFIN_URL = "http://192.168.1.10:8096"
-# JELLYFIN_USER = "anna"
-# JELLYFIN_PASSWORD = "..."          # or JELLYFIN_API_KEY
-# PLEX_URL = "http://192.168.1.10:32400"
-# PLEX_TOKEN = "..."
-
-# --- Calendar (optional: pip install ".[calendar]") ----------------------------
-# CALENDAR_URLS = ["https://calendar.google.com/calendar/ical/.../basic.ics"]
-# CALENDAR_DAYS = 7

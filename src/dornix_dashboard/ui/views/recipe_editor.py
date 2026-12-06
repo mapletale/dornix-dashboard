@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Recipe editor.
 
 JSON is precise but hostile to write by hand: one missing comma
@@ -9,18 +10,17 @@ the format stores. Leaving the amount empty is how "salt to taste" is
 written, and such an ingredient is left alone when a batch is scaled.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
 from dornix_dashboard.core.utils import get_logger
-from dornix_dashboard.ui.components import (
-    Button,
-    ScrollableFrame,
-    SectionTitle,
-    bind_tap,
-    safe_text,
-)
+from dornix_dashboard.ui.components import Button, ScrollableFrame, SectionTitle, bind_tap, safe_text
 
 log = get_logger("RecipeEditor")
 
@@ -307,7 +307,7 @@ class RecipeEditor(tk.Frame):
             elif float(amount) == int(amount):
                 shown = "%d" % int(amount)
             else:
-                shown = f"{amount}"
+                shown = '{}'.format(amount)
             self.add_ingredient(shown, ingredient.get("unit") or "", ingredient.get("name") or "")
         for step in recipe.get("steps") or []:
             self.add_step(step)

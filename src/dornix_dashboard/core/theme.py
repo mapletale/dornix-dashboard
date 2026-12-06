@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 Runtime theme: reads config, measures the screen, derives every size.
 
@@ -5,6 +6,8 @@ Call init() once after the Tk root exists and before building widgets.
 Everything below is a module-level global so call sites stay plain
 attribute reads (T.SIZE_BODY) rather than function calls.
 """
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 from dornix_dashboard import config
 from dornix_dashboard.core import fonts

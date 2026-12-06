@@ -1,7 +1,12 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 
 from dornix_dashboard import config
 from dornix_dashboard.core import autostart
+import io
+from dornix_dashboard.core.compat import to_text
 
 
 def test_render_for_each_system(monkeypatch):
@@ -19,11 +24,11 @@ def test_render_for_each_system(monkeypatch):
 def test_install_and_remove(tmp_path, monkeypatch):
     monkeypatch.delenv("DASHBOARD_LAUNCHER", raising=False)
     monkeypatch.setattr(autostart.sys, "platform", "linux")
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", to_text(tmp_path))
     monkeypatch.setattr(config, "PERSONAL_CONFIG", None, raising=False)
     path = autostart.install()
-    assert path == str(tmp_path / "autostart" / (autostart.ENTRY + ".desktop"))
-    with open(path, encoding="utf-8") as handle:
+    assert path == to_text(tmp_path / "autostart" / (autostart.ENTRY + ".desktop"))
+    with io.open(path, encoding="utf-8") as handle:
         assert "-m dornix_dashboard" in handle.read()
     assert autostart.remove() == path and autostart.remove() is None
 
@@ -45,7 +50,7 @@ def test_install_replaces_entry_of_the_old_name(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PERSONAL_CONFIG", None, raising=False)
     old = tmp_path / "autostart" / "smart-dashboard.desktop"
     old.parent.mkdir()
-    old.write_text("[Desktop Entry]\nExec=python run.py\n")
+    old.write_text(u"[Desktop Entry]\nExec=python run.py\n")
     path = autostart.install()
     assert os.path.basename(path) == "dornix-dashboard.desktop"
     assert not old.exists()

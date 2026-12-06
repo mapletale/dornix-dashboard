@@ -1,5 +1,10 @@
 name: CI
 
+# The Python 2.7 edition is checked on the oldest interpreter it promises
+# to support (2.7.3, as on Ubuntu 12.04 / Linux Mint 13) and on the last
+# 2.7 release. setup-python no longer offers 2.7, so 2.7.3 is built from
+# the Ubuntu source package and 2.7.18 runs in the official Docker image.
+
 on:
   push:
   pull_request:
@@ -11,75 +16,84 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    container: python:2.7.18-buster
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: pip install "ruff>=0.6"
-      - run: ruff check .
-      - run: ruff format --check .
+      - run: pip install "flake8==3.9.2"
+      - run: python -m flake8 src tests tools run.py setup.py
+      - run: sh -n install.sh && sh -n uninstall.sh
 
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.9", "3.11", "3.13"]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      # The suite uses headless stand-ins for tkinter and python-vlc, so
-      # neither a display nor VLC is needed on the runner.
-      - run: pip install pytest Pillow icalendar recurring-ical-events
-      - run: python -m pytest -q
-
-  pipx:
-    name: pipx install, run, uninstall
+  test-2718:
+    name: tests (Python 2.7.18)
     runs-on: ubuntu-latest
+    container: python:2.7.18-buster
+    env:
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install pipx
-      - name: Install into a fresh home folder and check what it touches
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: pip install --user, then the commands
         run: |
           export HOME=$(mktemp -d)
-          export PIPX_HOME="$HOME/.local/share/pipx" PIPX_BIN_DIR="$HOME/.local/bin"
-          pipx install .
+          python -m pip install --user .
           "$HOME/.local/bin/dornix-dashboard" --version
-          "$HOME/.local/bin/dornix-dashboard" --paths
           "$HOME/.local/bin/dornix-dashboard-selftest"
-          "$HOME/.local/bin/dornix-dashboard" --init-config
-          test -f "$HOME/.config/dornix-dashboard/config.py"
-          pipx uninstall dornix-dashboard
-          test ! -e "$HOME/.local/bin/dornix-dashboard"
+          "$HOME/.local/bin/dornix-dashboard" --paths
 
-  build:
-    runs-on: ubuntu-latest
+  test-273:
+    name: tests and install (Python 2.7.3)
+    runs-on: ubuntu-24.04
+    env:
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
+      PY273: /opt/py273/bin/python2.7
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/cache@v4
+        id: cache
         with:
-          python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - name: The wheel carries translations, sample recipes and licences
+          path: /opt/py273
+          key: python-2.7.3-${{ runner.os }}-ubuntu-24.04-v1
+      - name: Build Python 2.7.3 (Ubuntu 12.04 source)
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          python - <<'PY'
-          import glob, zipfile
-          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
-          for wanted in ("dornix_dashboard/core/locale/ru.po",
-                         "dornix_dashboard/assets/sample_recipes/en/pancakes.json",
-                         "dornix_dashboard/core/vendor/LICENSE-python-vlc.txt"):
-              assert wanted in names, wanted
-          print(len(names), "files in the wheel")
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsqlite3-dev zlib1g-dev libbz2-dev libreadline-dev
+          curl -sSfLO http://old-releases.ubuntu.com/ubuntu/pool/main/p/python2.7/python2.7_2.7.3.orig.tar.gz
+          echo "68bddd390a22ce9a9946ad711fc0042c831889be1f8ff79c0945f7a973e05bda  python2.7_2.7.3.orig.tar.gz" | sha256sum -c -
+          tar xzf python2.7_2.7.3.orig.tar.gz
+          cd python2.7-2.7.3
+          ./configure --prefix=/opt/py273 --enable-unicode=ucs4
+          make -j"$(nproc)"
+          make install
+      - name: pytest 4.6 for Python 2.7 (wheels unpacked; 2.7.3 has no TLS for pip)
+        run: |
+          python3 -m pip download --python-version 2.7 --implementation cp --abi cp27mu \
+            --platform manylinux1_x86_64 --only-binary=:all: --no-deps -d wheels \
+            "pytest==4.6.11" "py<1.12" "pluggy<1" "attrs<22" six "more-itertools<6" \
+            "atomicwrites<1.5" funcsigs pathlib2 "wcwidth<0.3" "packaging<21" "pyparsing<3" \
+            "importlib-metadata<3" "zipp<2" "contextlib2<21" "configparser<5" typing
+          python3 -m pip download --no-binary=:all: --no-deps -d sdist "scandir==1.10.0"
+          mkdir site
+          for wheel in wheels/*.whl; do unzip -qo "$wheel" -d site; done
+          tar xzf sdist/scandir-1.10.0.tar.gz && cp scandir-1.10.0/scandir.py site/
+      - run: $PY273 --version
+      - run: PYTHONPATH=site $PY273 -m pytest -q -p no:cacheprovider
+      - name: install.sh, the commands, uninstall.sh
+        run: |
+          export HOME=$(mktemp -d)
+          sh ./install.sh --python "$PY273" --menu
+          "$HOME/.local/bin/dornix-dashboard" --version
+          "$HOME/.local/bin/dornix-dashboard-selftest"
+          "$HOME/.local/bin/dornix-dashboard" --paths
+          sh "$HOME/.local/lib/dornix-dashboard/uninstall.sh" --purge --yes
+          test ! -e "$HOME/.local/bin/dornix-dashboard"
+          test ! -e "$HOME/.local/lib/dornix-dashboard"
+      - name: setup.py install --user (plain distutils, no setuptools)
+        run: |
+          export HOME=$(mktemp -d)
+          $PY273 setup.py install --user --record "$HOME/installed.txt"
+          "$HOME/.local/bin/dornix-dashboard" --version
+          "$HOME/.local/bin/dornix-dashboard-selftest"

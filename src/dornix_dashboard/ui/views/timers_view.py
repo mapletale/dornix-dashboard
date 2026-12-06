@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Timers screen. The countdowns themselves live in core.timers.
 
 Top: the timers that are running, each with its time left and the three
@@ -7,7 +8,12 @@ one tile per preset (tap to start; tap again to start a second one) and a
 works with a finger or a trackpad and needs no keyboard.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T

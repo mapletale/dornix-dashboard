@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """The dornix-dashboard command: options that do not open a window."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import subprocess
@@ -14,21 +17,30 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 
 
+def _run(args, env):
+    child = subprocess.Popen(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = child.communicate()
+    return child.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+
+
+def _clean_env(home, extra=None):
+    env = dict((str(k), str(v)) for k, v in os.environ.items()
+               if not k.startswith(("XDG_", "DASHBOARD_")))
+    env[str("HOME")] = str(home)
+    env[str("PYTHONPATH")] = str(SRC)
+    env.setdefault(str("LC_ALL"), str("C.UTF-8"))
+    for key, value in (extra or {}).items():
+        env[str(key)] = str(value)
+    return env
+
+
+class Result(object):
+    def __init__(self, returncode, stdout, stderr):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
 def run(home, *args, **extra):
-    env = dict(os.environ)
-    for name in list(env):
-        if name.startswith(("XDG_", "DASHBOARD_")):
-            del env[name]
-    env["HOME"] = str(home)
-    env["PYTHONPATH"] = SRC
-    env.update(extra)
-    return subprocess.run(
-        [sys.executable, "-m", "dornix_dashboard", *list(args)],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+    return Result(*_run([sys.executable, "-m", "dornix_dashboard"] + list(args), _clean_env(home, extra)))
 
 
 def test_version(tmp_path):

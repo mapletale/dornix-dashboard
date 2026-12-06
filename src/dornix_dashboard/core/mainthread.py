@@ -1,17 +1,17 @@
+# -*- coding: utf-8 -*-
 """Run callbacks on the Tk thread, whichever thread asks.
 
 libvlc events, threading.Timer and the worker threads must never touch Tk
-or call back into libvlc directly: that either raises
+or call back into libvlc directly: on Python 2.7 that either raises
 "main thread is not in main loop" or deadlocks against a player.stop()
 running on the main thread. Instead they post() here, and the Tk thread
 drains the queue every few milliseconds.
 
-core/ still does not import tkinter: start() takes the root window.
+core/ still does not import Tkinter: start() takes the root window.
 """
-
-import queue
 import threading
 
+from dornix_dashboard.core.compat import queue
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("MainThread")

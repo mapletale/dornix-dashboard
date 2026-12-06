@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Keep the personal settings file in step with the program.
 
 A newer version may add settings. On start-up every setting that the
@@ -12,6 +13,8 @@ setting commented out (``dornix-dashboard --init-config``, and the first
 start).
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import ast
 import os
 import re
@@ -19,6 +22,7 @@ import shutil
 import time
 
 from dornix_dashboard import __version__, config
+from dornix_dashboard.core.compat import replace_file, string_types
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Config")
@@ -99,7 +103,7 @@ def documented_settings():
 
 def _home_relative(value):
     home = config.HOME_DIR
-    if isinstance(value, str) and home and value.startswith(home + os.sep):
+    if isinstance(value, string_types) and home and value.startswith(home + os.sep):
         return "~" + value[len(home) :]
     if isinstance(value, list):
         return [_home_relative(item) for item in value]
@@ -163,7 +167,7 @@ def _write(path, text, mode_from=None):
         os.fsync(handle.fileno())
     if mode_from:
         shutil.copymode(mode_from, temporary)
-    os.replace(temporary, path)
+    replace_file(temporary, path)
 
 
 def upgrade(path=None):
@@ -176,7 +180,7 @@ def upgrade(path=None):
     try:
         with open(path, "rb") as handle:
             original = handle.read().decode("utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+    except (EnvironmentError, UnicodeDecodeError) as exc:
         log.warning("Cannot read %s to add new settings: %s", path, exc)
         return 0
     block, names = missing_block(original)
@@ -194,7 +198,7 @@ def upgrade(path=None):
         if not os.path.exists(backup):
             shutil.copy2(path, backup)
         _write(path, text, mode_from=path)
-    except OSError as exc:
+    except EnvironmentError as exc:
         log.warning("Cannot add new settings to %s: %s", path, exc)
         return 0
     log.info("Added %d new setting(s), commented out, to %s (backup: %s)", len(names), path, backup)

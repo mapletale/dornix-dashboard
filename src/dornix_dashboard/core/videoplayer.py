@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Video playback through libvlc.
 
 VLC draws its own window rather than being embedded in ours. Embedding via
@@ -15,6 +16,8 @@ Threading rules, which the earlier version broke:
   it cannot outlive a stop() or race with it.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import re
 
 from dornix_dashboard import config
@@ -23,6 +26,7 @@ from dornix_dashboard.core.i18n import _
 from dornix_dashboard.core.utils import get_logger, redact_url
 from dornix_dashboard.core.vlc_support import HAS_VLC, video_args, vlc
 from dornix_dashboard.core.volume import VolumeGuard
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("VideoPlayer")
 
@@ -43,11 +47,11 @@ def preference_args():
         ("VIDEO_SUBTITLE_LANGUAGE", "--sub-language"),
         ("SUBTITLE_ENCODING", "--subsdec-encoding"),
     ):
-        value = str(getattr(config, setting, "") or "").strip()
+        value = to_text(getattr(config, setting, "") or "").strip()
         if not value:
             continue
         if re.match(r"^[A-Za-z0-9_,.-]+$", value):
-            args.append(f"{option}={value}")
+            args.append('{}={}'.format(option, value))
         else:
             log.warning("Ignoring %s=%r", setting, value)
     return args
@@ -96,7 +100,7 @@ def _states(*names):
     return tuple(found)
 
 
-class VideoController:
+class VideoController(object):
     def __init__(self, tk_root):
         # tk_root is only used for after(): every caller is on the Tk thread.
         self.tk_root = tk_root
@@ -127,7 +131,7 @@ class VideoController:
 
         if HAS_VLC:
             try:
-                base = [*config.VLC_INSTANCE_ARGS, *config.VLC_VIDEO_ARGS, *preference_args()]
+                base = list(config.VLC_INSTANCE_ARGS) + list(config.VLC_VIDEO_ARGS) + list(preference_args())
                 extra = video_args()
                 self.instance = vlc.Instance(*(base + extra))
                 if self.instance is None and extra:

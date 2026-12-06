@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Video > STREAM: open a network stream by its address, as in VLC.
 
 An address field with Play, the streams saved in the settings and the
@@ -5,12 +6,18 @@ recently played ones. Tapping a row plays it. The view does the playing;
 this widget only collects the address and shows what happened.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard.core import streams
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
 from dornix_dashboard.ui.components import Button, Card, ScrollableFrame, SectionTitle, safe_text
+from dornix_dashboard.core.compat import to_text
 
 EXAMPLES = (
     "http://192.168.1.10:8080/stream",
@@ -173,7 +180,7 @@ class StreamPanel(tk.Frame):
         try:
             url = streams.normalize_url(self.url_var.get())
         except streams.StreamError as error:
-            self.show_status(str(error), error=True)
+            self.show_status(to_text(error), error=True)
             return
         self.url_var.set(url)
         self._play(url, None)

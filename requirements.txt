@@ -1,0 +1,10 @@
+# The Python 2.7 edition needs nothing from pip: python-vlc ships inside
+# (src/dornix_dashboard/core/vendor/vlc.py) and the rest comes from the system:
+#
+#   sudo apt-get install python2.7 python-tk vlc
+#   optional: python-imaging python-imaging-tk (posters), sox (timer sounds),
+#             xbindkeys (global shortcuts), curl (HTTPS on old systems)
+#
+# Optional from pip instead of the system: posters with Pillow
+# (6.2 is the last release for Python 2).
+Pillow<7

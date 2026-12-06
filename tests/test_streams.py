@@ -1,10 +1,14 @@
+# -*- coding: utf-8 -*-
 """Network streams: address checks, recent list, libvlc options, the STREAM tab."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import pytest
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread, streams
 from dornix_dashboard.core.streams import StreamError, StreamHistory, normalize_url
+from dornix_dashboard.core.compat import to_text
 
 
 @pytest.mark.parametrize(
@@ -45,7 +49,7 @@ def test_addresses_vlc_accepts(typed, expected):
 def test_addresses_refused_with_a_reason(typed):
     with pytest.raises(StreamError) as error:
         normalize_url(typed)
-    assert str(error.value)
+    assert to_text(error.value)
 
 
 def test_display_hides_passwords_and_tokens():
@@ -119,8 +123,9 @@ def test_history_survives_a_damaged_file(sandbox):
 
 
 def test_player_passes_options_and_reports_failure(sandbox):
-    from dornix_dashboard.core.videoplayer import VideoController
     from test_videoplayer import FakeRoot
+
+    from dornix_dashboard.core.videoplayer import VideoController
 
     controller = VideoController(FakeRoot())
     got = []

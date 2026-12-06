@@ -1,4 +1,5 @@
-"""python -m dornix_dashboard [options] - the same as the dornix-dashboard command."""
+# -*- coding: utf-8 -*-
+"""python2 -m dornix_dashboard [options] - the same as the dornix-dashboard command."""
 
 import sys
 

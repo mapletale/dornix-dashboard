@@ -1,5 +1,7 @@
-# Development: pip install -e ".[dev,images]" does the same.
-pytest>=7
-ruff>=0.6
-build>=1
-Pillow>=9.1
+# Development tools for the Python 2.7 edition (the program itself needs
+# nothing from pip; see INSTALL.md).
+# pytest 4.6 and flake8 3.9 are the last releases that run on Python 2.7.
+pytest==4.6.11
+flake8==3.9.2
+# Optional, for the poster tests: Pillow 6.2 is the last release for Python 2.
+Pillow<7

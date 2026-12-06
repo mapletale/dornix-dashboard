@@ -1,12 +1,15 @@
+# -*- coding: utf-8 -*-
 """HTTPS via curl or wget when Python's own fails (Python 2.7.3, no SNI)."""
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
-import shutil
 import stat
 
 import pytest
 
 from dornix_dashboard.services import http_tools, network
+from dornix_dashboard.core.compat import to_text, which
 
 
 def fake_tool(folder, name, script):
@@ -23,7 +26,7 @@ def tools(tmp_path, monkeypatch):
     base = tmp_path / "base"
     base.mkdir()
     for name in ("sed", "cat"):
-        os.symlink(shutil.which(name), str(base / name))
+        os.symlink(which(name), to_text(base / name))
     monkeypatch.setenv("PATH", "%s%s%s" % (folder, os.pathsep, base))
     monkeypatch.setattr(http_tools, "_warned_unverified", [])
     monkeypatch.setattr(network, "_use_tools_for_https", [])
@@ -100,5 +103,5 @@ def test_no_tools_keeps_the_original_error(tools, monkeypatch):
     monkeypatch.setattr(network.urllib_request, "urlopen", broken)
     with pytest.raises(network.HttpError) as caught:
         network.request("https://example.org/")
-    assert "handshake" in str(caught.value)
-    assert not os.listdir(str(tools))
+    assert "handshake" in to_text(caught.value)
+    assert not os.listdir(to_text(tools))

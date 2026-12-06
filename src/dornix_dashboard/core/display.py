@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Turning the screen off and on, for the night schedule.
 
 Only ways that the screen itself undoes on the next touch or key press
@@ -10,18 +11,17 @@ Elsewhere (Wayland, macOS) there is no portable way, and the night screen
 stays a dark clock instead; available() says which case applies.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
-import subprocess
 import sys
 
-from dornix_dashboard.core.utils import get_logger, which
+from dornix_dashboard.core.utils import get_logger, run_with_timeout, which
 
 log = get_logger("Display")
 
 
-def _x11() -> bool:
+def _x11():
     return (
         bool(os.environ.get("DISPLAY"))
         and not os.environ.get("WAYLAND_DISPLAY")
@@ -29,25 +29,19 @@ def _x11() -> bool:
     )
 
 
-def available() -> bool:
+def available():
     return sys.platform == "win32" or _x11()
 
 
-def _xset(*args: str) -> bool:
+def _xset(*args):
     try:
-        subprocess.run(
-            ["xset", *args],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=5,
-            check=False,
-        )
+        run_with_timeout(['xset'] + list(args), 5, capture=False)
         return True
-    except (OSError, subprocess.SubprocessError):
+    except EnvironmentError:
         return False
 
 
-def _windows_power(state: int) -> bool:
+def _windows_power(state):
     """state: 2 = off, -1 = on."""
     try:
         import ctypes
@@ -59,7 +53,7 @@ def _windows_power(state: int) -> bool:
         return False
 
 
-def screen_off() -> bool:
+def screen_off():
     if sys.platform == "win32":
         return _windows_power(2)
     if _x11():
@@ -68,7 +62,7 @@ def screen_off() -> bool:
     return False
 
 
-def screen_on(keep_awake: bool = True) -> bool:
+def screen_on(keep_awake=True):
     """Wake the screen. keep_awake re-applies "never blank" afterwards,
     because forcing it off switched the screen saver logic back on."""
     if sys.platform == "win32":

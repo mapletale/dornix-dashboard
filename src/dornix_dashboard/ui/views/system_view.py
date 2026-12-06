@@ -1,19 +1,28 @@
+# -*- coding: utf-8 -*-
 """Diagnostics and session control.
 
 The app runs on a kiosk screen with no terminal in reach, so the things you
 would normally check in the log are surfaced here instead.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 import sys
-import tkinter as tk
-from tkinter import messagebox
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkMessageBox as messagebox
+except ImportError:
+    from tkinter import messagebox
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mixer, plugins
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, current_language
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger, which
 from dornix_dashboard.ui.components import Button, Card, SectionTitle
 
@@ -119,7 +128,7 @@ class SystemView(tk.Frame):
             (
                 _("Volume control"),
                 bool(mixers),
-                _("system volume buttons") + (f" ({mixers[0]})" if mixers else ""),
+                _("system volume buttons") + (' ({})'.format(mixers[0]) if mixers else ""),
                 hint(
                     "PipeWire (wpctl), PulseAudio (pactl) or alsa-utils",
                     _("use the keyboard volume keys") if windows else _("built in"),
@@ -165,7 +174,7 @@ class SystemView(tk.Frame):
 
         tk.Label(
             self.components,
-            text=f"Python {sys.version.split()[0]}",
+            text='Python {}'.format(sys.version.split()[0]),
             bg=T.BG_SURFACE,
             fg=T.TEXT_DIM,
             font=T.font(T.SIZE_TINY),
@@ -210,7 +219,7 @@ class SystemView(tk.Frame):
             ).pack(anchor="w")
 
         self._stat(self.display, _("Resolution"), "%d x %d" % (T.SCREEN_W, T.SCREEN_H))
-        self._stat(self.display, _("UI scale"), f"{T.SCALE:.2f}")
+        self._stat(self.display, _("UI scale"), '{:.2f}'.format(T.SCALE))
         self._stat(self.display, _("Poster grid"), "%d x %d" % (T.GRID_COLS, T.GRID_ROWS))
         self._stat(self.display, _("Font"), T.FAMILY)
         self._stat(self.display, _("Language"), current_language())
@@ -226,11 +235,7 @@ class SystemView(tk.Frame):
     def _plugins_rows(self):
         """Which providers are available, and any plugin that failed."""
         report = plugins.report()
-        titles = {
-            "weather": _("Weather"),
-            "media_server": _("Media servers"),
-            "calendar": _("Calendar"),
-        }
+        titles = {"weather": _("Weather")}
         tk.Label(
             self.components,
             text=_("Plugins"),
@@ -238,7 +243,8 @@ class SystemView(tk.Frame):
             fg=T.TEXT_MUTED,
             font=T.font(T.SIZE_SMALL, "bold"),
         ).pack(anchor="w", pady=(T.SP_M, 0))
-        for kind, names in report["providers"].items():
+        for kind in plugins.KINDS:
+            names = report["providers"].get(kind)
             if names:
                 self._component_row(titles.get(kind, kind), True, ", ".join(names), "")
         for path in report["loaded"]:

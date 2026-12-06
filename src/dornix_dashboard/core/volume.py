@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Keeping a libVLC player at the volume the dashboard wants.
 
 Both players (music/radio and films) use one VolumeGuard each; nothing
@@ -20,6 +21,8 @@ level again and unmutes. Changing the level (keys, sleep timer, alarm)
 only changes what the guard wants, so nothing fights it.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import time
 
 from dornix_dashboard.core.utils import get_logger, player_volume
@@ -35,7 +38,7 @@ def clamp(volume):
     return int(max(0, min(100, int(volume))))
 
 
-class VolumeGuard:
+class VolumeGuard(object):
     """The wanted volume of one libVLC player, kept on it after each start.
 
     schedule(seconds, callback) must run callback on the Tk thread later.

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """The shopping list.
 
 A plain list of lines, each one ticked off or not, kept in
@@ -6,13 +7,13 @@ or are typed in. The same line is not added twice: adding "milk" again
 when it is already on the list only un-ticks it.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import threading
 import time
 
 from dornix_dashboard.core import state
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Shopping")
@@ -22,27 +23,27 @@ MAX_ITEMS = 300
 MAX_TEXT = 120
 
 
-def _key(text: str) -> str:
-    return " ".join(to_text(text).split()).casefold()
+def _key(text):
+    return " ".join(to_text(text).split()).lower()
 
 
-class ShoppingList:
-    def __init__(self, persist: bool = True):
+class ShoppingList(object):
+    def __init__(self, persist=True):
         self.persist = persist
         self._lock = threading.Lock()
         self._listeners = []
-        self.items: list[dict] = []
+        self.items = []
         if persist:
             self._load()
 
     # -- listeners -----------------------------------------------------------
 
-    def add_listener(self, callback) -> None:
+    def add_listener(self, callback):
         """callback() after every change, on the thread that made it."""
         if callback not in self._listeners:
             self._listeners.append(callback)
 
-    def _changed(self) -> None:
+    def _changed(self):
         if self.persist:
             with self._lock:
                 data = [dict(item) for item in self.items]
@@ -55,21 +56,21 @@ class ShoppingList:
 
     # -- editing ----------------------------------------------------------------
 
-    def add(self, text: str, source: str = "") -> bool:
+    def add(self, text, source=""):
         """Add one line. Returns True if the list changed."""
         if not self._add(text, source):
             return False
         self._changed()
         return True
 
-    def add_many(self, lines, source: str = "") -> int:
+    def add_many(self, lines, source=""):
         """Add several lines; returns how many were new or un-ticked."""
         changed = sum(1 for line in lines if self._add(line, source))
         if changed:
             self._changed()
         return changed
 
-    def _add(self, text: str, source: str) -> bool:
+    def _add(self, text, source):
         text = " ".join(to_text(text).split())[:MAX_TEXT]
         if not text:
             return False
@@ -89,21 +90,21 @@ class ShoppingList:
             )
         return True
 
-    def toggle(self, index: int) -> None:
+    def toggle(self, index):
         with self._lock:
             if not 0 <= index < len(self.items):
                 return
             self.items[index]["done"] = not self.items[index]["done"]
         self._changed()
 
-    def remove(self, index: int) -> None:
+    def remove(self, index):
         with self._lock:
             if not 0 <= index < len(self.items):
                 return
             del self.items[index]
         self._changed()
 
-    def clear_done(self) -> int:
+    def clear_done(self):
         with self._lock:
             before = len(self.items)
             self.items = [item for item in self.items if not item["done"]]
@@ -112,7 +113,7 @@ class ShoppingList:
             self._changed()
         return removed
 
-    def clear(self) -> None:
+    def clear(self):
         with self._lock:
             if not self.items:
                 return
@@ -121,21 +122,21 @@ class ShoppingList:
 
     # -- reading ------------------------------------------------------------------
 
-    def get_items(self) -> list[dict]:
+    def get_items(self):
         """Open lines first, in the order they were added, then ticked ones."""
         with self._lock:
             items = [dict(item, index=index) for index, item in enumerate(self.items)]
         return [i for i in items if not i["done"]] + [i for i in items if i["done"]]
 
-    def count_open(self) -> int:
+    def count_open(self):
         with self._lock:
             return sum(1 for item in self.items if not item["done"])
 
-    def as_text(self) -> str:
+    def as_text(self):
         """The open lines, one per line - for copying elsewhere."""
         return "\n".join(item["text"] for item in self.get_items() if not item["done"])
 
-    def _load(self) -> None:
+    def _load(self):
         data = state.load(STATE_FILE, {}) or {}
         items = data.get("items") if isinstance(data, dict) else None
         for entry in items or []:

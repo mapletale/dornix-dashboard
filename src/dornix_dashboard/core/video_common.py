@@ -1,10 +1,13 @@
+# -*- coding: utf-8 -*-
 """Stateless filesystem and metadata helpers shared by scanner and manager."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import json
 import os
 
 from dornix_dashboard import config
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import string_types, to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("VideoCommon")
@@ -124,7 +127,7 @@ def parse_metadata(folder):
         # the director as well.
         def text(key):
             value = data.get(key)
-            return value if isinstance(value, str) else ""
+            return value if isinstance(value, string_types) else ""
 
         meta["title"] = text("title") or text("original_title")
         meta["overview"] = text("overview")

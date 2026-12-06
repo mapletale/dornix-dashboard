@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 
 import pytest
@@ -5,6 +8,7 @@ import pytest
 from dornix_dashboard.convert_recipes import split_ingredient
 from dornix_dashboard.core import recipes
 from dornix_dashboard.core.recipes_legacy import _RANGE_RE, BULLET_RE
+from dornix_dashboard.core.compat import string_types, to_text
 
 
 @pytest.mark.parametrize(
@@ -30,7 +34,7 @@ def test_unicode_patterns():
 
 
 def test_save_rename_and_keep_one_file(tmp_path):
-    manager = recipes.RecipeManager(str(tmp_path))
+    manager = recipes.RecipeManager(to_text(tmp_path))
     filename, error = manager.save(
         {"title": "Борщ", "steps": ["варить"], "ingredients": [{"amount": 2, "name": "свёкла"}]}
     )
@@ -55,18 +59,17 @@ def test_save_rename_and_keep_one_file(tmp_path):
 )
 def test_malformed_json_never_raises(text):
     recipe = recipes.parse_json(text, "b.json")
-    assert isinstance(recipe["title"], str)
+    assert isinstance(recipe["title"], string_types)
     assert isinstance(recipe["ingredients"], list)
     assert isinstance(recipe["steps"], list)
 
 
 def test_example_recipes(tmp_path, monkeypatch):
     from dornix_dashboard import config
-
     monkeypatch.setattr(config, "RECIPES_SAMPLES_ON_START", True, raising=False)
-    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(config, "DATA_DIR", to_text(tmp_path / "data"))
     folder = tmp_path / "new"
-    manager = recipes.RecipeManager(str(folder), language="ru")
+    manager = recipes.RecipeManager(to_text(folder), language="ru")
     count = manager.get_count()
     assert count >= 8
     titles = [manager.get_recipe(i)["title"] for i in range(count)]
@@ -80,12 +83,12 @@ def test_example_recipes(tmp_path, monkeypatch):
     mine = tmp_path / "mine"
     mine.mkdir()
     (mine / "own.json").write_text('{"title": "Own", "ingredients": [], "steps": []}')
-    manager = recipes.RecipeManager(str(mine), language="en")
+    manager = recipes.RecipeManager(to_text(mine), language="en")
     assert manager.get_count() >= 9
-    for name in os.listdir(str(mine)):
+    for name in os.listdir(to_text(mine)):
         if name != "own.json":
-            os.remove(str(mine / name))
-    assert recipes.RecipeManager(str(mine), language="en").get_count() == 1
+            os.remove(to_text(mine / name))
+    assert recipes.RecipeManager(to_text(mine), language="en").get_count() == 1
     assert recipes.sample_folder("xx").endswith("en")
 
 

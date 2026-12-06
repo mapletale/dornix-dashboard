@@ -1,5 +1,8 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import datetime
-import types
+from helpers import Namespace
 
 from dornix_dashboard.core.ambient import (
     MODE_IDLE,
@@ -25,7 +28,7 @@ def settings(**values):
         "WEATHER_LOCATION": None,
     }
     base.update(values)
-    return types.SimpleNamespace(**base)
+    return Namespace(**base)
 
 
 def test_clock_and_window():

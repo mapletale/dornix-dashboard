@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Interface translations.
 
 Strings in the code are English and wrapped in ``_()``; a translation is a
@@ -20,7 +21,7 @@ Strings defined before the language is known (module-level tables) are
 marked with ``N_()`` and translated where they are shown.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import gettext as _gettext
 import locale
@@ -31,6 +32,8 @@ import threading
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger
+import io
+from dornix_dashboard.core.compat import string_types
 
 log = get_logger("i18n")
 
@@ -38,7 +41,7 @@ DEFAULT_LANGUAGE = "en"
 _CONTEXT_SEPARATOR = "\x04"  # the gettext convention for msgctxt
 
 _lock = threading.Lock()
-_catalog: Catalog | None = None
+_catalog = None
 
 
 # -- .po files ----------------------------------------------------------------
@@ -47,7 +50,7 @@ _catalog: Catalog | None = None
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "a": "\a", "b": "\b"}
 
 
-def _unquote(text: str) -> str:
+def _unquote(text):
     """The content of one "..." token of a .po file."""
     text = text.strip()
     if len(text) < 2 or text[0] != '"' or text[-1] != '"':
@@ -56,22 +59,22 @@ def _unquote(text: str) -> str:
     return re.sub(r"\\(.)", lambda m: _ESCAPES.get(m.group(1), m.group(1)), body)
 
 
-def _form_index(name: str) -> int:
+def _form_index(name):
     """ "msgstr[2]" -> 2; anything else sorts first."""
     match = re.match(r"msgstr\[(\d+)\]$", name)
     return int(match.group(1)) if match else -1
 
 
-class _PoReader:
+class _PoReader(object):
     """The state of parse_po() between lines."""
 
     def __init__(self):
-        self.messages: dict = {}
-        self.entry: dict = {}
+        self.messages = {}
+        self.entry = {}
         self.fuzzy = False
-        self.field: str | None = None
+        self.field = None
 
-    def finish(self) -> None:
+    def finish(self):
         entry = self.entry
         if "msgid" in entry and not self.fuzzy:
             key = entry["msgid"]
@@ -91,7 +94,7 @@ class _PoReader:
                 self.messages[key] = entry.get("msgstr", "")
         self.entry, self.fuzzy, self.field = {}, False, None
 
-    def line(self, line: str) -> None:
+    def line(self, line):
         if not line:
             self.finish()
         elif line.startswith("#"):
@@ -113,7 +116,7 @@ class _PoReader:
             self.entry[keyword] = _unquote(rest)
 
 
-def parse_po(text: str) -> tuple[dict, dict]:
+def parse_po(text):
     """Parse .po text into ({key: msgstr or [plural forms]}, headers).
 
     The key is the msgid, prefixed with "context\\x04" when the entry has
@@ -125,7 +128,7 @@ def parse_po(text: str) -> tuple[dict, dict]:
         try:
             reader.line(raw.strip())
         except ValueError as exc:
-            raise ValueError("line %d: %s" % (number, exc)) from None
+            raise ValueError("line %d: %s" % (number, exc))
     reader.finish()
     messages = reader.messages
 
@@ -137,19 +140,19 @@ def parse_po(text: str) -> tuple[dict, dict]:
     return messages, headers
 
 
-def _plural_function(headers: dict):
+def _plural_function(headers):
     """n -> index of the plural form, from the Plural-Forms header."""
     match = re.search(r"plural\s*=\s*([^;]+)", headers.get("plural-forms", ""))
     if match:
         try:
             # The same safe parser gettext uses for compiled catalogs.
             return _gettext.c2py(match.group(1).strip())
-        except (ValueError, SyntaxError, RecursionError):
+        except (ValueError, SyntaxError, RuntimeError):  # RecursionError is one
             log.warning("Bad Plural-Forms header: %s", headers.get("plural-forms"))
     return lambda n: int(n != 1)
 
 
-class Catalog:
+class Catalog(object):
     """One language: lookups never raise and fall back to the English text."""
 
     def __init__(self, code=DEFAULT_LANGUAGE, messages=None, headers=None):
@@ -158,14 +161,14 @@ class Catalog:
         self.headers = headers or {}
         self.plural = _plural_function(self.headers)
 
-    def gettext(self, message: str) -> str:
+    def gettext(self, message):
         found = self.messages.get(message)
-        return found if isinstance(found, str) else message
+        return found if isinstance(found, string_types) else message
 
-    def ngettext(self, singular: str, plural: str, n: int) -> str:
+    def ngettext(self, singular, plural, n):
         return self._plural(singular, singular, plural, n)
 
-    def _plural(self, key: str, singular: str, plural: str, n: int) -> str:
+    def _plural(self, key, singular, plural, n):
         forms = self.messages.get(key)
         if isinstance(forms, list):
             try:
@@ -176,11 +179,11 @@ class Catalog:
                 return forms[index]
         return singular if n == 1 else plural
 
-    def pgettext(self, context: str, message: str) -> str:
+    def pgettext(self, context, message):
         found = self.messages.get(context + _CONTEXT_SEPARATOR + message)
-        return found if isinstance(found, str) else message
+        return found if isinstance(found, string_types) else message
 
-    def npgettext(self, context: str, singular: str, plural: str, n: int) -> str:
+    def npgettext(self, context, singular, plural, n):
         return self._plural(context + _CONTEXT_SEPARATOR + singular, singular, plural, n)
 
 
@@ -191,7 +194,7 @@ class Catalog:
 BUILTIN_LOCALE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")
 
 
-def locale_dirs() -> list[str]:
+def locale_dirs():
     """Where .po files are looked for: the user's folder first."""
     folders = []
     user = getattr(config, "LOCALE_DIR", None)
@@ -201,7 +204,7 @@ def locale_dirs() -> list[str]:
     return folders
 
 
-def _po_path(code: str) -> str | None:
+def _po_path(code):
     for folder in locale_dirs():
         path = os.path.join(folder, code + ".po")
         if os.path.isfile(path):
@@ -209,13 +212,13 @@ def _po_path(code: str) -> str | None:
     return None
 
 
-def available_languages() -> list[tuple[str, str]]:
+def available_languages():
     """[(code, name in that language)], English first."""
     found = {DEFAULT_LANGUAGE: "English"}
     for folder in locale_dirs():
         try:
             names = sorted(os.listdir(folder))
-        except OSError:
+        except EnvironmentError:
             continue
         for name in names:
             code, extension = os.path.splitext(name)
@@ -226,17 +229,17 @@ def available_languages() -> list[tuple[str, str]]:
     return english + sorted(found.items(), key=lambda item: item[1].lower())
 
 
-def _language_name(path: str) -> str | None:
+def _language_name(path):
     try:
-        with open(path, encoding="utf-8") as handle:
+        with io.open(path, encoding="utf-8") as handle:
             head = handle.read(4096)
-    except OSError:
+    except EnvironmentError:
         return None
     match = re.search(r'"X-Language-Name:\s*([^"\\]+)', head)
     return match.group(1).strip() if match else None
 
 
-def _normalise(code: str | None) -> str | None:
+def _normalise(code):
     """ "ru_RU.UTF-8" -> "ru"; "pt_BR" stays "pt_BR" if that file exists."""
     if not code:
         return None
@@ -248,7 +251,7 @@ def _normalise(code: str | None) -> str | None:
     return code.split("_")[0].lower()
 
 
-def detect_language() -> str:
+def detect_language():
     """The operating system's interface language, as a short code."""
     for variable in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
         value = os.environ.get(variable)
@@ -276,28 +279,28 @@ def detect_language() -> str:
     return DEFAULT_LANGUAGE
 
 
-def resolve_language(setting: str | None) -> str:
+def resolve_language(setting):
     code = detect_language() if setting in (None, "", "auto") else _normalise(setting)
     if code and (code == DEFAULT_LANGUAGE or _po_path(code)):
         return code
     return DEFAULT_LANGUAGE
 
 
-def load_catalog(code: str) -> Catalog:
+def load_catalog(code):
     path = _po_path(code) if code != DEFAULT_LANGUAGE else None
     if not path:
         return Catalog(DEFAULT_LANGUAGE)
     try:
-        with open(path, encoding="utf-8") as handle:
+        with io.open(path, encoding="utf-8") as handle:
             messages, headers = parse_po(handle.read())
-    except (OSError, ValueError, UnicodeDecodeError) as exc:
+    except (EnvironmentError, ValueError, UnicodeDecodeError) as exc:
         log.error("Could not read translation %s: %s", path, exc)
         return Catalog(DEFAULT_LANGUAGE)
     log.info("Language: %s (%d strings)", code, len(messages))
     return Catalog(code, messages, headers)
 
 
-def set_language(setting: str | None) -> str:
+def set_language(setting):
     """Switch the interface language; returns the code actually used."""
     global _catalog
     catalog = load_catalog(resolve_language(setting))
@@ -306,7 +309,7 @@ def set_language(setting: str | None) -> str:
     return catalog.code
 
 
-def catalog() -> Catalog:
+def catalog():
     global _catalog
     if _catalog is None:
         with _lock:
@@ -315,38 +318,38 @@ def catalog() -> Catalog:
     return _catalog
 
 
-def current_language() -> str:
+def current_language():
     return catalog().code
 
 
 # -- the functions the rest of the program uses -------------------------------
 
 
-def _(message: str) -> str:
+def _(message):
     return catalog().gettext(message)
 
 
 gettext = _
 
 
-def ngettext(singular: str, plural: str, n: int) -> str:
+def ngettext(singular, plural, n):
     return catalog().ngettext(singular, plural, n)
 
 
-def pgettext(context: str, message: str) -> str:
+def pgettext(context, message):
     return catalog().pgettext(context, message)
 
 
-def npgettext(context: str, singular: str, plural: str, n: int) -> str:
+def npgettext(context, singular, plural, n):
     return catalog().npgettext(context, singular, plural, n)
 
 
-def N_(message: str) -> str:
+def N_(message):
     """Mark a string for translation without translating it yet."""
     return message
 
 
-def NC_(context: str, message: str) -> str:
+def NC_(context, message):
     """Like N_(), for a string shown with pgettext(context, ...).
 
     For words that need different translations in different places:
@@ -383,12 +386,12 @@ MONTHS = (
 )
 
 
-def weekday_name(index: int, short: bool = False) -> str:
+def weekday_name(index, short=False):
     """Monday is 0, as in datetime.weekday()."""
     return _((WEEKDAYS_SHORT if short else WEEKDAYS)[index % 7])
 
 
-def month_in_date(index: int) -> str:
+def month_in_date(index):
     """Month name as it reads inside a date (1 = January).
 
     A separate context, because many languages decline it there:
@@ -397,18 +400,18 @@ def month_in_date(index: int) -> str:
     return pgettext("month in a date", MONTHS[(index - 1) % 12])
 
 
-def extra_messages() -> list[tuple[str, str]]:
+def extra_messages():
     """(context, msgid) pairs used indirectly, for tools/i18n.py."""
     return [("month in a date", month) for month in MONTHS]
 
 
-def format_long_date(moment) -> str:
+def format_long_date(moment):
     """ "Friday, 5 December" in the interface language."""
     return _("{weekday}, {day} {month}").format(
         weekday=weekday_name(moment.weekday()), day=moment.day, month=month_in_date(moment.month)
     )
 
 
-def format_short_date(moment) -> str:
+def format_short_date(moment):
     """ "Fri 5 Dec"-style, for compact places such as a forecast row."""
     return _("{weekday} {day}").format(weekday=weekday_name(moment.weekday(), True), day=moment.day)

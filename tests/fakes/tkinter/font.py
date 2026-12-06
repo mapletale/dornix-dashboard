@@ -1,8 +1,12 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+
 def families(*a, **k):
     return ("DejaVu Sans", "DejaVu Sans Mono")
 
 
-class Font:
+class Font(object):
     def __init__(self, *a, **k):
         pass
 

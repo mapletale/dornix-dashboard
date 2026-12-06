@@ -1,10 +1,16 @@
+# -*- coding: utf-8 -*-
 """News feed.
 
 No heading: this is the screen the app opens on, and a column of headlines
 needs no label to explain itself. That space goes to headlines instead.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
@@ -42,13 +48,10 @@ def share_quota(groups, capacity):
 
 
 class HomeView(tk.Frame):
-    def __init__(self, parent, news_service, weather=None, agenda=None, **kwargs):
+    def __init__(self, parent, news_service, weather=None, **kwargs):
         tk.Frame.__init__(self, parent, bg=T.BG_DEEP, **kwargs)
         self.news = news_service
         self.weather = weather
-        # A widget factory for the calendar column (py3 calendar plugin),
-        # or None.
-        self.agenda_factory = agenda
         self._signature = None
         self._build()
         self._tick()
@@ -66,12 +69,6 @@ class HomeView(tk.Frame):
             )
         body = tk.Frame(self, bg=T.BG_DEEP)
         body.pack(fill=tk.BOTH, expand=True)
-        if self.agenda_factory is not None:
-            width = max(220, int(T.CONTENT_W * 0.34))
-            column = tk.Frame(body, bg=T.BG_SURFACE, width=width)
-            column.pack(side=tk.RIGHT, fill=tk.Y, padx=(0, T.SP_M), pady=T.SP_S)
-            column.pack_propagate(False)
-            self.agenda_factory(column).pack(fill=tk.BOTH, expand=True)
         self.scroller = ScrollableFrame(body, bg=T.BG_DEEP)
         self.scroller.pack(fill=tk.BOTH, expand=True, padx=T.SP_M, pady=T.SP_S)
 

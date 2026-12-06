@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Episode list for a single series.
 
 Episodes are shown as rows rather than poster cards: they rarely have
@@ -5,7 +6,12 @@ individual artwork, so a grid of eight identical series posters tells you
 nothing, while a row has space for the number, title, length and progress.
 """
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T

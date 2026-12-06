@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """The shipped python-vlc copy and the lookup of an unpacked VLC."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import subprocess
@@ -6,6 +9,7 @@ import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core import vlc_support
+from dornix_dashboard.core.compat import to_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,21 +19,17 @@ def test_vendored_binding_is_present_and_imports():
         "import sys; sys.path.insert(0, sys.argv[1])\n"
         "try:\n"
         "    from dornix_dashboard.core.vendor import vlc\n"
-        "    print('version', vlc.__version__)\n"
+        "    print('version ' + vlc.__version__)\n"
         "except NotImplementedError:\n"  # Windows/macOS runner without VLC
         "    print('no libvlc')\n"
     )
-    result = subprocess.run(
-        [sys.executable, "-c", code, os.path.join(ROOT, "src")],
-        capture_output=True,
-        text=True,
-        timeout=60,
+    child = subprocess.Popen(
+        [sys.executable, "-c", code, os.path.join(ROOT, "src")], stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
-    assert result.returncode == 0, result.stderr
-    assert "version 3.0." in result.stdout or "no libvlc" in result.stdout
-    assert os.path.isfile(
-        os.path.join(ROOT, "src", "dornix_dashboard", "core", "vendor", "LICENSE-python-vlc.txt")
-    )
+    out, err = child.communicate()
+    assert child.returncode == 0, err
+    assert b"version 3.0." in out or b"no libvlc" in out
+    assert os.path.isfile(os.path.join(ROOT, "src", "dornix_dashboard", "core", "vendor", "LICENSE-python-vlc.txt"))
 
 
 def test_unpacked_vlc_folder_is_used(tmp_path, monkeypatch):
@@ -42,18 +42,18 @@ def test_unpacked_vlc_folder_is_used(tmp_path, monkeypatch):
         library = tmp_path / "libvlc.so"
     library.write_bytes(b"")
     (tmp_path / "plugins").mkdir()
-    monkeypatch.setattr(config, "VLC_DIR", str(tmp_path))
+    monkeypatch.setattr(config, "VLC_DIR", to_text(tmp_path))
     monkeypatch.delenv("PYTHON_VLC_LIB_PATH", raising=False)
     monkeypatch.delenv("PYTHON_VLC_MODULE_PATH", raising=False)
     if hasattr(os, "add_dll_directory"):
         monkeypatch.setattr(os, "add_dll_directory", lambda path: None)
-    assert vlc_support._bundled_libvlc() == str(library)
-    assert os.environ["PYTHON_VLC_LIB_PATH"] == str(library)
-    assert os.environ["PYTHON_VLC_MODULE_PATH"] == str(tmp_path / "plugins")
+    assert vlc_support._bundled_libvlc() == to_text(library)
+    assert os.environ["PYTHON_VLC_LIB_PATH"] == to_text(library)
+    assert os.environ["PYTHON_VLC_MODULE_PATH"] == to_text(tmp_path / "plugins")
 
 
 def test_no_folder_means_installed_vlc(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "VLC_DIR", str(tmp_path / "missing"))
+    monkeypatch.setattr(config, "VLC_DIR", to_text(tmp_path / "missing"))
     assert vlc_support._bundled_libvlc() is None
 
 

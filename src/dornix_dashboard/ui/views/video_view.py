@@ -1,16 +1,25 @@
+# -*- coding: utf-8 -*-
 """Video screen: tabs, filtering and the playback lifecycle."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import random
 import threading
-import tkinter as tk
-from tkinter import messagebox
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
+try:
+    import tkMessageBox as messagebox
+except ImportError:
+    from tkinter import messagebox
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread, streams
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.ui.components import Button, safe_text
 from dornix_dashboard.ui.widgets import key_help
@@ -45,7 +54,7 @@ class VideoView(tk.Frame):
         thumbnails,
         on_now_playing=None,
         on_before_play=None,
-        **kwargs,
+        **kwargs
     ):
         tk.Frame.__init__(self, parent, bg=T.BG_DEEP, **kwargs)
         self.manager = video_manager
@@ -601,7 +610,7 @@ class VideoView(tk.Frame):
         try:
             url = streams.normalize_url(url)
         except streams.StreamError as error:
-            return str(error)
+            return to_text(error)
         if not self.player.is_available():
             return _("Video playback is off: VLC was not found (see the System screen)")
         label = name or streams.default_name(url)

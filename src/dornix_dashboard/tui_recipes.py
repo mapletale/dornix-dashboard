@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """A text-mode recipe editor, for editing over SSH.
 
 Run it on the machine that holds the recipes, from anywhere:
@@ -14,6 +15,8 @@ Everything is reachable by keyboard. Mouse clicks work where the terminal
 sends them, which many SSH clients do not, so nothing depends on it.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import curses
 import locale
 import os
@@ -21,7 +24,7 @@ import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core.recipes import RecipeManager
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import makedirs, to_text
 
 MIN_WIDTH = 76
 MIN_HEIGHT = 20
@@ -46,7 +49,7 @@ def out(text):
         return text.encode("utf-8", "replace")
 
 
-class Palette:
+class Palette(object):
     """Colour pairs, with a monochrome fallback.
 
     A terminal without colour is not unusual over SSH, and it has to stay
@@ -107,7 +110,7 @@ class Palette:
         self.SELECT = curses.color_pair(5)
 
 
-class Field:
+class Field(object):
     """One editable line."""
 
     def __init__(self, y, x, width, value="", numeric=False, label=""):
@@ -199,7 +202,7 @@ class Field:
         return True
 
 
-class Screen:
+class Screen(object):
     """Shared drawing helpers."""
 
     def __init__(self, screen, palette, manager):
@@ -236,7 +239,7 @@ class Screen:
                 palette.FRAME,
             )
             if title:
-                caption = f" {title} "
+                caption = ' {} '.format(title)
                 self.screen.addstr(top, left + 2, out(caption), palette.TITLE)
         except curses.error:
             pass
@@ -248,7 +251,7 @@ class Screen:
             self.screen.addstr(height - 1, 0, out(" " * (width - 1)), self.palette.STATUS)
             column = 1
             for key, caption in keys:
-                text = f"{key} {caption}  "
+                text = '{} {}  '.format(key, caption)
                 if column + len(text) >= width - 1:
                     break
                 self.screen.addstr(height - 1, column, out(text), self.palette.STATUS)
@@ -339,7 +342,7 @@ class RecipeList(Screen):
             pass
 
         self.frame(
-            0, 0, height - 1, width, f"Recipes  -  {to_text(os.path.basename(self.manager.folder))}"
+            0, 0, height - 1, width, 'Recipes  -  {}'.format(to_text(os.path.basename(self.manager.folder)))
         )
 
         rows = height - 5
@@ -426,7 +429,7 @@ class RecipeList(Screen):
         title = self.manager.get_titles()[self.index]
         if not self.confirm(
             "Delete",
-            ["Delete this recipe?", "", f"  {to_text(title)[:50]}", "", "This cannot be undone."],
+            ["Delete this recipe?", "", '  {}'.format(to_text(title)[:50]), "", "This cannot be undone."],
         ):
             return
         ok, error = self.manager.delete(filename)
@@ -521,7 +524,7 @@ class RecipeForm(Screen):
         path = os.path.join(self.manager.folder, filename)
         try:
             return os.path.getmtime(path)
-        except OSError:
+        except EnvironmentError:
             return None
 
     def _load(self, recipe):
@@ -536,7 +539,7 @@ class RecipeForm(Screen):
             elif float(amount) == int(amount):
                 shown = "%d" % int(amount)
             else:
-                shown = f"{amount}"
+                shown = '{}'.format(amount)
             self.ingredients.append([shown, entry.get("unit") or "", entry.get("name") or ""])
         for step in recipe.get("steps") or []:
             self.steps.append(step)
@@ -731,7 +734,7 @@ class RecipeForm(Screen):
         if not (1 <= screen_y < height - 2):
             return
         try:
-            self.screen.addstr(screen_y, 3, out(f"\u2500 {text} "), self.palette.TITLE)
+            self.screen.addstr(screen_y, 3, out('─ {} '.format(text)), self.palette.TITLE)
             if hint:
                 column = 6 + len(text)
                 if column + len(hint) < width - 3:
@@ -863,9 +866,9 @@ def _main(screen):
 
 def main():
     try:
-        os.makedirs(config.RECIPES_DIR, exist_ok=True)
-    except OSError as exc:
-        print(f"Cannot use {config.RECIPES_DIR}: {exc}")
+        makedirs(config.RECIPES_DIR)
+    except EnvironmentError as exc:
+        print('Cannot use {}: {}'.format(config.RECIPES_DIR, exc))
         return 1
     curses.wrapper(_main)
     return 0

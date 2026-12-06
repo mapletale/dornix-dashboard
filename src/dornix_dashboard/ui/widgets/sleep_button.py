@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """The sleep timer's button: each press steps 15, 30, 45, 60, 90 min, off."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _

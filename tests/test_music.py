@@ -1,11 +1,16 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import json
 import os
 
 import pytest
+from helpers import touch, wait_for
 
 from dornix_dashboard import config
 from dornix_dashboard.core import music
-from helpers import touch, wait_for
+import io
+from dornix_dashboard.core.compat import to_text
 
 
 @pytest.fixture
@@ -22,33 +27,33 @@ def library(sandbox):
         touch(folder, path)
     if hasattr(os, "symlink"):
         try:
-            os.symlink(folder, folder / "Rock" / "loop")
-        except OSError:  # Windows without developer mode
+            os.symlink(to_text(folder), to_text(folder / "Rock" / "loop"))
+        except EnvironmentError:  # Windows without developer mode
             pass
     return folder
 
 
 def test_scan_skips_hidden_and_follows_loops_once(library):
-    manager = music.MusicManager(folder=str(library))
+    manager = music.MusicManager(folder=to_text(library))
     found = sorted(t["relpath"] for t in manager._all_tracks)
     assert found == sorted(["root.mp3", "Rock/intro.mp3", "Jazz/intro.mp3", "Rock/Песня.mp3"])
 
 
 def test_legacy_favourites_migrate_once(library):
     favourites = os.path.join(config.DATA_DIR, "favorites.json")
-    with open(favourites, "w", encoding="utf-8") as handle:
-        json.dump(["root.mp3", "intro.mp3"], handle)
-    first = music.MusicManager(folder=str(library))
+    with io.open(favourites, "w", encoding="utf-8") as handle:
+        handle.write(to_text(json.dumps(["root.mp3", "intro.mp3"])))
+    first = music.MusicManager(folder=to_text(library))
     assert "root.mp3" in first.favorites and len(first.favorites) == 2
-    with open(favourites, encoding="utf-8") as handle:
+    with io.open(favourites, encoding="utf-8") as handle:
         saved = json.load(handle)
     assert saved["version"] == 2
-    second = music.MusicManager(folder=str(library))
+    second = music.MusicManager(folder=to_text(library))
     assert second.favorites == first.favorites and second._loaded_legacy is None
 
 
 def test_favourite_playlist_and_delete_use_relpaths(library):
-    manager = music.MusicManager(folder=str(library))
+    manager = music.MusicManager(folder=to_text(library))
     assert manager.toggle_favorite("Rock/Песня.mp3") is True
     manager.set_playlist("Rock")
     assert [f["name"] for f in manager.files] == ["intro.mp3", "Песня.mp3"]
@@ -58,7 +63,7 @@ def test_favourite_playlist_and_delete_use_relpaths(library):
 
 
 def test_async_rescan(library):
-    manager = music.MusicManager(folder=str(library), scan=False)
+    manager = music.MusicManager(folder=to_text(library), scan=False)
     counts = []
     manager.rescan_async(on_done=lambda: counts.append(len(manager._all_tracks)))
     assert wait_for(lambda: counts)

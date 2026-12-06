@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """System (master) volume, whichever sound stack the machine runs.
 
 Backends are tried in the order of ``config.MIXER_BACKENDS``; the first
@@ -15,12 +16,11 @@ TV remote are expected instead.
 All calls block (they run a process), so call them from a worker thread.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import re
 import sys
 import threading
-from typing import Callable
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger, run_with_timeout, which
@@ -30,21 +30,21 @@ log = get_logger("Mixer")
 TIMEOUT_SEC = 3
 
 
-class Backend:
+class Backend(object):
     name = ""
     tool = ""
 
-    def available(self) -> bool:
+    def available(self):
         return bool(which(self.tool))
 
-    def get(self) -> int | None:
+    def get(self):
         raise NotImplementedError
 
-    def set(self, percent: int) -> bool:
+    def set(self, percent):
         raise NotImplementedError
 
-    def _run(self, *args: str) -> str | None:
-        code, out = run_with_timeout([self.tool, *args], TIMEOUT_SEC)
+    def _run(self, *args):
+        code, out = run_with_timeout([self.tool] + list(args), TIMEOUT_SEC)
         if code != 0:
             return None
         return out.decode("utf-8", "ignore")
@@ -60,7 +60,7 @@ class WpctlBackend(Backend):
         return int(round(float(match.group(1)) * 100)) if match else None
 
     def set(self, percent):
-        return self._run("set-volume", self.SINK, f"{percent}%") is not None
+        return self._run("set-volume", self.SINK, '{}%'.format(percent)) is not None
 
 
 class PactlBackend(Backend):
@@ -73,14 +73,14 @@ class PactlBackend(Backend):
         return int(match.group(1)) if match else None
 
     def set(self, percent):
-        return self._run("set-sink-volume", self.SINK, f"{percent}%") is not None
+        return self._run("set-sink-volume", self.SINK, '{}%'.format(percent)) is not None
 
 
 class AmixerBackend(Backend):
     name = tool = "amixer"
 
     def __init__(self):
-        self._device: list | None = None
+        self._device = None
 
     def _devices(self):
         devices = [list(d) for d in config.MIXER_DEVICES]
@@ -103,14 +103,14 @@ class AmixerBackend(Backend):
         return int(match.group(1)) if match else None
 
     def set(self, percent):
-        return self._mixer("sset", config.MIXER_CONTROL, f"{percent}%") is not None
+        return self._mixer("sset", config.MIXER_CONTROL, '{}%'.format(percent)) is not None
 
 
 class OsascriptBackend(Backend):
     name = tool = "osascript"
 
     def available(self):
-        return sys.platform == "darwin" and super().available()
+        return sys.platform == "darwin" and super(OsascriptBackend, self).available()
 
     def get(self):
         out = self._run("-e", "output volume of (get volume settings)")
@@ -120,10 +120,10 @@ class OsascriptBackend(Backend):
             return None
 
     def set(self, percent):
-        return self._run("-e", f"set volume output volume {int(percent)}") is not None
+        return self._run("-e", 'set volume output volume {}'.format(int(percent))) is not None
 
 
-BACKENDS: dict[str, Callable[[], Backend]] = {
+BACKENDS = {
     "wpctl": WpctlBackend,
     "pactl": PactlBackend,
     "amixer": AmixerBackend,
@@ -131,11 +131,11 @@ BACKENDS: dict[str, Callable[[], Backend]] = {
 }
 
 _lock = threading.Lock()
-_chosen: Backend | None = None
+_chosen = None
 _probed = False
 
 
-def installed_backends() -> list[str]:
+def installed_backends():
     """Names of the configured backends whose tool is on this machine.
 
     Cheap (a PATH lookup each), so the UI can decide on the Tk thread
@@ -152,7 +152,7 @@ def installed_backends() -> list[str]:
     return names
 
 
-def _backend() -> Backend | None:
+def _backend():
     """The first installed backend that actually answers (worker thread)."""
     global _chosen, _probed
     with _lock:
@@ -172,12 +172,12 @@ def _backend() -> Backend | None:
         return _chosen
 
 
-def get_volume() -> int | None:
+def get_volume():
     backend = _backend()
     return backend.get() if backend else None
 
 
-def set_volume(percent: int) -> int | None:
+def set_volume(percent):
     """Set the volume, then read it back (the stack may clamp it)."""
     backend = _backend()
     if backend is None:
@@ -186,7 +186,7 @@ def set_volume(percent: int) -> int | None:
     return backend.get()
 
 
-def reset() -> None:
+def reset():
     """Forget the chosen backend (tests; or after audio hardware changes)."""
     global _chosen, _probed
     with _lock:

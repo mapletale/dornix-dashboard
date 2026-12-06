@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Check that the dashboard's player makes sound, and say why not.
 
 Plays a three-second tone through the same player the dashboard uses
@@ -5,12 +6,13 @@ Plays a three-second tone through the same player the dashboard uses
 while it plays: versions, state, the player's volume and mute, and the
 sound server's view of the stream. Runs on Python 2.7 and 3.
 
-    dornix-dashboard --check-sound
+    python tools/sound_check.py   (python2 in the 2.7 edition)
 
 It runs the test in a child process with libVLC's log switched on and
 prints the log lines about audio output at the end: which output module
 VLC chose (PulseAudio, ALSA...) and why one failed.
 """
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import math
 import os
@@ -21,7 +23,10 @@ import tempfile
 import time
 import wave
 
-from dornix_dashboard import config
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from dornix_dashboard import config  # noqa: E402
 
 CHILD = "--child" in sys.argv
 if CHILD:
@@ -38,9 +43,7 @@ def interesting(line):
     if "pulse" in low or "alsa" in low:
         return True
     if "audio output" in low or "aout" in low:
-        return any(
-            word in low for word in ("using", "looking", "trying", "volume", "mute", "device")
-        )
+        return any(word in low for word in ("using", "looking", "trying", "volume", "mute", "device"))
     return False
 
 
@@ -79,14 +82,8 @@ def parent():
     for name in ("USER", "DISPLAY", "XDG_RUNTIME_DIR", "PULSE_SERVER", "SSH_CONNECTION"):
         print("%-14s %s" % (name, os.environ.get(name, "(not set)")))
     print("uid           ", os.getuid() if hasattr(os, "getuid") else "?")
-    env = dict(os.environ)
-    package_parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    env["PYTHONPATH"] = os.pathsep.join(
-        [package_parent] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
-    )
     child = subprocess.Popen(
-        [sys.executable, "-m", "dornix_dashboard.sound_check", "--child"],
-        env=env,
+        [sys.executable, os.path.abspath(__file__), "--child"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -149,9 +146,5 @@ def main():
     return 0
 
 
-def run():
-    return main() if CHILD else parent()
-
-
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(main() if CHILD else parent())

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Application shell.
 
 Layout:
@@ -22,10 +23,15 @@ Threads: nothing but the Tk thread touches a widget. libvlc events, timers
 and workers hand their results over through core.mainthread.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import logging
 import os
 import sys
-import tkinter as tk
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread, mixer
@@ -46,12 +52,11 @@ from dornix_dashboard.core.timers import TimerService, finished_message
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.core.video import VideoManager
 from dornix_dashboard.core.videoplayer import VideoController
-from dornix_dashboard.services.calendar_ics import CalendarWorker
-from dornix_dashboard.services.media_servers.base import configured_servers
 from dornix_dashboard.services.news import NewsWorker
 from dornix_dashboard.services.weather import WeatherWorker
 from dornix_dashboard.ui.components import NavButton, RailButton, VolumeControl
 from dornix_dashboard.ui.widgets.status_bar import StatusBar
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("App")
 
@@ -59,7 +64,7 @@ log = get_logger("App")
 def parse_size(text):
     """ "1366x768" -> (1366, 768); anything else -> None."""
     try:
-        width, height = str(text).lower().replace(" ", "").split("x")
+        width, height = to_text(text).lower().replace(" ", "").split("x")
         width, height = int(width), int(height)
         if width >= 320 and height >= 240:
             return width, height
@@ -88,7 +93,7 @@ def tk_key_sequence(binding):
         if name is None:
             return None
         modifiers.append(name)
-    return "<{}>".format("-".join([*modifiers, "KeyPress", parts[-1]]))
+    return "<{}>".format("-".join(list(modifiers) + ['KeyPress', parts[-1]]))
 
 
 STREAM_TITLE_POLL_MS = 3000
@@ -108,7 +113,6 @@ VIEW_DEFINITIONS = {
     "timers": ("timers", N_("TIMERS")),
     "shopping": ("shopping", N_("LIST")),
     "radio": ("radio", N_("RADIO")),
-    "servers": ("server", N_("SERVERS")),
     "system": ("system", N_("SYSTEM")),
     "settings": ("settings", N_("SETTINGS")),
 }
@@ -144,9 +148,6 @@ class Dashboard(tk.Tk):
         self.weather = WeatherWorker()
         self.news = NewsWorker()
         # Jellyfin / Plex, when their addresses are set (no network yet).
-        self.media_servers = configured_servers()
-        self.calendar = CalendarWorker() if getattr(config, "CALENDAR_URLS", None) else None
-        self.mpris = None  # started once the window is up
 
         self.video_manager = VideoManager()
         # The music folder is listed in the background on first visit, so
@@ -210,43 +211,6 @@ class Dashboard(tk.Tk):
         self._bind_local_hotkeys()
         self._poll_hotkey_flags()
         self._poll_stream_title()
-        self.mpris = self._start_mpris()
-
-    def _start_mpris(self):
-        """Linux desktop media controls (optional: needs jeepney)."""
-        if not getattr(config, "MPRIS_ENABLED", True):
-            return None
-        from dornix_dashboard.core.mpris import MprisService
-
-        actions = self._hotkey_actions()
-
-        def play():
-            if self.engine.is_paused():
-                self.engine.toggle_pause()
-
-        def pause():
-            if self.engine.is_active() and not self.engine.is_paused():
-                self.engine.toggle_pause()
-
-        commands = {
-            "PlayPause": actions["pause"],
-            "Play": play,
-            "Pause": pause,
-            "Stop": actions["stop"],
-            "Next": actions["next"],
-            "Previous": actions["prev"],
-        }
-        return MprisService(self._mpris_state, commands).start()
-
-    def _mpris_state(self):
-        engine = self.engine
-        if not engine.is_active():
-            return ("Stopped", "", "")
-        status = "Paused" if engine.is_paused() else "Playing"
-        title = engine.current_title or ""
-        if engine.source == engine.SOURCE_RADIO:
-            return (status, getattr(engine, "stream_title", "") or title, title)
-        return (status, title, "")
 
     def _apply_tk_scaling(self):
         scaling = getattr(config, "TK_SCALING", "system")
@@ -355,8 +319,6 @@ class Dashboard(tk.Tk):
         for key in config.ENABLED_VIEWS:
             if key not in VIEW_DEFINITIONS or key in RAIL_FOOT_VIEWS:
                 continue
-            if key == "servers" and not self.media_servers:
-                continue  # listed by default, shown once a server is set up
             icon_name, caption = VIEW_DEFINITIONS[key]
             button = NavButton(
                 rail,
@@ -435,14 +397,7 @@ class Dashboard(tk.Tk):
             if key == "home":
                 from dornix_dashboard.ui.views.home_view import HomeView
 
-                agenda = None
-                if self.calendar is not None and self.calendar.enabled:
-                    from dornix_dashboard.ui.widgets.agenda import Agenda
-
-                    def agenda(parent):
-                        return Agenda(parent, self.calendar)
-
-                return HomeView(self.content, self.news, weather=self.weather, agenda=agenda)
+                return HomeView(self.content, self.news, weather=self.weather)
             if key == "video":
                 from dornix_dashboard.ui.views.video_view import VideoView
 
@@ -497,16 +452,6 @@ class Dashboard(tk.Tk):
                     on_quit=lambda: self.shutdown(run_exit_command=False),
                     log_path=self.log_path,
                 )
-            if key == "servers":
-                from dornix_dashboard.ui.views.servers_view import ServersView
-
-                return ServersView(
-                    self.content,
-                    self.media_servers,
-                    self.video_player,
-                    on_before_play=self._stop_all_audio,
-                    on_now_playing=self._on_video_playing,
-                )
             if key == "settings":
                 from dornix_dashboard.ui.views.settings_view import SettingsView
 
@@ -543,13 +488,11 @@ class Dashboard(tk.Tk):
         elif source == self.engine.SOURCE_RADIO:
             label = title or config.RADIO_LABEL
             if getattr(self.engine, "status", ""):
-                label = f"{label} - {self.engine.status}"
+                label = '{} - {}'.format(label, self.engine.status)
             elif getattr(self.engine, "stream_title", ""):
-                label = f"{label}: {self.engine.stream_title}"
+                label = '{}: {}'.format(label, self.engine.stream_title)
         else:
             label = title
-        if self.mpris is not None:
-            self.mpris.update()
         if owner == "announce":
             return
         if label and self.engine.is_paused():
@@ -620,7 +563,7 @@ class Dashboard(tk.Tk):
         if "://" in wanted:
             return wanted, wanted
         for label, url in stations:
-            if wanted and label.casefold() == wanted.casefold():
+            if wanted and label.lower() == wanted.lower():
                 return label, url
         last = last_station_url(stations)
         for label, url in stations:
@@ -683,8 +626,6 @@ class Dashboard(tk.Tk):
             return
         try:
             self.engine.poll_stream_title()
-            if self.mpris is not None:
-                self.mpris.update()
         except Exception:
             log.exception("Stream title polling failed")
         self.after(STREAM_TITLE_POLL_MS, self._poll_stream_title)
@@ -803,8 +744,6 @@ class Dashboard(tk.Tk):
             ("player", self.video_player.stop),
             ("sound effects", self.sfx.shutdown),
             ("hotkeys", self.hotkeys.stop),
-            ("calendar", self.calendar.shutdown if self.calendar else (lambda: None)),
-            ("media keys", self.mpris.stop if self.mpris else (lambda: None)),
         )
         for name, step in steps:
             try:
@@ -824,11 +763,11 @@ class Dashboard(tk.Tk):
         if restart:
             # "python -m run" works from the project folder (run.py has
             # made it the current directory) and for an installed copy.
-            argv = [sys.executable, "-m", "run", *sys.argv[1:]]
+            argv = [sys.executable, '-m', 'run'] + list(sys.argv[1:])
             log.info("Restarting: %s", " ".join(argv))
             logging.shutdown()
             try:
                 os.execv(sys.executable, argv)
-            except OSError:
+            except EnvironmentError:
                 log.exception("Restart failed; start the dashboard again")
         sys.exit(0)

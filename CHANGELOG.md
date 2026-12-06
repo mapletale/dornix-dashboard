@@ -11,7 +11,7 @@ like) are renamed to `dornix-dashboard` on the first start, and an old
 `smart-dashboard.desktop` autostart or menu entry is replaced when you
 install the new one.
 
-First release as an installable project (Python 3.9 or newer).
+First release as an installable project (Python 2.7 edition).
 
 ### Packaging and installation
 - The code is now one package, `dornix_dashboard` (in `src/`), instead of
@@ -20,8 +20,10 @@ First release as an installable project (Python 3.9 or newer).
 - New commands: `dornix-dashboard`, `dornix-dashboard-recipes`,
   `dornix-dashboard-convert-recipes`, `dornix-dashboard-selftest`; also
   `python -m dornix_dashboard`. `run.py` still starts a source checkout.
-- `pyproject.toml`: installs with `pipx install`, pip or from a wheel, without
-  sudo and without writing outside the home folder.
+- Installs without sudo on Python 2.7.3 and later: `./install.sh` (needs
+  neither pip nor setuptools), `python2 setup.py install --user` (works
+  with plain distutils) or `pip install --user .`; `uninstall.sh` removes
+  it. Checked on Python 2.7.3 and 2.7.18.
 - New options: `--paths` (every file and folder in use; `--print-config`
   still works), `--init-config`, `--import OLD_FOLDER`, `--version`,
   `--install-menu-entry` / `--remove-menu-entry`, `--check-weather`,
@@ -48,6 +50,8 @@ First release as an installable project (Python 3.9 or newer).
 - The xbindkeys file moved from `~/.dashboard_xbindkeysrc` to the state
   folder (the old one is removed).
 - Plugins written for 2.x (`from core import plugins`) keep working.
+- A Python 2 restart under a UTF-8 locale now also works for the
+  installed command (it restarts `python -m dornix_dashboard`).
 
 ### Fixes
 - `selftest` failed one recipe check whenever example recipes were added

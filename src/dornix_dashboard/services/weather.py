@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Weather: current conditions, the next hours and the next days.
 
 Where the numbers come from is a provider (see core/plugins.py). Two ship
@@ -13,13 +14,13 @@ in use. Condition codes follow OpenWeatherMap's icon codes ("01" clear
 ... "50" mist), which config.WEATHER_ICONS / WEATHER_LABELS are keyed by.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import collections
 import datetime
 import threading
 import time
-import urllib.parse
+from dornix_dashboard.core.compat import urlencode
 
 from dornix_dashboard import config
 from dornix_dashboard.core import plugins
@@ -75,7 +76,7 @@ def weather_language():
 # -- providers ---------------------------------------------------------------
 
 
-class WeatherProvider:
+class WeatherProvider(object):
     """Interface of a weather source.
 
     fetch() runs on a worker thread and returns a dict:
@@ -137,7 +138,7 @@ class OpenWeatherMap(WeatherProvider):
 
     def _get(self, endpoint, **params):
         params["appid"] = config.OWM_API_KEY
-        return request_json(self.BASE + endpoint + "?" + urllib.parse.urlencode(params))
+        return request_json(self.BASE + endpoint + "?" + urlencode(params))
 
     def fetch(self, latitude, longitude, units, language):
         common = {"lat": latitude, "lon": longitude, "units": units, "lang": language}
@@ -264,12 +265,12 @@ class OpenMeteo(WeatherProvider):
         }
         if units == "imperial":
             params["temperature_unit"] = "fahrenheit"
-        data = _json_plain_http_too(self.URL + "?" + urllib.parse.urlencode(params))
+        data = _json_plain_http_too(self.URL + "?" + urlencode(params))
         return self.parse(data, self._air(latitude, longitude))
 
     def _air(self, latitude, longitude):
         try:
-            query = urllib.parse.urlencode(
+            query = urlencode(
                 {"latitude": latitude, "longitude": longitude, "current": "european_aqi"}
             )
             data = _json_plain_http_too(self.AIR_URL + "?" + query)
@@ -392,7 +393,7 @@ class _WithFallback(WeatherProvider):
 # -- the worker --------------------------------------------------------------
 
 
-class WeatherWorker:
+class WeatherWorker(object):
     """Polls the provider in the background; the screens read its fields."""
 
     def __init__(self, provider=None, start_thread=True):

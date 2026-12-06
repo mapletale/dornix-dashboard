@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Sleep timer: stop the music, the radio or the film after a while.
 
 Each press of the sleep button steps through the choices (15, 30, 45, 60,
@@ -9,7 +10,7 @@ position is saved and it resumes there.
 Driven by the Tk clock (after()); nothing here runs on another thread.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import time
 
@@ -34,7 +35,7 @@ def choices():
     return values or list(DEFAULT_CHOICES)
 
 
-class SleepTimer:
+class SleepTimer(object):
     def __init__(self, scheduler, engine, video_player=None, clock=time.time):
         """scheduler: anything with after(ms, callback) - the Tk root."""
         self.scheduler = scheduler

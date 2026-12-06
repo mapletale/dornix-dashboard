@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Cities to pick for the weather, so nobody has to look up coordinates.
 
 WEATHER_CITY holds one of the ids below; WEATHER_COORDS stays for any
@@ -6,6 +7,8 @@ show the English names (most are the same or close).
 
 Plain data and two small functions: config.py imports this module.
 """
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 # id, city, country, city (ru), country (ru), latitude, longitude
 CITIES = (

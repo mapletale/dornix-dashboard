@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Loading of the VLC bindings.
 
 python-vlc ships with the dashboard (core/vendor/vlc.py); a pip-installed
@@ -9,16 +10,29 @@ The dashboard still starts without libVLC (recipes, timers, news and the
 weather keep working); playback views then show a clear message instead.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
+import inspect
 import os
 import re
 import sys
 
 from dornix_dashboard import config
+from dornix_dashboard.core.compat import to_fs, to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Vlc")
+
+if not hasattr(inspect, "signature"):
+    # python-vlc calls inspect.signature() in a few places; it only exists
+    # from Python 3.3. A stand-in with the one attribute it reads covers
+    # every call site at once.
+    class _Signature(object):
+        def __init__(self, func):
+            spec = inspect.getargspec(func)
+            self.parameters = dict((name, None) for name in spec.args)
+
+    inspect.signature = _Signature
 
 
 def _bundled_libvlc():
@@ -50,19 +64,20 @@ def _bundled_libvlc():
     if library is None:
         log.warning("%s has no %s; using the installed VLC", folder, names[0])
         return None
-    os.environ.setdefault("PYTHON_VLC_LIB_PATH", library)
+    # Environment values must be native strings on Python 2.
+    os.environ.setdefault(str("PYTHON_VLC_LIB_PATH"), to_fs(library))
     for plugins in (
         os.path.join(folder, "plugins"),
         os.path.join(os.path.dirname(library), "plugins"),
         os.path.join(folder, "Contents", "MacOS", "plugins"),
     ):
         if os.path.isdir(plugins):
-            os.environ.setdefault("PYTHON_VLC_MODULE_PATH", plugins)
+            os.environ.setdefault(str("PYTHON_VLC_MODULE_PATH"), to_fs(plugins))
             break
     if hasattr(os, "add_dll_directory"):  # Windows, Python 3.8+
         try:
             os.add_dll_directory(os.path.dirname(library))
-        except OSError:
+        except EnvironmentError:
             pass
     log.info("Using the VLC in %s", folder)
     return library
@@ -70,7 +85,7 @@ def _bundled_libvlc():
 
 _bundled_libvlc()
 
-VLC_ERROR: BaseException | None = None
+VLC_ERROR = None
 try:
     try:
         import vlc  # a pip-installed python-vlc (or the tests' stand-in)
@@ -81,7 +96,7 @@ try:
     if getattr(vlc, "dll", None) is not None and not hasattr(vlc.dll, "libvlc_new"):
         raise ImportError("libVLC (the VLC player) was not found")
     HAS_VLC = True
-except (ImportError, OSError, NotImplementedError, SystemExit) as exc:
+except (ImportError, EnvironmentError, NotImplementedError, SystemExit) as exc:
     # NotImplementedError / SystemExit: python-vlc found no libVLC.
     vlc = None
     HAS_VLC = False
@@ -125,7 +140,7 @@ def video_args(version=None):
     when given an option it does not know.
     """
     args = []
-    output = str(getattr(config, "VIDEO_OUTPUT", "") or "").strip()
+    output = to_text(getattr(config, "VIDEO_OUTPUT", "") or "").strip()
     if output:
         if re.match(r"^[A-Za-z0-9_-]+$", output):
             args.append("--vout=%s" % output)

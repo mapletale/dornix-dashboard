@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Keep the screen on while the dashboard runs.
 
 A wall or kitchen display that blanks after ten minutes is useless, so the
@@ -11,32 +12,34 @@ is not available is skipped silently (it is a convenience, not a need).
   run; GNOME, KDE and most compositors honour the idle inhibitor.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 import subprocess
 import sys
+import time
 
-from dornix_dashboard.core.utils import get_logger, which
+from dornix_dashboard.core.utils import get_logger, run_with_timeout, which
+from dornix_dashboard.core.compat import DEVNULL, to_text
 
 log = get_logger("KeepAwake")
 
-_children: list[subprocess.Popen] = []
+_children = []
 
 
-def _spawn(cmd: list[str]) -> bool:
+def _spawn(cmd):
     try:
         _children.append(
             subprocess.Popen(
-                cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                cmd, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL
             )
         )
         return True
-    except OSError:
+    except EnvironmentError:
         return False
 
 
-def start() -> str | None:
+def start():
     """Ask the OS to keep the display on. Returns the method used."""
     if sys.platform == "win32":
         try:
@@ -49,7 +52,7 @@ def start() -> str | None:
             return None
 
     if sys.platform == "darwin":
-        if which("caffeinate") and _spawn(["caffeinate", "-d", "-w", str(os.getpid())]):
+        if which("caffeinate") and _spawn(["caffeinate", "-d", "-w", to_text(os.getpid())]):
             return "caffeinate"
         return None
 
@@ -57,15 +60,9 @@ def start() -> str | None:
     if os.environ.get("DISPLAY") and which("xset"):
         for args in (["s", "off"], ["-dpms"], ["s", "noblank"]):
             try:
-                subprocess.run(
-                    ["xset", *args],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=5,
-                    check=False,
-                )
+                run_with_timeout(['xset'] + list(args), 5, capture=False)
                 method = "xset"
-            except (OSError, subprocess.SubprocessError):
+            except EnvironmentError:
                 pass
     if os.environ.get("WAYLAND_DISPLAY") and which("systemd-inhibit"):
         # "sleep infinity" is GNU coreutils; it is killed in stop().
@@ -83,11 +80,13 @@ def start() -> str | None:
     return method
 
 
-def stop() -> None:
+def stop():
     for child in _children:
         try:
             child.terminate()
-            child.wait(timeout=2)
+            run_deadline = time.time() + 2
+            while child.poll() is None and time.time() < run_deadline:
+                time.sleep(0.05)
         except Exception:
             pass
-    _children.clear()
+    del _children[:]

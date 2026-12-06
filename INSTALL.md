@@ -1,237 +1,255 @@
-# Installing, updating and removing Dornix Dashboard
+# Installing, updating and removing Dornix Dashboard (Python 2.7 edition)
 
 [Русская версия](INSTALL_RU.md)
 
-Dornix Dashboard installs like any other command-line program: into your
-home folder, without sudo. Only the system parts it uses (Tk and the VLC
-player) come from your distribution's packages.
+Everything here installs into your home folder and needs no sudo. Only
+the system packages in step 1 come from your distribution.
 
 - [1. What the system needs](#1-what-the-system-needs)
-- [2. Install with pipx (recommended)](#2-install-with-pipx-recommended)
-- [3. Other ways to install](#3-other-ways-to-install)
+- [2. Install with install.sh (recommended)](#2-install-with-installsh-recommended)
+- [3. Other ways: setup.py --user, pip --user, no install](#3-other-ways-setuppy---user-pip---user-no-install)
 - [4. First start and settings from an older version](#4-first-start-and-settings-from-an-older-version)
 - [5. Update](#5-update)
 - [6. Uninstall completely](#6-uninstall-completely)
 - [Where everything lives](#where-everything-lives)
+- [Why there is no pipx route](#why-there-is-no-pipx-route)
 
 ## 1. What the system needs
 
-| | Debian, Ubuntu, Mint, Raspberry Pi OS | Fedora | Windows | macOS |
-|---|---|---|---|---|
-| Python 3.9+ with Tk | `sudo apt install python3 python3-tk` | `sudo dnf install python3-tkinter` | [python.org](https://www.python.org/downloads/) (Tk included) | python.org installer, or `brew install python-tk` |
-| VLC player 3.x | `sudo apt install vlc` | `sudo dnf install vlc` (RPM Fusion on older Fedora) | [videolan.org](https://www.videolan.org/vlc/), same 64-bit as Python | videolan.org |
-| pipx | `sudo apt install pipx` | `sudo dnf install pipx` | `py -m pip install --user pipx` | `brew install pipx` |
-| optional | `sudo apt install ffmpeg sox xbindkeys` | `sudo dnf install ffmpeg sox xbindkeys` | | `brew install ffmpeg sox` |
-
-These are the only steps that use sudo, and only because they install
-system packages. If you cannot use sudo, ask whoever administers the
-machine for `python3-tk` and `vlc`; the dashboard itself never needs it.
-
-After installing pipx once, run `pipx ensurepath` and open a new terminal
-so that `~/.local/bin` is on your `PATH`.
-
-## 2. Install with pipx (recommended)
-
-pipx puts the program into its own virtual environment under your home
-folder and the commands into `~/.local/bin`. It never touches the
-system's Python.
-
-From GitHub:
+On Ubuntu 12.04, Linux Mint 13 and other systems of that age:
 
 ```bash
-pipx install git+https://github.com/mapletale/dornix-dashboard.git
+sudo apt-get install python2.7 python-tk vlc
+# optional:
+sudo apt-get install python-imaging python-imaging-tk sox xbindkeys curl
 ```
 
-From a downloaded copy (a release `.zip`/`.tar.gz`, or a `git clone`):
+| Package | Version this edition is tested with | Needed for |
+|---|---|---|
+| Python 2.7 with Tk | 2.7.3 (and 2.7.18) | everything |
+| VLC / libVLC | 2.0.8 | sound and video |
+| PIL (`python-imaging`) or Pillow | PIL 1.1.7 / Pillow 6.2 | posters, photos (optional) |
+| sox, xbindkeys, curl | any | timer sounds, global shortcuts, HTTPS fallback (optional) |
+
+These are the only steps with sudo, and only because they are system
+packages. If you cannot use sudo, ask whoever administers the machine.
+
+Ubuntu 12.04 and Mint 13 repositories have moved to the archive; if
+`apt-get` cannot find the packages, point `/etc/apt/sources.list` at
+`http://old-releases.ubuntu.com/ubuntu/`.
+
+## 2. Install with install.sh (recommended)
+
+Download and unpack a release (or the current code), then run the
+installer from the unpacked folder:
 
 ```bash
-cd dornix-dashboard
-pipx install .
+wget -O dornix-dashboard-py27.tar.gz https://github.com/mapletale/dornix-dashboard/archive/refs/heads/py27.tar.gz
+tar xzf dornix-dashboard-py27.tar.gz
+cd dornix-dashboard-py27
+./install.sh
 ```
 
-With the optional extras (posters and photos, calendar, media keys):
+(`wget` on these systems may fail on GitHub's TLS; then download the
+archive on another computer, or use `curl -L -o ...`, and copy it over.)
+
+`install.sh` needs only Python 2.7 and `sh`: no pip, no setuptools, no
+network. It
+
+- finds Python 2.7 (`--python /path/to/python2.7` to choose one),
+- warns about missing system packages (Tk, VLC, PIL) without stopping,
+- copies the program to `~/.local/lib/dornix-dashboard/` (an update
+  replaces it in one step),
+- writes the commands `dornix-dashboard`, `dornix-dashboard-recipes`,
+  `dornix-dashboard-convert-recipes`, `dornix-dashboard-selftest` to
+  `~/.local/bin/`,
+- copies the settings of an older unpacked version if it finds one (see
+  step 4).
+
+Options:
 
 ```bash
-pipx install ".[all]"                    # from a downloaded copy
-pipx inject dornix-dashboard Pillow        # or add one later
+./install.sh --menu                    # also add it to the applications menu
+./install.sh --autostart               # also start it when you log in
+./install.sh --import ~/old-folder     # copy settings from that old folder
+./install.sh --prefix ~/apps           # install under ~/apps instead of ~/.local
+```
+
+On Ubuntu 12.04 / Mint 13 `~/.local/bin` is not on `PATH` by default.
+Either start it as `~/.local/bin/dornix-dashboard`, or add this line to
+`~/.profile` and log in again:
+
+```bash
+PATH="$HOME/.local/bin:$PATH"
 ```
 
 Check it:
 
 ```bash
-dornix-dashboard --version
-dornix-dashboard-selftest     # runs the logic checks; needs no display
-dornix-dashboard --windowed   # first start, in a window
+~/.local/bin/dornix-dashboard --version
+~/.local/bin/dornix-dashboard-selftest     # logic checks, no display needed
+~/.local/bin/dornix-dashboard --windowed   # first start, in a window
 ```
 
-The commands it installs:
+## 3. Other ways: setup.py --user, pip --user, no install
 
-| Command | What it does |
-|---|---|
-| `dornix-dashboard` | the dashboard (`--help` lists the options) |
-| `dornix-dashboard-recipes` | text-mode recipe editor, handy over SSH |
-| `dornix-dashboard-convert-recipes` | turns old plain-text recipes into JSON |
-| `dornix-dashboard-selftest` | checks an installation without a display |
-
-Optional desktop integration (both are files in your home folder):
+**`setup.py install --user`** works with what the system already has:
+setuptools/distribute of any age, or plain distutils when there is no
+setuptools at all:
 
 ```bash
-dornix-dashboard --install-menu-entry   # applications menu
-dornix-dashboard --install-autostart    # start when you log in
+python2 setup.py install --user --record ~/.local/share/dornix-dashboard-files.txt
 ```
 
-## 3. Other ways to install
+The commands go to `~/.local/bin`, the program to
+`~/.local/lib/python2.7/site-packages/dornix_dashboard`. Keep the
+`--record` file: it lists what to delete when uninstalling.
 
-**pip into a virtual environment** (no pipx):
+**`pip install --user`** with any pip that runs on Python 2.7 (from
+1.0 on; nothing is downloaded, the program needs nothing from PyPI):
 
 ```bash
-python3 -m venv ~/.local/share/dornix-dashboard-venv
-~/.local/share/dornix-dashboard-venv/bin/pip install "dornix-dashboard[images] @ git+https://github.com/mapletale/dornix-dashboard.git"
-~/.local/share/dornix-dashboard-venv/bin/dornix-dashboard
+python2 -m pip install --user .        # pip 1.x: pip install --user .
 ```
 
-On Linux create the venv from the system Python (the one that has Tk).
-
-**pip --user** works where the distribution allows it (on newer Debian
-and Ubuntu it refuses with "externally-managed-environment"; use pipx):
+**Without installing:**
 
 ```bash
-python3 -m pip install --user .
+python2 run.py --windowed
 ```
 
-**Without installing** (to try it, or for development):
-
-```bash
-git clone https://github.com/mapletale/dornix-dashboard.git
-cd dornix-dashboard
-python3 run.py --windowed
-```
-
-`run.py` reads the same settings and keeps the same files as an installed
-copy; it also still reads a `config_local.py` next to it, the layout of
-versions before 3.0.
-
-**Windows**: install Python from python.org (tick "Add to PATH") and VLC
-(64-bit), then in a terminal `py -m pip install --user pipx`,
-`py -m pipx ensurepath`, open a new terminal and `pipx install .` in the
-unpacked folder. If VLC is not installed, unpack VLC's "zip" build into
-`%LOCALAPPDATA%\dornix-dashboard\vlc` so that `vlc\libvlc.dll` exists.
+`run.py` uses the same settings and files as an installed copy, and still
+reads a `config_local.py` next to it (the layout before 3.0).
 
 ## 4. First start and settings from an older version
 
-The first start creates your settings file,
-`~/.config/dornix-dashboard/config.py`, with every setting listed,
-explained and commented out. Change it on the **Settings** screen or in
-any editor; only the lines without `#` count.
+The first start writes `~/.config/dornix-dashboard/config.py` with every
+setting listed, explained and commented out. Change settings on the
+**Settings** screen or in any editor; only lines without `#` count.
 
-**Coming from a version before 3.0** (unpacked into a folder and started
-with `python run.py`, settings in `config_local.py`):
+**Coming from a version before 3.0** (unpacked into a folder, started
+with `python run.py`, settings in `config_local.py`): `install.sh` looks
+for `config_local.py` in the folder it is run from and in
+`~/smart_dashboard_py27`, `~/smart_dashboard`, `~/smart-dashboard` and
+`~/dashboard`, and copies it when there is no settings file yet. For any
+other folder:
 
 ```bash
-dornix-dashboard --import ~/smart_dashboard
+dornix-dashboard --import ~/path/to/old-folder
 ```
 
 This copies `config_local.py` to `~/.config/dornix-dashboard/config.py`
-(turning paths that were relative to the old folder into full paths) and
-copies old `data/` and `library.db` from that folder. It changes nothing
-in the old folder; delete it yourself once the new version works. If
-there is a settings file already, `--import` stops and says so;
-`--import ... --force` replaces it and keeps the previous one as
-`config.py.bak`.
+(paths that were relative to the old folder become full paths), and old
+`data/` and `library.db` from that folder. The old folder is not changed;
+delete it once the new version works. If a settings file exists already,
+`--import` stops; `--import ... --force` replaces it and keeps the
+previous one as `config.py.bak`.
 
 Versions before 3.0 were called Smart Dashboard. Their folders
 (`~/.config/smart-dashboard`, `~/.local/share/smart-dashboard` and so on)
 are renamed to `dornix-dashboard` on the first start, and the files they
 kept in `~/.local/share/smart-dashboard`
-(the library database, timers, history, thumbnails, the log) are moved
-to their new places automatically on the first start; the log line
-"Moved ... -> ..." says what moved. If a move is not possible (another
-disk, no permission) the file stays where it was and keeps being used.
+(library database, timers, history, thumbnails, log) move to their new
+places on the first start; the log says "Moved ... -> ...". A file that
+cannot be moved keeps being used where it is.
 
 ## 5. Update
 
-```bash
-pipx upgrade dornix-dashboard                 # installed from GitHub
-pipx install --force .                       # installed from a downloaded copy: in the new copy
-pipx install --force git+https://github.com/mapletale/dornix-dashboard.git@v3.1.0   # a given version
-```
+Unpack the new version and run its `install.sh` again (with the same
+options as before). It replaces only the program in
+`~/.local/lib/dornix-dashboard` and the commands; your settings and data
+are elsewhere and stay as they are.
 
-Your settings, recipes, favourites, library and log are outside the
-program folder, so an update never touches them. On the first start of a
-new version:
+- `setup.py` route: `python2 setup.py install --user --record ...` in the
+  new folder.
+- `pip` route: `python2 -m pip install --user --upgrade .` in the new
+  folder.
 
-- settings that the new version added are appended to your settings
-  file, commented out and with their default values, under a header such
-  as `# --- Added by dornix-dashboard 3.1.0 on 2027-01-15 ---`; nothing you
-  wrote is changed;
-- a copy of the file as it was is kept as `config.py.bak-3.1.0`;
-- `CONFIG_AUTO_UPGRADE = False` in the file (or `--no-config-upgrade`)
-  turns this off.
-
-A source checkout updates with `git pull`.
+On the first start of the new version, settings it added are appended to
+your settings file, commented out and with their defaults, under a
+header such as `# --- Added by dornix-dashboard 3.1.0 on 2027-01-15 ---`.
+Nothing you wrote changes, and the file as it was is kept as
+`config.py.bak-3.1.0`. `CONFIG_AUTO_UPGRADE = False` (or
+`--no-config-upgrade`) turns this off.
 
 ## 6. Uninstall completely
 
-**1. The program and its commands:**
+**1. The program**, installed with `install.sh`:
 
 ```bash
-dornix-dashboard --remove-autostart       # if you installed them
-dornix-dashboard --remove-menu-entry
-pipx uninstall dornix-dashboard
+~/.local/lib/dornix-dashboard/uninstall.sh
 ```
 
-**2. Your settings and data** (only if you want them gone too; this
-deletes your settings, recipes, favourites, shopping list, watch history
-and log):
+It removes the program, its four commands, the menu and autostart
+entries, the runtime flag folder and `~/.dashboard_xbindkeysrc` of older
+versions, stops a running dashboard first, and lists what it kept.
+Installed with `--prefix DIR`? Add `--prefix DIR`.
+
+Installed with `setup.py`:
 
 ```bash
-rm -rf ~/.config/dornix-dashboard \
-       ~/.local/share/dornix-dashboard \
-       ~/.local/state/dornix-dashboard \
-       ~/.cache/dornix-dashboard
+dornix-dashboard --remove-autostart; dornix-dashboard --remove-menu-entry
+xargs -d '\n' rm -f < ~/.local/share/dornix-dashboard-files.txt
+rm -rf ~/.local/lib/python2.7/site-packages/dornix_dashboard \
+       ~/.local/share/dornix-dashboard-files.txt
 ```
 
-If you set `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` or
-`XDG_CACHE_HOME`, the folders are under those instead;
-`dornix-dashboard --paths` (run before uninstalling) prints the exact
-list. Folders you chose yourself in the settings (`DATA_DIR`,
-`RECIPES_DIR`...) are yours and are not listed here.
-
-**3. Leftovers of older versions** (only if you used them):
+Installed with pip:
 
 ```bash
-rm -f ~/.dashboard_xbindkeysrc                 # global shortcuts, versions before 3.0
-rm -rf ~/smart_dashboard                       # the folder an old version was unpacked into
+dornix-dashboard --remove-autostart; dornix-dashboard --remove-menu-entry
+python2 -m pip uninstall dornix-dashboard-py27
+rm -rf ~/.local/lib/python2.7/site-packages/dornix_dashboard   # .pyc files pip may leave
 ```
 
-Your films, music and photos are never touched by any of this.
+**2. Your settings and data** (only if you want them gone: settings,
+recipes, favourites, shopping list, watch history, log):
+
+```bash
+~/.local/lib/dornix-dashboard/uninstall.sh --purge     # install.sh route; asks first
+# or by hand, for any route:
+rm -rf ~/.config/dornix-dashboard ~/.local/share/dornix-dashboard \
+       ~/.local/state/dornix-dashboard ~/.cache/dornix-dashboard
+```
+
+With `XDG_*_HOME` set, the folders are under those; `dornix-dashboard
+--paths` (before uninstalling) prints the exact list. Folders you chose
+yourself in the settings (`DATA_DIR`, `RECIPES_DIR`...) are not touched.
+
+**3. Leftovers of older versions:** the folder the old version was
+unpacked into (e.g. `~/smart_dashboard_py27`), if you no longer need it.
+
+Your films, music and photos are never touched.
 
 ## Where everything lives
 
-Linux and other XDG systems (`dornix-dashboard --paths` prints the real
-paths on your machine):
+`dornix-dashboard --paths` prints the real paths on your machine.
 
 | Path | What | Written by | Removed by |
 |---|---|---|---|
-| `~/.local/share/pipx/venvs/dornix-dashboard/` | the program and its own Python environment (pipx before 1.3: `~/.local/pipx/venvs/`) | pipx | `pipx uninstall` |
-| `~/.local/bin/dornix-dashboard`, `dornix-dashboard-recipes`, `dornix-dashboard-convert-recipes`, `dornix-dashboard-selftest` | the commands | pipx | `pipx uninstall` |
+| `~/.local/lib/dornix-dashboard/` | the program, `uninstall.sh`, `commands.txt` | `install.sh` | `uninstall.sh` |
+| `~/.local/lib/python2.7/site-packages/dornix_dashboard*` | the program (setup.py and pip routes) | setup.py / pip | see step 6 |
+| `~/.local/bin/dornix-dashboard`, `dornix-dashboard-recipes`, `dornix-dashboard-convert-recipes`, `dornix-dashboard-selftest` | the commands | the installer | `uninstall.sh` / pip / the record file |
 | `~/.config/dornix-dashboard/config.py` | your settings (`config.py.bak-*`: backups made by updates) | first start, Settings screen | you |
-| `~/.local/share/dornix-dashboard/` | your data: `recipes/`, `announces/`, `plugins/`, `favorites.json`, `shopping.json`, an optional `vlc/` | the program | you |
-| `~/.local/state/dornix-dashboard/` | program state: `library.db` (library and watch history), `timers.json`, `alarms.json`, `streams.json`, `music.json`, `radio.json`, `recipe_samples.json`, `media_servers.json`, `xbindkeysrc`, `dashboard.log` | the program | you |
-| `~/.cache/dornix-dashboard/thumbs/` | poster thumbnails, rebuilt when missing | the program | you (safe to delete any time) |
-| `$XDG_RUNTIME_DIR/dornix-dashboard/` (or `/tmp/dornix-dashboard-USER`) | flag files for global shortcuts while it runs | the program | the system at logout |
-| `~/.config/autostart/dornix-dashboard.desktop` | autostart entry | `--install-autostart` | `--remove-autostart` |
-| `~/.local/share/applications/dornix-dashboard.desktop` | applications-menu entry | `--install-menu-entry` | `--remove-menu-entry` |
-| `~/.local/state/pipx/`, `~/.cache/pipx/` | pipx's own log and cache | pipx | pipx, or delete |
+| `~/.local/share/dornix-dashboard/` | your data: `recipes/`, `announces/`, `plugins/`, `favorites.json`, `shopping.json` | the program | you, or `uninstall.sh --purge` |
+| `~/.local/state/dornix-dashboard/` | program state: `library.db`, `timers.json`, `alarms.json`, `streams.json`, `music.json`, `radio.json`, `recipe_samples.json`, `xbindkeysrc`, `dashboard.log` | the program | you, or `uninstall.sh --purge` |
+| `~/.cache/dornix-dashboard/thumbs/` | poster thumbnails (safe to delete) | the program | you, or `uninstall.sh --purge` |
+| `$XDG_RUNTIME_DIR/dornix-dashboard/` or `/tmp/dornix-dashboard-USER` | flag files for global shortcuts while it runs | the program | logout / `uninstall.sh` |
+| `~/.config/autostart/dornix-dashboard.desktop` | autostart | `--install-autostart`, `install.sh --autostart` | `--remove-autostart`, `uninstall.sh` |
+| `~/.local/share/applications/dornix-dashboard.desktop` | menu entry | `--install-menu-entry`, `install.sh --menu` | `--remove-menu-entry`, `uninstall.sh` |
 
-Windows: settings in `%APPDATA%\dornix-dashboard\`, data in
-`%LOCALAPPDATA%\dornix-dashboard\` (state in its `state\`, thumbnails in
-its `cache\`), autostart in the Startup folder (`dornix-dashboard.cmd`).
-macOS: `~/Library/Application Support/dornix-dashboard/` (state in its
-`state/`), thumbnails in `~/Library/Caches/dornix-dashboard/`, autostart in
-`~/Library/LaunchAgents/org.dornix-dashboard.plist`.
+Nothing is written outside your home folder, except the small flag
+folder `/tmp/dornix-dashboard-USER` when `XDG_RUNTIME_DIR` is not set
+(Ubuntu 12.04 does set it).
 
-Nothing is written outside your home folder, except the temporary files
-pip itself uses while building the package (in the system's temporary
-folder, removed afterwards) and, when `XDG_RUNTIME_DIR` is not set, the
-small flag folder `/tmp/dornix-dashboard-USER`.
+## Why there is no pipx route
+
+pipx is itself a Python 3 program and creates Python 3 virtual
+environments, so it cannot install a program that needs Python 2.7. The
+[Python 3 edition](https://github.com/mapletale/dornix-dashboard) is the
+one that installs with pipx. For this edition, `install.sh` does the
+same job pipx would: the program in its own folder under your home, the
+commands in `~/.local/bin`, a clean uninstall. There is no
+`pyproject.toml` here on purpose: the pip and setuptools versions that
+understand it do not exist for Python 2.7.3 systems, while a plain
+`setup.py` works with all of them.

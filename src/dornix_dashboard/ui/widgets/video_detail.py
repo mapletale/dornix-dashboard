@@ -1,18 +1,18 @@
+# -*- coding: utf-8 -*-
 """Detail panel for the selected title, with the playback actions."""
 
-import tkinter as tk
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+try:
+    import Tkinter as tk
+except ImportError:  # Python 3, for development checks
+    import tkinter as tk
 
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, ngettext
 from dornix_dashboard.core.utils import format_duration, format_short_duration
-from dornix_dashboard.ui.components import (
-    Button,
-    IconButton,
-    ProgressBar,
-    ScrollableFrame,
-    safe_text,
-)
+from dornix_dashboard.ui.components import Button, IconButton, ProgressBar, ScrollableFrame, safe_text
 
 
 class VideoDetail(tk.Frame):

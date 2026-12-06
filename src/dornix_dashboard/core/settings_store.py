@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """The settings people change, described once, for the Settings screen.
 
 Every field knows how to show its value as text, how to read it back
@@ -17,6 +18,8 @@ are. Changes take effect on the next start.
 No tkinter here: the screen is in ui/views/settings_view.py.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import copy
 import os
 import re
@@ -25,8 +28,9 @@ from dornix_dashboard import config
 from dornix_dashboard.core import cities, plugins, streams
 from dornix_dashboard.core.ambient import parse_clock
 from dornix_dashboard.core.i18n import N_, _, available_languages, current_language
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import string_types, to_text
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import replace_file
 
 log = get_logger("Settings")
 
@@ -48,7 +52,6 @@ VIEW_CHOICES = [
     ("video", N_("Video")),
     ("radio", N_("Radio")),
     ("music", N_("Music")),
-    ("servers", N_("Media servers")),
     ("recipes", N_("Recipes")),
     ("shopping", N_("Shopping list")),
     ("timers", N_("Timers")),
@@ -58,7 +61,7 @@ VIEW_CHOICES = [
 KEY_MODIFIERS = ("Control", "Shift", "Alt", "Mod1", "Super", "Mod4")
 
 
-class Field:
+class Field(object):
     """One setting.
 
     kind decides the widget and the parser:
@@ -137,7 +140,7 @@ class Field:
 
 
 def _language_choices():
-    return [("auto", N_("System language")), *available_languages()]
+    return [('auto', N_('System language'))] + list(available_languages())
 
 
 def _city_choices():
@@ -592,9 +595,7 @@ def _sections():
                     "PLAYER_VOLUME",
                     "int",
                     N_("Player volume, %"),
-                    N_(
-                        "Music, radio and films start at this level; the system volume is separate."
-                    ),
+                    N_("Music, radio and films start at this level; the system volume is separate."),
                     minimum=1,
                     maximum=100,
                 ),
@@ -743,79 +744,8 @@ def _sections():
 
 
 def _extra_sections():
-    """Media servers and calendar (this edition only)."""
-    return [
-        (
-            N_("Media servers"),
-            [
-                Field(
-                    "JELLYFIN_URL",
-                    "text",
-                    N_("Jellyfin address"),
-                    N_("e.g. http://192.168.1.10:8096. Empty = not used."),
-                    optional=True,
-                    empty="",
-                ),
-                Field("JELLYFIN_USER", "text", N_("Jellyfin user"), optional=True, empty=""),
-                Field(
-                    "JELLYFIN_PASSWORD",
-                    "secret",
-                    N_("Jellyfin password"),
-                    N_("Or leave it empty and set an API key instead."),
-                    optional=True,
-                ),
-                Field(
-                    "JELLYFIN_API_KEY",
-                    "secret",
-                    N_("Jellyfin API key"),
-                    N_("Dashboard - API Keys in Jellyfin. Needs the user name too."),
-                    optional=True,
-                ),
-                Field(
-                    "PLEX_URL",
-                    "text",
-                    N_("Plex address"),
-                    N_("e.g. http://192.168.1.10:32400. Empty = not used."),
-                    optional=True,
-                    empty="",
-                ),
-                Field(
-                    "PLEX_TOKEN",
-                    "secret",
-                    N_("Plex token"),
-                    N_("See 'Finding an authentication token' in the Plex help."),
-                    optional=True,
-                ),
-                Field(
-                    "MEDIA_SERVER_REPORT_PROGRESS",
-                    "bool",
-                    N_("Report watched progress to the server"),
-                ),
-            ],
-        ),
-        (
-            N_("Calendar"),
-            [
-                Field(
-                    "CALENDAR_URLS",
-                    "lines",
-                    N_("Calendars"),
-                    N_(
-                        "iCalendar (.ics) addresses or files, one per line: the secret "
-                        "address from Google, Nextcloud, Outlook..."
-                    ),
-                ),
-                Field("CALENDAR_DAYS", "int", N_("Days ahead"), minimum=1, maximum=60),
-                Field(
-                    "CALENDAR_REFRESH_MIN",
-                    "int",
-                    N_("Refresh every, minutes"),
-                    minimum=5,
-                    maximum=1440,
-                ),
-            ],
-        ),
-    ]
+    """Sections only the Python 3 edition has (media servers, calendar)."""
+    return []
 
 
 SECTIONS = _sections()
@@ -833,6 +763,18 @@ def defaults():
     return copy.deepcopy(snap)
 
 
+def _texts(value):
+    """Byte strings (literals of a file compiled as bytes) as text, in
+    lists and tuples too, keeping their type."""
+    if isinstance(value, bytes):
+        return to_text(value)
+    if isinstance(value, list):
+        return [_texts(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_texts(item) for item in value)
+    return value
+
+
 def current_values():
     """The values as the settings file sets them, before paths are derived.
 
@@ -847,7 +789,7 @@ def current_values():
     values = {}
     for field in FIELDS:
         if field.key in namespace:
-            values[field.key] = copy.deepcopy(namespace[field.key])
+            values[field.key] = _texts(copy.deepcopy(namespace[field.key]))
         else:
             values[field.key] = copy.deepcopy(getattr(config, field.key, None))
     return values
@@ -877,8 +819,8 @@ def _descriptions():
 
 def _number_text(value):
     if isinstance(value, float) and value == int(value):
-        return str(int(value))
-    return str(value)
+        return to_text(int(value))
+    return to_text(value)
 
 
 def format_value(field, value):
@@ -1003,7 +945,7 @@ def _parse_hotkeys(text):
             raise Invalid(_("Line {n}: {keys} is used twice").format(n=number, keys=keys))
         used.add(keys)
         result.append(
-            (str(keys), str(action), by_key.get((keys, action)) or descriptions.get(action, action))
+            (to_text(keys), to_text(action), by_key.get((keys, action)) or descriptions.get(action, action))
         )
     return result
 
@@ -1043,7 +985,7 @@ def _parse_streams(text):
         try:
             url = streams.normalize_url(url)
         except streams.StreamError as error:
-            raise Invalid(_("Line {n}: {reason}").format(n=number, reason=error))
+            raise Invalid(_("Line {n}: {reason}").format(n=number, reason=to_text(error)))
         result.append((name or streams.default_name(url), url))
     return result
 
@@ -1086,14 +1028,7 @@ def parse_value(field, raw):
         return chosen
 
     text = to_text(raw).strip()
-    if not text and kind not in (
-        "lines",
-        "stations",
-        "streams",
-        "vlc_options",
-        "int_list",
-        "alarms",
-    ):
+    if not text and kind not in ("lines", "stations", "streams", "vlc_options", "int_list", "alarms"):
         if field.optional:
             return field.empty
         raise Invalid(_("Cannot be empty"))
@@ -1272,7 +1207,7 @@ def _normal(value):
     """Comparable form: tuples become lists, byte strings text."""
     if isinstance(value, (list, tuple)):
         return [_normal(item) for item in value]
-    if isinstance(value, (str, bytes)):
+    if isinstance(value, string_types):
         return to_text(value)
     return value
 
@@ -1295,7 +1230,7 @@ def literal(value, indent=""):
         return "(%s)" % ", ".join(literal(v) for v in value) + ("," if len(value) == 1 else "")
     if isinstance(value, list):
         return "[%s]" % ", ".join(literal(v) for v in value)
-    if isinstance(value, (str, bytes)):
+    if isinstance(value, string_types):
         text = to_text(value)
         return repr(text)
     return to_text(repr(value))
@@ -1347,12 +1282,12 @@ def save(values, path=None):
             handle.write(text.encode("utf-8"))
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, path)
+        replace_file(temporary, path)
     finally:
         if os.path.exists(temporary):
             try:
                 os.remove(temporary)
-            except OSError:
+            except EnvironmentError:
                 pass
     log.info("Saved %d setting(s) to %s", len(changed), path)
     return path

@@ -2,7 +2,8 @@
 
 Thank you for helping! Bug reports, translations, recipes, screenshots
 from real devices and pull requests are all welcome. This is the
-**Python 3 edition**.
+**Python 2.7 edition** (the `py27` branch). Issues are filed in the same
+repository for both editions; pick "Python 2.7" in the bug form.
 
 ## Branches
 
@@ -12,16 +13,16 @@ from real devices and pull requests are all welcome. This is the
 
 New work goes to `main`. A fix that matters on old systems is then
 backported to `py27` in a separate pull request against that branch
-(cherry-pick, then make it Python 2.7.3 compatible; see the rules in
-CONTRIBUTING.md on the `py27` branch). The two branches are never
+(cherry-pick, then make it Python 2.7.3 compatible; see the
+compatibility rules below). The two branches are never
 merged into each other.
 
 ## Reporting a bug
 
-Open an issue with the "Bug report" form. Most helpful:
+Open an issue with the "Bug report" form and choose the Python 2.7 edition. Most helpful:
 
 - what you did, what you expected, what happened;
-- Python version, libVLC/VLC version, Pillow version, OS;
+- Python version (`python2.7 -V`, exact: 2.7.3 matters), VLC version, PIL/Pillow version, distribution and release;
 - the end of the log (`dornix-dashboard --paths` shows where it is) and,
   for sound or weather problems, the output of `dornix-dashboard
   --check-sound` or `dornix-dashboard --check-weather`.
@@ -32,10 +33,9 @@ anything else personal.
 ## Development setup
 
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-pytest -q
-ruff check . && ruff format --check .
+python2.7 -m pip install --user -r requirements-dev.txt
+LC_ALL=C.UTF-8 python2.7 -m pytest -q
+python2.7 -m flake8
 ```
 
 The tests run without a display: Tk and VLC are replaced by stand-ins,
@@ -46,10 +46,19 @@ scratch file to keep them apart).
 
 ## Compatibility rules
 
-- Code must run on Python 3.9 (the oldest version CI tests) and on Linux,
-  Windows and macOS. Optional dependencies (Pillow, icalendar, dbus) are
-  imported lazily; the program must start without them.
-- libVLC 3.x is the target; check that new libVLC calls exist in 3.0.
+- **Python 2.7.3 is the floor.** It is what Ubuntu 12.04 / Mint 13 ship, and
+  it differs from 2.7.18 in small ways (for example `struct.Struct` and
+  some `io` functions reject unicode arguments before 2.7.7). CI runs the
+  tests on a real 2.7.3; please do not raise the floor.
+- **libVLC 2.0.8 is the floor.** Every `libvlc_*` function the code calls
+  must exist in 2.0.8 (`libvlc.sym` in its sources). Newer functions are
+  allowed only behind a check with a fallback.
+- **Old PIL 1.1.7 must keep working**: use `core.thumbnails.resampling_filter`
+  instead of `Image.LANCZOS`, and guard newer `ImageOps` helpers.
+- Every module starts with `from __future__ import unicode_literals`;
+  Python 2/3 differences live in `core/compat.py`.
+- No new runtime dependencies from PyPI: users of this edition usually
+  cannot install them.
 
 ## Pull requests
 

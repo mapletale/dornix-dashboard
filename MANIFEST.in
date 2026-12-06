@@ -1,0 +1,9 @@
+include README.md README_RU.md INSTALL.md INSTALL_RU.md CHANGELOG.md CHANGELOG_RU.md
+include LICENSE CONTRIBUTING.md setup.cfg requirements.txt requirements-dev.txt
+include install.sh uninstall.sh run.py
+recursive-include scripts dornix-dashboard*
+recursive-include src/dornix_dashboard *.po *.json LICENSE-python-vlc.txt
+recursive-include tests *.py
+recursive-include tools *.py
+recursive-include docs *.md *.py *.png
+global-exclude *.py[cod] __pycache__

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Convert plain-text recipes to JSON.
 
 Reads every .txt and .md file in the recipes folder and writes a .json
@@ -13,6 +14,8 @@ recognised. Check the result: a line the converter could not read becomes
 a name with no amount, which displays correctly but will not scale.
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import json
 import os
 import re
@@ -20,7 +23,9 @@ import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core.recipes_legacy import parse_text
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
+import io
+from dornix_dashboard.core.compat import replace_file, string_types
 
 NUMBER = "(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?)"
 
@@ -151,13 +156,13 @@ def say(text):
 
 def convert(folder):
     if not os.path.isdir(folder):
-        say(f"No such folder: {folder}")
+        say('No such folder: {}'.format(folder))
         return 1
 
     converted = 0
     skipped = 0
     for name in sorted(os.listdir(folder)):
-        if not isinstance(name, str):
+        if not isinstance(name, string_types):
             say("  skipping a file whose name is not UTF-8")
             skipped += 1
             continue
@@ -166,11 +171,11 @@ def convert(folder):
 
         target = os.path.join(folder, os.path.splitext(name)[0] + ".json")
         if os.path.exists(target):
-            say(f"  skipping {name}: {os.path.basename(target)} already exists")
+            say('  skipping {}: {} already exists'.format(name, os.path.basename(target)))
             skipped += 1
             continue
 
-        with open(os.path.join(folder, name), encoding="utf-8") as handle:
+        with io.open(os.path.join(folder, name), encoding="utf-8") as handle:
             recipe = parse_text(handle.read(), filename=name)
 
         ingredients = []
@@ -191,9 +196,9 @@ def convert(folder):
             data["notes"] = recipe["notes"]
 
         temporary = target + ".tmp"
-        with open(temporary, "w", encoding="utf-8") as handle:
+        with io.open(temporary, "w", encoding="utf-8") as handle:
             handle.write(to_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=False)))
-        os.replace(temporary, target)
+        replace_file(temporary, target)
 
         unscalable = len([i for i in ingredients if i["amount"] is None])
         note = (
@@ -201,7 +206,7 @@ def convert(folder):
             if not unscalable
             else "  (%d ingredient(s) without a quantity - check them)" % unscalable
         )
-        say(f"  {name} -> {os.path.basename(target)}{note}")
+        say('  {} -> {}{}'.format(name, os.path.basename(target), note))
         converted += 1
 
     say("\n%d converted, %d skipped. The originals were not touched." % (converted, skipped))

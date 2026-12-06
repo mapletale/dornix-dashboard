@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Check why the weather does not show, step by step.
 
 Prints the Python and TLS versions, the place the weather is for, which
@@ -5,16 +6,22 @@ service the dashboard picks, and then tries each way of reaching each
 service: Python's own HTTPS, curl, wget and plain http. Runs on Python
 2.7 and 3. API keys are never printed.
 
-    dornix-dashboard --check-weather
+    python tools/weather_check.py   (python2 in the 2.7 edition)
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+import os
 import ssl
 import sys
 import time
 
-from dornix_dashboard import config
-from dornix_dashboard.core.utils import redact_url
-from dornix_dashboard.services import http_tools, network, weather
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from dornix_dashboard import config  # noqa: E402
+from dornix_dashboard.core.utils import redact_url  # noqa: E402
+from dornix_dashboard.services import http_tools, network, weather  # noqa: E402
 
 try:
     from urllib import urlencode  # Python 2
@@ -23,7 +30,10 @@ except ImportError:
 
 
 def say(text=""):
-    sys.stdout.write(text + "\n")
+    text = text + "\n"
+    if sys.version_info[0] == 2:  # a terminal over SSH may not be UTF-8
+        text = text.encode("utf-8", "replace")
+    sys.stdout.write(text)
     sys.stdout.flush()
 
 

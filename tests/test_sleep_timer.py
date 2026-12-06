@@ -1,9 +1,13 @@
-from dornix_dashboard import config
-from dornix_dashboard.core.sleep_timer import SleepTimer, choices
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 from helpers import FakeEngine, Scheduler
 
+from dornix_dashboard import config
+from dornix_dashboard.core.sleep_timer import SleepTimer, choices
 
-class Clock:
+
+class Clock(object):
     def __init__(self):
         self.now = 1000.0
 
@@ -11,7 +15,7 @@ class Clock:
         return self.now
 
 
-class FakeVideo:
+class FakeVideo(object):
     def __init__(self):
         self.active = True
         self.stopped = 0
@@ -114,9 +118,10 @@ def test_next_track_after_sleep_fade_is_not_silent(sandbox, monkeypatch):
 
 
 def test_next_film_after_sleep_fade_is_not_silent(sandbox, monkeypatch):
-    from dornix_dashboard.core.videoplayer import VideoController
     from test_videoplayer import FakeRoot
     from test_volume import Libvlc
+
+    from dornix_dashboard.core.videoplayer import VideoController
 
     monkeypatch.setattr(config, "SLEEP_TIMER_FADE_SEC", 30, raising=False)
     monkeypatch.setattr(config, "PLAYER_VOLUME", 90, raising=False)

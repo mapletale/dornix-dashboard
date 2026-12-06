@@ -1,9 +1,12 @@
+# -*- coding: utf-8 -*-
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import os
 
 import pytest
+from helpers import touch
 
 from dornix_dashboard import config
-from helpers import touch
 
 
 @pytest.fixture

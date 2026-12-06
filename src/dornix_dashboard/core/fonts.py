@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 Font family resolution.
 
@@ -7,6 +8,8 @@ you end up with empty boxes instead of icons. Rather than assuming a font
 is present, we ask Tk what it actually has and pick the first match from
 the preference list in config.
 """
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger

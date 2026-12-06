@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Sunrise and sunset from coordinates, without a network.
 
 The NOAA approximation (accurate to a minute or two away from the polar
@@ -5,13 +6,14 @@ circles), so the night mode can follow the sun with nothing but the
 latitude and longitude already set for the weather.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import datetime
+import time
 import math
 
 
-def _sun_time(day: datetime.date, latitude: float, longitude: float, rising: bool):
+def _sun_time(day, latitude, longitude, rising):
     """UTC datetime of sunrise or sunset on `day`, or None (polar day/night)."""
     zenith = 90.833  # the sun's upper edge, with refraction
     n = day.timetuple().tm_yday
@@ -51,7 +53,7 @@ def _sun_time(day: datetime.date, latitude: float, longitude: float, rising: boo
     return midnight + datetime.timedelta(hours=utc_hours)
 
 
-def sun_times(day: datetime.date, latitude: float, longitude: float):
+def sun_times(day, latitude, longitude):
     """(sunrise, sunset) as local naive datetimes, or (None, None)."""
     offset = _utc_offset()
     rise = _sun_time(day, latitude, longitude, True)
@@ -67,5 +69,8 @@ def sun_times(day: datetime.date, latitude: float, longitude: float):
     return rise, fall
 
 
-def _utc_offset() -> datetime.timedelta:
-    return datetime.datetime.now().astimezone().utcoffset() or datetime.timedelta(0)
+def _utc_offset():
+    """The local zone's current distance from UTC (DST included)."""
+    local = time.localtime()
+    seconds = time.altzone if local.tm_isdst > 0 and time.daylight else time.timezone
+    return datetime.timedelta(seconds=-seconds)

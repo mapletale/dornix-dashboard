@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Alarm clock: wake up to the radio.
 
     ALARMS = [
@@ -17,7 +18,7 @@ after ALARM_AUTO_STOP_MIN.
 Driven by the Tk clock; nothing here runs on another thread.
 """
 
-from __future__ import annotations
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import datetime
 import re
@@ -27,6 +28,7 @@ from dornix_dashboard import config
 from dornix_dashboard.core import state
 from dornix_dashboard.core.ambient import parse_clock
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import to_text
 
 log = get_logger("Alarms")
 
@@ -37,9 +39,9 @@ GRACE_SEC = 180
 BEEP_EVERY_SEC = 4
 
 
-def parse_days(text) -> set[int] | None:
+def parse_days(text):
     """ "1-5" / "6,7" / "*" -> weekday numbers (0 = Monday), or None."""
-    text = str(text or "").strip()
+    text = to_text(text or "").strip()
     if text in ("", "*"):
         return set(range(7))
     days = set()
@@ -63,7 +65,7 @@ def parse_alarm(entry):
         return None
     moment = parse_clock(entry[0])
     days = parse_days(entry[1] if len(entry) > 1 else "*")
-    station = str(entry[2]).strip() if len(entry) > 2 and entry[2] else ""
+    station = to_text(entry[2]).strip() if len(entry) > 2 and entry[2] else ""
     if moment is None or days is None:
         return None
     return {"time": moment, "days": days, "station": station}
@@ -80,7 +82,7 @@ def alarms_from_config():
     return alarms
 
 
-def due(alarm, now: datetime.datetime, fired_today: bool) -> bool:
+def due(alarm, now, fired_today):
     if fired_today or now.weekday() not in alarm["days"]:
         return False
     start = now.replace(
@@ -89,7 +91,7 @@ def due(alarm, now: datetime.datetime, fired_today: bool) -> bool:
     return start <= now < start + datetime.timedelta(seconds=GRACE_SEC)
 
 
-def next_alarm(alarms, now: datetime.datetime):
+def next_alarm(alarms, now):
     """The datetime of the next alarm within a week, or None."""
     best = None
     for alarm in alarms:
@@ -107,7 +109,7 @@ def next_alarm(alarms, now: datetime.datetime):
     return best
 
 
-class AlarmService:
+class AlarmService(object):
     STATE_FILE = "alarms.json"
 
     def __init__(self, scheduler, engine, sfx, resolve_station=None, on_change=None):

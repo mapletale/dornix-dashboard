@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """The dornix-dashboard command.
 
     dornix-dashboard                       normal start
@@ -12,8 +13,8 @@
     dornix-dashboard --check-weather       diagnose the weather (and network)
     dornix-dashboard --check-sound         play a test tone, diagnose sound
 
-The same works as "python -m dornix_dashboard ..." and, in a source
-checkout, as "python run.py ...".
+The same works as "python2 -m dornix_dashboard ..." and, in a source
+checkout, as "python2 run.py ...".
 
 Besides launching the app this prepares the environment: it creates the
 program's own folders on first run, moves files that older versions kept
@@ -21,11 +22,14 @@ elsewhere, adds new settings to the personal settings file (commented
 out) and asks the OS to keep the screen on (see core/keepawake.py).
 """
 
+from __future__ import absolute_import, division, print_function, unicode_literals
+
 import argparse
 import os
 import sys
 
 from dornix_dashboard import __version__
+from dornix_dashboard.core.compat import PY2, ensure_utf8_locale, string_types, to_native
 
 
 def parse_args(argv=None):
@@ -106,7 +110,7 @@ def ensure_directories(config):
             try:
                 os.makedirs(path)
             except Exception as exc:
-                sys.stderr.write(f"Could not create {path}: {exc}\n")
+                sys.stderr.write("Could not create %s: %s\n" % (path, exc))
 
 
 def path_rows(config):
@@ -138,7 +142,7 @@ def path_rows(config):
 def print_config(config):
     for label, value in path_rows(config):
         exists = ""
-        if isinstance(value, str) and os.path.isabs(value):
+        if isinstance(value, string_types) and os.path.isabs(value):
             exists = "" if os.path.exists(value) else "   [missing]"
         print("%-14s %s%s" % (label, value, exists))
     weather = (
@@ -178,7 +182,7 @@ def prepare_settings(config, log, upgrade=True):
             created = config_upgrade.create()
             if created:
                 log.info("Wrote a settings file to edit: %s", created)
-        except OSError as exc:
+        except EnvironmentError as exc:
             log.warning("Could not write a settings file: %s", exc)
     elif upgrade and getattr(config, "CONFIG_AUTO_UPGRADE", True):
         config_upgrade.upgrade()
@@ -189,14 +193,17 @@ def remember_launcher():
     the menu entry (kept across the Python 2 locale restart)."""
     script = sys.argv[0] if sys.argv else ""
     if os.path.basename(script).startswith("dornix-dashboard") and os.path.isfile(script):
-        os.environ.setdefault("DASHBOARD_LAUNCHER", os.path.abspath(script))
+        os.environ.setdefault(str("DASHBOARD_LAUNCHER"), to_native(os.path.abspath(script)))
 
 
 def main(argv=None):
     remember_launcher()
+    if PY2:
+        # Python 2 needs a UTF-8 locale for non-English file names.
+        ensure_utf8_locale(module="dornix_dashboard", argv=argv)
     args = parse_args(argv)
     if args.config:
-        os.environ["DASHBOARD_CONFIG"] = os.path.abspath(args.config)
+        os.environ[str("DASHBOARD_CONFIG")] = to_native(os.path.abspath(args.config))
 
     from dornix_dashboard import config
 
@@ -267,9 +274,7 @@ def main(argv=None):
     except ImportError as exc:
         log.error(
             "Cannot start the interface: %s. Python needs Tk: on "
-            "Debian/Ubuntu `sudo apt install python3-tk`, on Fedora "
-            "`sudo dnf install python3-tkinter`; the python.org "
-            "installers for Windows and macOS include it.",
+            "Debian/Ubuntu/Mint `sudo apt-get install python-tk`.",
             exc,
         )
         return 1

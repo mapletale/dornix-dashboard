@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 """Library listing, watch progress and continue-watching logic."""
+
+from __future__ import absolute_import, division, print_function, unicode_literals
 
 import os
 
@@ -6,7 +9,7 @@ from dornix_dashboard import config
 from dornix_dashboard.core import database
 from dornix_dashboard.core.database import ALL_SEASONS, DatabaseManager
 from dornix_dashboard.core.episode_names import format_episode_label
-from dornix_dashboard.core.text import to_text
+from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger, probe_duration
 from dornix_dashboard.core.video_common import find_image, norm_path, to_native
 from dornix_dashboard.core.video_scanner import VideoScanner
@@ -14,7 +17,7 @@ from dornix_dashboard.core.video_scanner import VideoScanner
 log = get_logger("VideoManager")
 
 
-class VideoManager:
+class VideoManager(object):
     def __init__(self):
         root = to_native(config.VIDEO_DIR)
         self.path_movies = to_native(
@@ -226,12 +229,12 @@ class VideoManager:
             log.info("Deleted %s", path)
             self._cleanup_empty_folder(os.path.dirname(real_file))
             return True, None
-        except OSError as exc:
+        except EnvironmentError as exc:
             log.exception("Delete failed for %s", path)
-            return False, f"Could not delete: {exc}"
+            return False, 'Could not delete: {}'.format(exc)
         except Exception as exc:
             log.exception("Unexpected delete failure for %s", path)
-            return False, f"Error: {exc}"
+            return False, 'Error: {}'.format(exc)
 
     def _cleanup_empty_folder(self, folder):
         """Remove a film folder left holding only artwork and metadata."""
@@ -248,7 +251,7 @@ class VideoManager:
                 if name.lower().endswith(config.VIDEO_EXTENSIONS):
                     return
 
-            disposable = (*config.IMAGE_EXTENSIONS, ".json", ".nfo", ".txt", ".srt")
+            disposable = tuple(list(config.IMAGE_EXTENSIONS) + ['.json', '.nfo', '.txt', '.srt'])
             for name in leftovers:
                 if not name.lower().endswith(disposable):
                     return
@@ -316,7 +319,7 @@ class VideoManager:
             items.append(
                 {
                     "name": name,
-                    "path": f"series:{name}",
+                    "path": 'series:{}'.format(name),
                     "play_path": None,
                     "type": "series",
                     "title": name,
@@ -364,7 +367,7 @@ class VideoManager:
         label = format_episode_label(item.get("season"), item.get("episode"))
         title = item.get("episode_title")
         if label and title:
-            return f"{label} - {title}"
+            return '{} - {}'.format(label, title)
         return label or title or item.get("name") or ""
 
     def _row_to_item(self, row):
