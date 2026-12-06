@@ -1,0 +1,24 @@
+# Personal settings and data: never commit these
+config_local.py
+config_local.py.bak*
+/data/
+/library.db
+/vlc/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+.tox/
+.coverage
+htmlcov/

@@ -1,0 +1,56 @@
+{
+  "title": "Spaghetti bolognese",
+  "time": "45 min",
+  "serves": 4,
+  "tags": "dinner, pasta",
+  "ingredients": [
+    {
+      "amount": 400,
+      "unit": "g",
+      "name": "spaghetti"
+    },
+    {
+      "amount": 500,
+      "unit": "g",
+      "name": "minced beef"
+    },
+    {
+      "amount": 1,
+      "name": "onion"
+    },
+    {
+      "amount": 1,
+      "name": "carrot"
+    },
+    {
+      "amount": 2,
+      "unit": "cloves",
+      "name": "garlic"
+    },
+    {
+      "amount": 400,
+      "unit": "g",
+      "name": "canned tomatoes"
+    },
+    {
+      "amount": 2,
+      "unit": "tbsp",
+      "name": "tomato paste"
+    },
+    {
+      "amount": 2,
+      "unit": "tbsp",
+      "name": "olive oil"
+    },
+    "salt, pepper, oregano",
+    "parmesan"
+  ],
+  "steps": [
+    "Fry the chopped onion and carrot in the oil for 5 min.",
+    "Add the mince and brown it for 8 min, breaking it up.",
+    "Stir in the garlic, tomato paste, tomatoes and oregano, and simmer for 20 min.",
+    "Meanwhile cook the spaghetti in salted water, usually 10 min.",
+    "Season the sauce and serve over the spaghetti with parmesan."
+  ],
+  "notes": ""
+}

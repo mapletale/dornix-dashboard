@@ -1,0 +1,40 @@
+{
+  "title": "Porridge",
+  "time": "10 min",
+  "serves": 2,
+  "tags": "breakfast",
+  "ingredients": [
+    {
+      "amount": 100,
+      "unit": "g",
+      "name": "rolled oats"
+    },
+    {
+      "amount": 250,
+      "unit": "ml",
+      "name": "milk"
+    },
+    {
+      "amount": 250,
+      "unit": "ml",
+      "name": "water"
+    },
+    {
+      "amount": 1,
+      "unit": "tbsp",
+      "name": "sugar or honey"
+    },
+    "a pinch of salt",
+    {
+      "amount": 10,
+      "unit": "g",
+      "name": "butter"
+    }
+  ],
+  "steps": [
+    "Bring the milk, water and salt to the boil.",
+    "Stir in the oats and simmer for 5 min.",
+    "Add the sugar or honey and the butter, cover and leave for 2 min."
+  ],
+  "notes": "Good with berries, banana or nuts."
+}

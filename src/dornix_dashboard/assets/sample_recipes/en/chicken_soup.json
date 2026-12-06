@@ -1,0 +1,46 @@
+{
+  "title": "Chicken noodle soup",
+  "time": "50 min",
+  "serves": 4,
+  "tags": "soup, lunch",
+  "ingredients": [
+    {
+      "amount": 500,
+      "unit": "g",
+      "name": "chicken thighs"
+    },
+    {
+      "amount": 2,
+      "unit": "l",
+      "name": "water"
+    },
+    {
+      "amount": 1,
+      "name": "carrot"
+    },
+    {
+      "amount": 1,
+      "name": "onion"
+    },
+    {
+      "amount": 2,
+      "unit": "sticks",
+      "name": "celery"
+    },
+    {
+      "amount": 80,
+      "unit": "g",
+      "name": "egg noodles"
+    },
+    "salt, pepper, bay leaf",
+    "parsley"
+  ],
+  "steps": [
+    "Cover the chicken with the water, bring to the boil, skim and simmer for 30 min.",
+    "Take out the chicken and pull the meat off the bones.",
+    "Add the chopped carrot, onion and celery to the broth and simmer for 10 min.",
+    "Add the noodles and the meat, season and cook for 5 min more.",
+    "Sprinkle with parsley."
+  ],
+  "notes": ""
+}

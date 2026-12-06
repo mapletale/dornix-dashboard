@@ -1,0 +1,42 @@
+{
+  "title": "Greek salad",
+  "time": "10 min",
+  "serves": 2,
+  "tags": "salad, quick",
+  "ingredients": [
+    {
+      "amount": 2,
+      "name": "tomatoes"
+    },
+    {
+      "amount": 1,
+      "name": "cucumber"
+    },
+    {
+      "amount": 1,
+      "name": "green pepper"
+    },
+    {
+      "amount": 0.5,
+      "name": "red onion"
+    },
+    {
+      "amount": 100,
+      "unit": "g",
+      "name": "feta"
+    },
+    "a handful of olives",
+    {
+      "amount": 2,
+      "unit": "tbsp",
+      "name": "olive oil"
+    },
+    "oregano, salt"
+  ],
+  "steps": [
+    "Cut the tomatoes, cucumber and pepper into chunks and the onion into thin slices.",
+    "Add the olives, season, drizzle with oil and toss.",
+    "Lay the feta on top and sprinkle with oregano."
+  ],
+  "notes": ""
+}

@@ -1,0 +1,45 @@
+{
+  "title": "Roast chicken and potatoes",
+  "time": "1 h",
+  "serves": 4,
+  "tags": "dinner, oven",
+  "ingredients": [
+    {
+      "amount": 800,
+      "unit": "g",
+      "name": "chicken thighs"
+    },
+    {
+      "amount": 800,
+      "unit": "g",
+      "name": "potatoes"
+    },
+    {
+      "amount": 1,
+      "name": "onion"
+    },
+    {
+      "amount": 3,
+      "unit": "cloves",
+      "name": "garlic"
+    },
+    {
+      "amount": 3,
+      "unit": "tbsp",
+      "name": "olive oil"
+    },
+    {
+      "amount": 1,
+      "unit": "tsp",
+      "name": "paprika"
+    },
+    "salt, pepper, dried herbs"
+  ],
+  "steps": [
+    "Heat the oven to 200 °C.",
+    "Cut the potatoes into wedges and the onion into rings; toss with oil, salt and herbs.",
+    "Rub the chicken with paprika, salt, pepper and garlic.",
+    "Spread the potatoes in a tin, lay the chicken on top and roast for 45 min until golden."
+  ],
+  "notes": ""
+}

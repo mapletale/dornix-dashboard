@@ -1,0 +1,31 @@
+{
+  "title": "Omelette",
+  "time": "10 min",
+  "serves": 2,
+  "tags": "breakfast, eggs, quick",
+  "ingredients": [
+    {
+      "amount": 4,
+      "name": "eggs"
+    },
+    {
+      "amount": 80,
+      "unit": "ml",
+      "name": "milk"
+    },
+    {
+      "amount": 15,
+      "unit": "g",
+      "name": "butter"
+    },
+    "salt, pepper",
+    "herbs to taste"
+  ],
+  "steps": [
+    "Whisk the eggs with the milk, salt and pepper until smooth.",
+    "Melt the butter in a frying pan over medium heat.",
+    "Pour in the eggs, cover and cook on low heat for 5 min until the top has set.",
+    "Sprinkle with herbs and serve straight away."
+  ],
+  "notes": "Add cheese, tomatoes or ham before covering, if you like."
+}

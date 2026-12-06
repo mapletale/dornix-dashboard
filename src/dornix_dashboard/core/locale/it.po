@@ -1,0 +1,2558 @@
+# Italiano translation of dornix-dashboard (machine-assisted; corrections welcome).
+# Update with: python tools/i18n.py update it
+msgid ""
+msgstr ""
+"Project-Id-Version: dornix-dashboard\n"
+"Language: it\n"
+"X-Language-Name: Italiano\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: core/audio_engine.py:363
+#, python-brace-format
+msgid "Reconnecting ({n}/{total})..."
+msgstr "Riconnessione ({n}/{total})..."
+
+#: core/i18n.py:361
+msgid "Monday"
+msgstr "Lunedì"
+
+#: core/i18n.py:362
+msgid "Tuesday"
+msgstr "Martedì"
+
+#: core/i18n.py:363
+msgid "Wednesday"
+msgstr "Mercoledì"
+
+#: core/i18n.py:364
+msgid "Thursday"
+msgstr "Giovedì"
+
+#: core/i18n.py:365
+msgid "Friday"
+msgstr "Venerdì"
+
+#: core/i18n.py:366
+msgid "Saturday"
+msgstr "Sabato"
+
+#: core/i18n.py:367
+msgid "Sunday"
+msgstr "Domenica"
+
+#: core/i18n.py:369
+msgid "Mon"
+msgstr "Lun"
+
+#: core/i18n.py:369
+msgid "Tue"
+msgstr "Mar"
+
+#: core/i18n.py:369
+msgid "Wed"
+msgstr "Mer"
+
+#: core/i18n.py:369
+msgid "Thu"
+msgstr "Gio"
+
+#: core/i18n.py:369
+msgid "Fri"
+msgstr "Ven"
+
+#: core/i18n.py:369
+msgid "Sat"
+msgstr "Sab"
+
+#: core/i18n.py:369
+msgid "Sun"
+msgstr "Dom"
+
+#: core/i18n.py:371
+msgid "January"
+msgstr "Gennaio"
+
+#: core/i18n.py:372
+msgid "February"
+msgstr "Febbraio"
+
+#: core/i18n.py:373
+msgid "March"
+msgstr "Marzo"
+
+#: core/i18n.py:374
+msgid "April"
+msgstr "Aprile"
+
+#: core/i18n.py:375
+msgid "May"
+msgstr "Maggio"
+
+#: core/i18n.py:376
+msgid "June"
+msgstr "Giugno"
+
+#: core/i18n.py:377
+msgid "July"
+msgstr "Luglio"
+
+#: core/i18n.py:378
+msgid "August"
+msgstr "Agosto"
+
+#: core/i18n.py:379
+msgid "September"
+msgstr "Settembre"
+
+#: core/i18n.py:380
+msgid "October"
+msgstr "Ottobre"
+
+#: core/i18n.py:381
+msgid "November"
+msgstr "Novembre"
+
+#: core/i18n.py:382
+msgid "December"
+msgstr "Dicembre"
+
+#: core/i18n.py:407
+#, python-brace-format
+msgid "{weekday}, {day} {month}"
+msgstr "{weekday} {day} {month}"
+
+#: core/i18n.py:414
+#, python-brace-format
+msgid "{weekday} {day}"
+msgstr "{weekday} {day}"
+
+#: core/recipes.py:201
+#, python-brace-format
+msgid "A recipe must be a JSON object, starting with {"
+msgstr "Una ricetta deve essere un oggetto JSON, che inizia con {"
+
+#: core/recipes.py:200 core/recipes.py:182 core/recipes.py:195
+msgid "Invalid recipe"
+msgstr "Ricetta non valida"
+
+#: core/recipes.py:229
+msgid "Untitled"
+msgstr "Senza titolo"
+
+#: core/recipes.py:531 ui/views/recipe_editor.py:318
+msgid "A recipe needs a title."
+msgstr "Una ricetta ha bisogno di un titolo."
+
+#: core/recipes.py:555
+msgid "Refusing to write outside the recipes folder."
+msgstr "Scrittura fuori dalla cartella delle ricette non consentita."
+
+#: core/recipes.py:594
+msgid "No file given."
+msgstr "Nessun file indicato."
+
+#: core/recipes.py:600
+msgid "Refusing to delete outside the recipes folder."
+msgstr "Eliminazione fuori dalla cartella delle ricette non consentita."
+
+#: core/recipes.py:183
+#, python-brace-format
+msgid "Could not understand this recipe: {error}"
+msgstr "Impossibile interpretare questa ricetta: {error}"
+
+#: core/recipes.py:196
+msgid "This file is not valid JSON."
+msgstr "Questo file non è un JSON valido."
+
+#: core/recipes.py:489
+msgid "No recipes yet"
+msgstr "Ancora nessuna ricetta"
+
+#: core/recipes.py:490
+#, python-brace-format
+msgid "Put .json recipes in {folder} and press Reload."
+msgstr "Metti le ricette .json in {folder} e premi Ricarica."
+
+#: core/recipes.py:503 core/recipes.py:518
+#, python-brace-format
+msgid "Could not read this file: {error}"
+msgstr "Impossibile leggere questo file: {error}"
+
+#: core/recipes.py:605
+#, python-brace-format
+msgid "There is no such recipe: {name}"
+msgstr "Ricetta inesistente: {name}"
+
+#: core/recipes.py:573 ui/views/settings_view.py:393
+#, python-brace-format
+msgid "Could not save: {error}"
+msgstr "Impossibile salvare: {error}"
+
+#: core/recipes.py:613
+#, python-brace-format
+msgid "Could not delete: {error}"
+msgstr "Impossibile eliminare: {error}"
+
+#: core/recipes.py:537
+#, python-brace-format
+msgid "Could not create {folder}: {error}"
+msgstr "Impossibile creare {folder}: {error}"
+
+#: core/settings_store.py:47 core/settings_store.py:424
+msgid "News"
+msgstr "Notizie"
+
+#: core/settings_store.py:48
+msgid "Video"
+msgstr "Video"
+
+#: core/settings_store.py:49 core/settings_store.py:437
+msgid "Radio"
+msgstr "Radio"
+
+#: core/settings_store.py:50
+msgid "Music"
+msgstr "Musica"
+
+#: core/settings_store.py:51 core/settings_store.py:749 ui/views/system_view.py:231
+msgid "Media servers"
+msgstr "Server multimediali"
+
+#: core/settings_store.py:52 ui/views/recipes_view.py:58
+msgid "Recipes"
+msgstr "Ricette"
+
+#: core/settings_store.py:53 ui/views/shopping_view.py:89
+msgid "Shopping list"
+msgstr "Lista della spesa"
+
+#: core/settings_store.py:54 core/settings_store.py:666
+msgid "Timers"
+msgstr "Timer"
+
+#: core/settings_store.py:55
+msgid "System"
+msgstr "Sistema"
+
+#: core/settings_store.py:140
+msgid "System language"
+msgstr "Lingua di sistema"
+
+#: core/settings_store.py:144
+msgid "Own coordinates (below)"
+msgstr "Coordinate personali (sotto)"
+
+#: core/settings_store.py:150 core/settings_store.py:157 core/settings_store.py:536 core/settings_store.py:547
+msgid "Automatic"
+msgstr "Automatico"
+
+#: core/settings_store.py:157 ui/views/settings_view.py:164
+msgid "Show"
+msgstr "Mostra"
+
+#: core/settings_store.py:157 ui/views/settings_view.py:164
+msgid "Hide"
+msgstr "Nascondi"
+
+#: core/settings_store.py:160
+msgid "Folders"
+msgstr "Cartelle"
+
+#: core/settings_store.py:248
+msgid "Screen"
+msgstr "Schermo"
+
+#: core/settings_store.py:299
+msgid "Idle and night"
+msgstr "Inattività e notte"
+
+#: core/settings_store.py:366 ui/views/system_view.py:230
+msgid "Weather"
+msgstr "Meteo"
+
+#: core/settings_store.py:459 core/settings_store.py:464
+msgid "Alarms"
+msgstr "Sveglie"
+
+#: core/settings_store.py:499
+msgid "Streams"
+msgstr "Flussi"
+
+#: core/settings_store.py:562
+msgid "Sound"
+msgstr "Audio"
+
+#: core/settings_store.py:604
+msgid "Playback"
+msgstr "Riproduzione"
+
+#: core/settings_store.py:797 ui/views/system_view.py:232 ui/widgets/agenda.py:97
+msgid "Calendar"
+msgstr "Calendario"
+
+#: core/settings_store.py:1031
+msgid "At least one timer"
+msgstr "Almeno un timer"
+
+#: core/settings_store.py:1099
+msgid "Cannot be empty"
+msgstr "Non può essere vuoto"
+
+#: core/settings_store.py:1211
+msgid "The start screen must be one of the screens shown"
+msgstr "La schermata iniziale deve essere una di quelle mostrate"
+
+#: core/settings_store.py:1226
+msgid "Folder not found (an unmounted share is fine)"
+msgstr "Cartella non trovata (una condivisione non montata va bene)"
+
+#: core/settings_store.py:696 ui/views/video_view.py:148
+msgid "Keys"
+msgstr "Tasti"
+
+#: core/settings_store.py:714
+msgid "Session"
+msgstr "Sessione"
+
+#: core/settings_store.py:953
+msgid "Use width x height, e.g. 1280x720, or auto"
+msgstr "Usa larghezza x altezza, es. 1280x720, oppure auto"
+
+#: core/settings_store.py:955
+msgid "Use width x height, e.g. 1280x720"
+msgstr "Usa larghezza x altezza, es. 1280x720"
+
+#: core/settings_store.py:964
+msgid "A whole number is needed"
+msgstr "Serve un numero intero"
+
+#: core/settings_store.py:1080
+msgid "Pick one of the options"
+msgstr "Scegli una delle opzioni"
+
+#: core/settings_store.py:1085
+msgid "Pick at least one"
+msgstr "Scegline almeno una"
+
+#: core/settings_store.py:1127
+msgid "Latitude -90..90, longitude -180..180"
+msgstr "Latitudine -90..90, longitudine -180..180"
+
+#: core/settings_store.py:1156
+msgid "At least one number"
+msgstr "Almeno un numero"
+
+#: core/settings_store.py:1184
+msgid "Hours:minutes, e.g. 22:30"
+msgstr "Ore:minuti, es. 22:30"
+
+#: core/settings_store.py:1189
+msgid "A colour such as #7A3B32"
+msgstr "Un colore come #7A3B32"
+
+#: core/settings_store.py:1193
+msgid "Codes separated by commas, e.g. ru,en"
+msgstr "Codici separati da virgole, es. it,en"
+
+#: core/settings_store.py:165
+msgid "Video folder"
+msgstr "Cartella video"
+
+#: core/settings_store.py:166
+msgid "The main folder of your videos. Inside it the dashboard looks for two subfolders: one with films and one with series (their names are set below). Usually this is the only video folder you need to set."
+msgstr "La cartella principale dei tuoi video. Al suo interno il pannello cerca due sottocartelle: una con i film e una con le serie (i nomi si impostano sotto). Di solito è l'unica cartella video da impostare."
+
+#: core/settings_store.py:176
+msgid "Films subfolder"
+msgstr "Sottocartella film"
+
+#: core/settings_store.py:177
+msgid "Name of the films subfolder inside the video folder, e.g. Movies. A film is a video file, or a folder with the file and its poster."
+msgstr "Nome della sottocartella dei film dentro la cartella video, es. Movies. Un film è un file video, oppure una cartella con il file e la sua locandina."
+
+#: core/settings_store.py:186
+msgid "Series subfolder"
+msgstr "Sottocartella serie"
+
+#: core/settings_store.py:187
+msgid "Name of the series subfolder inside the video folder, e.g. Series: one folder per series, seasons as folders inside it."
+msgstr "Nome della sottocartella delle serie dentro la cartella video, es. Series: una cartella per serie, con le stagioni come cartelle al suo interno."
+
+#: core/settings_store.py:196
+msgid "Films folder elsewhere"
+msgstr "Film in un'altra posizione"
+
+#: core/settings_store.py:197
+msgid "Only when the films are not inside the video folder, e.g. on another disk or a network share. If set, it is used instead of video folder + films subfolder. Leave empty otherwise."
+msgstr "Solo se i film non sono dentro la cartella video, es. su un altro disco o in una condivisione di rete. Se impostata, si usa al posto di cartella video + sottocartella film. Altrimenti lasciala vuota."
+
+#: core/settings_store.py:208
+msgid "Series folder elsewhere"
+msgstr "Serie in un'altra posizione"
+
+#: core/settings_store.py:209
+msgid "The same for series: only when they are kept outside the video folder. Leave empty otherwise."
+msgstr "Lo stesso per le serie: solo se sono tenute fuori dalla cartella video. Altrimenti lasciala vuota."
+
+#: core/settings_store.py:218
+msgid "Music folder"
+msgstr "Cartella musica"
+
+#: core/settings_store.py:219
+msgid "Your music. Each folder directly inside it becomes a playlist on the Music screen."
+msgstr "La tua musica. Ogni cartella direttamente al suo interno diventa una playlist nella schermata Musica."
+
+#: core/settings_store.py:227
+msgid "Recipes folder"
+msgstr "Cartella ricette"
+
+#: core/settings_store.py:228
+msgid "Where recipes are kept, one file per recipe. Empty = a recipes folder inside the program data folder."
+msgstr "Dove sono salvate le ricette, un file per ricetta. Vuoto = una cartella ricette dentro la cartella dati del programma."
+
+#: core/settings_store.py:237
+msgid "Program data folder"
+msgstr "Cartella dati del programma"
+
+#: core/settings_store.py:238
+msgid "The dashboard's own files: the video library database, poster thumbnails, favourites, timers and the log. Empty = automatic (a folder in your home folder)."
+msgstr "I file del pannello stesso: il database della videoteca, le miniature delle locandine, i preferiti, i timer e il registro. Vuoto = automatico (una cartella nella tua home)."
+
+#: core/settings_store.py:253 core/settings_store.py:417 ui/views/system_view.py:216
+msgid "Language"
+msgstr "Lingua"
+
+#: core/settings_store.py:254
+msgid "Add a language by putting a translated .po file in the locale folder."
+msgstr "Per aggiungere una lingua, metti un file .po tradotto nella cartella locale."
+
+#: core/settings_store.py:258
+msgid "Fullscreen"
+msgstr "Schermo intero"
+
+#: core/settings_store.py:262
+msgid "Window size"
+msgstr "Dimensione finestra"
+
+#: core/settings_store.py:263
+msgid "Used when fullscreen is off, e.g. 1280x720."
+msgstr "Usata quando lo schermo intero è disattivato, es. 1280x720."
+
+#: core/settings_store.py:268
+msgid "Layout size"
+msgstr "Dimensione layout"
+
+#: core/settings_store.py:269
+msgid "auto = measure the window. Set it only if detection is wrong."
+msgstr "auto = misura la finestra. Impostala solo se il rilevamento è sbagliato."
+
+#: core/settings_store.py:274
+msgid "Interface scale"
+msgstr "Scala dell'interfaccia"
+
+#: core/settings_store.py:275
+msgid "auto, or a number such as 1.25 for everything bigger."
+msgstr "auto, oppure un numero come 1.25 per ingrandire tutto."
+
+#: core/settings_store.py:282
+msgid "Icons"
+msgstr "Icone"
+
+#: core/settings_store.py:283
+msgid "Use ASCII if icons show as empty boxes."
+msgstr "Usa ASCII se le icone appaiono come riquadri vuoti."
+
+#: core/settings_store.py:286
+msgid "24-hour clock"
+msgstr "Orologio a 24 ore"
+
+#: core/settings_store.py:287
+msgid "Seconds on the clock"
+msgstr "Secondi sull'orologio"
+
+#: core/settings_store.py:291
+msgid "Screens"
+msgstr "Schermate"
+
+#: core/settings_store.py:292
+msgid "Which screens appear in the menu."
+msgstr "Quali schermate compaiono nel menu."
+
+#: core/settings_store.py:295
+msgid "Start screen"
+msgstr "Schermata iniziale"
+
+#: core/settings_store.py:304
+msgid "Idle screen"
+msgstr "Schermata di inattività"
+
+#: core/settings_store.py:305
+msgid "A large clock, the weather and photos when nobody touches the screen."
+msgstr "Un grande orologio, il meteo e le foto quando nessuno tocca lo schermo."
+
+#: core/settings_store.py:310
+msgid "Show after, minutes"
+msgstr "Mostra dopo, minuti"
+
+#: core/settings_store.py:317
+msgid "Photos folder"
+msgstr "Cartella foto"
+
+#: core/settings_store.py:318
+msgid "jpg and png, subfolders too. Empty = just the clock."
+msgstr "jpg e png, anche nelle sottocartelle. Vuoto = solo l'orologio."
+
+#: core/settings_store.py:324
+msgid "Next photo after, seconds"
+msgstr "Foto successiva dopo, secondi"
+
+#: core/settings_store.py:331
+msgid "Photo size"
+msgstr "Dimensione foto"
+
+#: core/settings_store.py:337
+msgid "Night clock"
+msgstr "Orologio notturno"
+
+#: core/settings_store.py:338
+msgid "A dim clock at night. By the sun needs the weather location."
+msgstr "Un orologio tenue di notte. «In base al sole» richiede la posizione del meteo."
+
+#: core/settings_store.py:345
+msgid "Night from"
+msgstr "Notte dalle"
+
+#: core/settings_store.py:346
+msgid "Night until"
+msgstr "Notte fino alle"
+
+#: core/settings_store.py:350
+msgid "Night clock after, minutes"
+msgstr "Orologio notturno dopo, minuti"
+
+#: core/settings_store.py:357
+msgid "Switch the monitor off after, minutes"
+msgstr "Spegni il monitor dopo, minuti"
+
+#: core/settings_store.py:358
+msgid "0 = never. A ringing timer or alarm switches it back on."
+msgstr "0 = mai. Un timer o una sveglia che suona lo riaccende."
+
+#: core/settings_store.py:362
+msgid "Night clock colour"
+msgstr "Colore dell'orologio notturno"
+
+#: core/settings_store.py:371
+msgid "City"
+msgstr "Città"
+
+#: core/settings_store.py:372
+msgid "Where the weather and the sunset for the night clock are for. Not in the list? Choose own coordinates."
+msgstr "Per dove sono il meteo e il tramonto dell'orologio notturno. Non è in elenco? Scegli coordinate personali."
+
+#: core/settings_store.py:383
+msgid "Own coordinates"
+msgstr "Coordinate personali"
+
+#: core/settings_store.py:384
+msgid "Used when the city is \"Own coordinates\": latitude, longitude, e.g. 48.8566, 2.3522. Any map shows them (in Google Maps: right-click the place)."
+msgstr "Usate quando la città è «Coordinate personali»: latitudine, longitudine, es. 48.8566, 2.3522. Qualsiasi mappa le mostra (in Google Maps: clic destro sul luogo)."
+
+#: core/settings_store.py:394
+msgid "Weather service"
+msgstr "Servizio meteo"
+
+#: core/settings_store.py:395
+msgid "Open-Meteo needs no key. Automatic uses OpenWeatherMap when a key is set."
+msgstr "Open-Meteo non richiede chiave. Automatico usa OpenWeatherMap quando è impostata una chiave."
+
+#: core/settings_store.py:401
+msgid "OpenWeatherMap key"
+msgstr "Chiave OpenWeatherMap"
+
+#: core/settings_store.py:402
+msgid "Free key from openweathermap.org/api. Stored only in your personal settings file."
+msgstr "Chiave gratuita da openweathermap.org/api. Salvata solo nel tuo file di impostazioni personali."
+
+#: core/settings_store.py:411
+msgid "Units"
+msgstr "Unità"
+
+#: core/settings_store.py:418
+msgid "auto = the interface language, or a code such as en, ru, de."
+msgstr "auto = la lingua dell'interfaccia, oppure un codice come it, en, de."
+
+#: core/settings_store.py:420
+msgid "Forecast on the news screen"
+msgstr "Previsioni nella schermata notizie"
+
+#: core/settings_store.py:426
+msgid "Show news"
+msgstr "Mostra notizie"
+
+#: core/settings_store.py:430
+msgid "Feeds"
+msgstr "Feed"
+
+#: core/settings_store.py:431
+msgid "RSS or Atom addresses, one per line."
+msgstr "Indirizzi RSS o Atom, uno per riga."
+
+#: core/settings_store.py:442
+msgid "Stations"
+msgstr "Stazioni"
+
+#: core/settings_store.py:443
+msgid "One per line: Name | stream address."
+msgstr "Una per riga: Nome | indirizzo del flusso."
+
+#: core/settings_store.py:448
+msgid "Example stations"
+msgstr "Stazioni di esempio"
+
+#: core/settings_store.py:449
+msgid "A few well-known stations after yours: Radio Paradise, SomaFM, Radio Swiss Jazz and Classic, BBC World Service, Radio Record."
+msgstr "Alcune stazioni note dopo le tue: Radio Paradise, SomaFM, Radio Swiss Jazz e Classic, BBC World Service, Radio Record."
+
+#: core/settings_store.py:455
+msgid "Remember the last station"
+msgstr "Ricorda l'ultima stazione"
+
+#: core/settings_store.py:465
+msgid "One per line: time | days | station. Days: 1-5 weekdays, 6,7 weekend, * every day. No station = the last one played."
+msgstr "Una per riga: ora | giorni | stazione. Giorni: 1-5 feriali, 6,7 fine settimana, * ogni giorno. Nessuna stazione = l'ultima ascoltata."
+
+#: core/settings_store.py:470
+msgid "Fade in, seconds"
+msgstr "Aumento graduale, secondi"
+
+#: core/settings_store.py:471
+msgid "Start volume, %"
+msgstr "Volume iniziale, %"
+
+#: core/settings_store.py:472
+msgid "Full volume, %"
+msgstr "Volume pieno, %"
+
+#: core/settings_store.py:473
+msgid "Snooze, minutes"
+msgstr "Posticipa, minuti"
+
+#: core/settings_store.py:477
+msgid "Stop by itself after, minutes"
+msgstr "Si ferma da sola dopo, minuti"
+
+#: core/settings_store.py:484
+msgid "Sleep timer steps, minutes"
+msgstr "Passi del timer di spegnimento, minuti"
+
+#: core/settings_store.py:485
+msgid "The sleep button on Radio and Music goes through these."
+msgstr "Il pulsante di spegnimento in Radio e Musica scorre questi valori."
+
+#: core/settings_store.py:492
+msgid "Sleep timer fade, seconds"
+msgstr "Dissolvenza del timer di spegnimento, secondi"
+
+#: core/settings_store.py:504
+msgid "Saved streams"
+msgstr "Flussi salvati"
+
+#: core/settings_store.py:505
+msgid "Shown on Video > STREAM. One per line: Name | address, e.g. PC | http://192.168.1.10:8080/stream"
+msgstr "Mostrati in Video > STREAM. Uno per riga: Nome | indirizzo, es. PC | http://192.168.1.10:8080/stream"
+
+#: core/settings_store.py:513
+msgid "Recent addresses to keep"
+msgstr "Indirizzi recenti da conservare"
+
+#: core/settings_store.py:514
+msgid "0 = remember none."
+msgstr "0 = non ricordarne nessuno."
+
+#: core/settings_store.py:521
+msgid "Network caching, ms"
+msgstr "Cache di rete, ms"
+
+#: core/settings_store.py:522
+msgid "More = smoother over Wi-Fi; less = starts and follows a live feed faster."
+msgstr "Di più = più fluido via Wi-Fi; di meno = parte e segue una diretta più velocemente."
+
+#: core/settings_store.py:526
+msgid "RTSP over TCP (steadier over Wi-Fi)"
+msgstr "RTSP su TCP (più stabile via Wi-Fi)"
+
+#: core/settings_store.py:530
+msgid "Faster decoding"
+msgstr "Decodifica più veloce"
+
+#: core/settings_store.py:531
+msgid "For weak computers (films and streams): a little less sharp on fast motion, much lighter on the processor. Automatic = on for Atom processors."
+msgstr "Per computer poco potenti (film e flussi): un po' meno nitido nei movimenti rapidi, molto più leggero per il processore. Automatico = attivo sui processori Atom."
+
+#: core/settings_store.py:541
+msgid "Video output"
+msgstr "Uscita video"
+
+#: core/settings_store.py:542
+msgid "Try XVideo if films stutter on old Intel graphics (like mpv --vo=xv). Takes effect after a restart."
+msgstr "Prova XVideo se i film scattano con una vecchia grafica Intel (come mpv --vo=xv). Vale dopo un riavvio."
+
+#: core/settings_store.py:556
+msgid "Extra VLC options"
+msgstr "Opzioni VLC aggiuntive"
+
+#: core/settings_store.py:557
+msgid "One per line, as :option=value, e.g. :http-reconnect"
+msgstr "Una per riga, come :opzione=valore, es. :http-reconnect"
+
+#: core/settings_store.py:567
+msgid "Volume buttons"
+msgstr "Pulsanti del volume"
+
+#: core/settings_store.py:568
+msgid "Automatic shows them when a mixer tool is installed. Hide them when the TV or amplifier has its own remote."
+msgstr "Automatico li mostra quando è installato uno strumento mixer. Nascondili se il televisore o l'amplificatore ha il suo telecomando."
+
+#: core/settings_store.py:577
+msgid "Mixer tools"
+msgstr "Strumenti mixer"
+
+#: core/settings_store.py:578
+msgid "Tried in this order: wpctl (PipeWire), pactl (PulseAudio), amixer (ALSA), osascript (macOS)."
+msgstr "Provati in quest'ordine: wpctl (PipeWire), pactl (PulseAudio), amixer (ALSA), osascript (macOS)."
+
+#: core/settings_store.py:587
+msgid "Mixer control"
+msgstr "Controllo del mixer"
+
+#: core/settings_store.py:588
+msgid "amixer control name: Master, PCM, Speaker..."
+msgstr "Nome del controllo amixer: Master, PCM, Speaker..."
+
+#: core/settings_store.py:590
+msgid "Volume step, %"
+msgstr "Passo del volume, %"
+
+#: core/settings_store.py:594
+msgid "Player volume, %"
+msgstr "Volume del lettore, %"
+
+#: core/settings_store.py:595
+msgid "Music, radio and films start at this level; the system volume is separate."
+msgstr "Musica, radio e film partono a questo livello; il volume di sistema è separato."
+
+#: core/settings_store.py:606
+msgid "Play the next episode"
+msgstr "Riproduci l'episodio successivo"
+
+#: core/settings_store.py:608
+msgid "Rewind on resume, s"
+msgstr "Riavvolgi alla ripresa, s"
+
+#: core/settings_store.py:611
+msgid "Seek forward, s"
+msgstr "Avanti, s"
+
+#: core/settings_store.py:613
+msgid "Seek back, s"
+msgstr "Indietro, s"
+
+#: core/settings_store.py:617
+msgid "Remember audio and subtitles"
+msgstr "Ricorda audio e sottotitoli"
+
+#: core/settings_store.py:618
+msgid "Per film, and per series for all its episodes."
+msgstr "Per film, e per serie per tutti i suoi episodi."
+
+#: core/settings_store.py:623
+msgid "Preferred audio language"
+msgstr "Lingua audio preferita"
+
+#: core/settings_store.py:624
+msgid "Codes in order of preference, e.g. ru,en. Empty = the file's default."
+msgstr "Codici in ordine di preferenza, es. it,en. Vuoto = quella predefinita del file."
+
+#: core/settings_store.py:630
+msgid "Preferred subtitles"
+msgstr "Sottotitoli preferiti"
+
+#: core/settings_store.py:631
+msgid "e.g. en; none = no subtitles; empty = the file's default."
+msgstr "es. it; none = nessun sottotitolo; vuoto = quelli predefiniti del file."
+
+#: core/settings_store.py:637
+msgid "Subtitle encoding"
+msgstr "Codifica dei sottotitoli"
+
+#: core/settings_store.py:638
+msgid "For old subtitle files that are not UTF-8, e.g. cp1251."
+msgstr "Per vecchi file di sottotitoli non in UTF-8, es. cp1252."
+
+#: core/settings_store.py:644
+msgid "Music repeat"
+msgstr "Ripetizione musica"
+
+#: core/settings_store.py:651
+msgid "Offer to continue the last track"
+msgstr "Proponi di continuare l'ultimo brano"
+
+#: core/settings_store.py:652
+msgid "Album covers"
+msgstr "Copertine degli album"
+
+#: core/settings_store.py:656
+msgid "VLC folder"
+msgstr "Cartella di VLC"
+
+#: core/settings_store.py:657
+msgid "Only for a VLC unpacked by hand. Empty = the vlc/ folder in the project, else the installed VLC."
+msgstr "Solo per un VLC estratto a mano. Vuoto = la cartella vlc/ del progetto, altrimenti il VLC installato."
+
+#: core/settings_store.py:671
+msgid "Timer tiles"
+msgstr "Pulsanti dei timer"
+
+#: core/settings_store.py:672
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
+msgstr "Uno per riga: minuti, oppure minuti | nome, es. 4 | Uova alla coque."
+
+#: core/settings_store.py:677
+msgid "Names for custom timers"
+msgstr "Nomi per i timer personalizzati"
+
+#: core/settings_store.py:678
+msgid "One per line. Empty = the built-in list."
+msgstr "Uno per riga. Vuoto = l'elenco predefinito."
+
+#: core/settings_store.py:681
+msgid "Timers at once"
+msgstr "Timer contemporanei"
+
+#: core/settings_store.py:682
+msgid "Alarm repeats"
+msgstr "Ripetizioni della sveglia"
+
+#: core/settings_store.py:686
+msgid "Beep on timer buttons"
+msgstr "Bip sui pulsanti dei timer"
+
+#: core/settings_store.py:687
+msgid "A short beep when a timer starts, stops or pauses."
+msgstr "Un breve bip quando un timer parte, si ferma o va in pausa."
+
+#: core/settings_store.py:754
+msgid "Jellyfin address"
+msgstr "Indirizzo Jellyfin"
+
+#: core/settings_store.py:755
+msgid "e.g. http://192.168.1.10:8096. Empty = not used."
+msgstr "es. http://192.168.1.10:8096. Vuoto = non usato."
+
+#: core/settings_store.py:759
+msgid "Jellyfin user"
+msgstr "Utente Jellyfin"
+
+#: core/settings_store.py:763
+msgid "Jellyfin password"
+msgstr "Password Jellyfin"
+
+#: core/settings_store.py:764
+msgid "Or leave it empty and set an API key instead."
+msgstr "Oppure lasciala vuota e imposta una chiave API."
+
+#: core/settings_store.py:770
+msgid "Jellyfin API key"
+msgstr "Chiave API Jellyfin"
+
+#: core/settings_store.py:771
+msgid "Dashboard - API Keys in Jellyfin. Needs the user name too."
+msgstr "Dashboard - Chiavi API in Jellyfin. Serve anche il nome utente."
+
+#: core/settings_store.py:777
+msgid "Plex address"
+msgstr "Indirizzo Plex"
+
+#: core/settings_store.py:778
+msgid "e.g. http://192.168.1.10:32400. Empty = not used."
+msgstr "es. http://192.168.1.10:32400. Vuoto = non usato."
+
+#: core/settings_store.py:785
+msgid "Plex token"
+msgstr "Token Plex"
+
+#: core/settings_store.py:786
+msgid "See 'Finding an authentication token' in the Plex help."
+msgstr "Vedi «Finding an authentication token» nella guida di Plex."
+
+#: core/settings_store.py:792
+msgid "Report watched progress to the server"
+msgstr "Comunica al server l'avanzamento della visione"
+
+#: core/settings_store.py:802
+msgid "Calendars"
+msgstr "Calendari"
+
+#: core/settings_store.py:803
+msgid "iCalendar (.ics) addresses or files, one per line: the secret address from Google, Nextcloud, Outlook..."
+msgstr "Indirizzi o file iCalendar (.ics), uno per riga: l'indirizzo segreto di Google, Nextcloud, Outlook..."
+
+#: core/settings_store.py:808
+msgid "Days ahead"
+msgstr "Giorni in avanti"
+
+#: core/settings_store.py:812
+msgid "Refresh every, minutes"
+msgstr "Aggiorna ogni, minuti"
+
+#: core/settings_store.py:971
+#, python-brace-format
+msgid "At least {n}"
+msgstr "Almeno {n}"
+
+#: core/settings_store.py:973
+#, python-brace-format
+msgid "At most {n}"
+msgstr "Al massimo {n}"
+
+#: core/settings_store.py:1113
+msgid "auto, or a number such as 1.25"
+msgstr "auto, oppure un numero come 1.25"
+
+#: core/settings_store.py:1125
+msgid "Two numbers: latitude, longitude"
+msgstr "Due numeri: latitudine, longitudine"
+
+#: core/settings_store.py:698
+msgid "Keyboard shortcuts"
+msgstr "Scorciatoie da tastiera"
+
+#: core/settings_store.py:702
+msgid "Also while a video has focus"
+msgstr "Anche quando un video ha il focus"
+
+#: core/settings_store.py:703
+msgid "Needs xbindkeys (X11)."
+msgstr "Richiede xbindkeys (X11)."
+
+#: core/settings_store.py:708
+msgid "Shortcuts"
+msgstr "Scorciatoie"
+
+#: core/settings_store.py:709
+msgid "One per line: keys = action. Modifiers: Control, Shift, Alt, Super."
+msgstr "Una per riga: tasti = azione. Modificatori: Control, Shift, Alt, Super."
+
+#: core/settings_store.py:716
+msgid "Keep the screen on"
+msgstr "Tieni lo schermo acceso"
+
+#: core/settings_store.py:720
+msgid "Exit session command"
+msgstr "Comando per uscire dalla sessione"
+
+#: core/settings_store.py:721
+msgid "Adds an Exit session button, e.g. i3-msg exit."
+msgstr "Aggiunge un pulsante Esci dalla sessione, es. i3-msg exit."
+
+#: core/settings_store.py:727
+msgid "Plugins folder"
+msgstr "Cartella dei plugin"
+
+#: core/settings_store.py:728
+msgid "Your own provider modules (*.py). Empty = data folder/plugins."
+msgstr "I tuoi moduli provider (*.py). Vuoto = cartella dati/plugins."
+
+#: core/settings_store.py:734
+msgid "Extra translations folder"
+msgstr "Cartella traduzioni aggiuntive"
+
+#: core/settings_store.py:735
+msgid "Your own .po files, used before the built-in ones."
+msgstr "I tuoi file .po, usati prima di quelli integrati."
+
+#: core/settings_store.py:987
+#, python-brace-format
+msgid "Line {n}: use keys = action"
+msgstr "Riga {n}: usa tasti = azione"
+
+#: core/settings_store.py:994
+#, python-brace-format
+msgid "Line {n}: keys look like Control+q or Control+Shift+Right"
+msgstr "Riga {n}: i tasti si scrivono come Control+q o Control+Shift+Right"
+
+#: core/settings_store.py:998
+#, python-brace-format
+msgid "Line {n}: unknown action '{action}'. Known: {known}"
+msgstr "Riga {n}: azione sconosciuta '{action}'. Note: {known}"
+
+#: core/settings_store.py:1003
+#, python-brace-format
+msgid "Line {n}: {keys} is used twice"
+msgstr "Riga {n}: {keys} è usato due volte"
+
+#: core/settings_store.py:1058
+#, python-brace-format
+msgid "Line {n}: use time | days | station"
+msgstr "Riga {n}: usa ora | giorni | stazione"
+
+#: core/settings_store.py:1064
+#, python-brace-format
+msgid "Line {n}: use time | days | station, e.g. 07:00 | 1-5 | Jazz"
+msgstr "Riga {n}: usa ora | giorni | stazione, es. 07:00 | 1-5 | Jazz"
+
+#: core/settings_store.py:1027
+#, python-brace-format
+msgid "Line {n}: from 0.1 to 1440 minutes"
+msgstr "Riga {n}: da 0.1 a 1440 minuti"
+
+#: core/settings_store.py:1046
+#, python-brace-format
+msgid "Line {n}: {reason}"
+msgstr "Riga {n}: {reason}"
+
+#: core/settings_store.py:1141
+#, python-brace-format
+msgid "Unknown: {item}. Known: {known}"
+msgstr "Sconosciuto: {item}. Noti: {known}"
+
+#: core/settings_store.py:1162 core/settings_store.py:1165
+#, python-brace-format
+msgid "Line {n}: use Name | address"
+msgstr "Riga {n}: usa Nome | indirizzo"
+
+#: core/settings_store.py:1174
+#, python-brace-format
+msgid "Not a VLC option: {item}"
+msgstr "Non è un'opzione di VLC: {item}"
+
+#: core/settings_store.py:284
+msgid "Symbols"
+msgstr "Simboli"
+
+#: core/settings_store.py:332
+msgid "Whole photo"
+msgstr "Foto intera"
+
+#: core/settings_store.py:332
+msgid "Fill the screen"
+msgstr "Riempi lo schermo"
+
+#: core/settings_store.py:340 core/settings_store.py:536 core/settings_store.py:646 ui/views/settings_view.py:28
+msgid "Off"
+msgstr "Disattivato"
+
+#: core/settings_store.py:341
+msgid "By the hours below"
+msgstr "Secondo gli orari sotto"
+
+#: core/settings_store.py:342
+msgid "Sunset to sunrise"
+msgstr "Dal tramonto all'alba"
+
+#: core/settings_store.py:412
+msgid "Celsius"
+msgstr "Celsius"
+
+#: core/settings_store.py:412
+msgid "Fahrenheit"
+msgstr "Fahrenheit"
+
+#: core/settings_store.py:536 ui/views/settings_view.py:27
+msgid "On"
+msgstr "Attivato"
+
+#: core/settings_store.py:647
+msgid "Whole folder"
+msgstr "Cartella intera"
+
+#: core/settings_store.py:648
+msgid "One track"
+msgstr "Un brano"
+
+#: core/settings_store.py:1025
+#, python-brace-format
+msgid "Line {n}: minutes, or minutes | name"
+msgstr "Riga {n}: minuti, oppure minuti | nome"
+
+#: core/settings_store.py:1136
+#, python-brace-format
+msgid "Not an address: {item}"
+msgstr "Non è un indirizzo: {item}"
+
+#: core/settings_store.py:1152
+#, python-brace-format
+msgid "Not a whole number: {item}"
+msgstr "Non è un numero intero: {item}"
+
+#: core/streams.py:72
+msgid "Type the address of a stream"
+msgstr "Scrivi l'indirizzo di un flusso"
+
+#: core/streams.py:74
+msgid "The address is too long"
+msgstr "L'indirizzo è troppo lungo"
+
+#: core/streams.py:76
+msgid "An address cannot contain spaces"
+msgstr "Un indirizzo non può contenere spazi"
+
+#: core/streams.py:89 core/streams.py:81
+msgid "This is a file, not a stream: add it to the library instead"
+msgstr "Questo è un file, non un flusso: aggiungilo invece alla videoteca"
+
+#: core/streams.py:98
+msgid "The address has no host"
+msgstr "L'indirizzo non ha un host"
+
+#: core/streams.py:83
+msgid "Not a stream address, e.g. http://192.168.1.5:8080/live"
+msgstr "Non è un indirizzo di flusso, es. http://192.168.1.5:8080/live"
+
+#: core/streams.py:91
+#, python-brace-format
+msgid "Unsupported address type: {scheme}://"
+msgstr "Tipo di indirizzo non supportato: {scheme}://"
+
+#: core/timers.py:45
+msgid "Pasta"
+msgstr "Pasta"
+
+#: core/timers.py:46
+msgid "Eggs"
+msgstr "Uova"
+
+#: core/timers.py:47
+msgid "Rice"
+msgstr "Riso"
+
+#: core/timers.py:48
+msgid "Oven"
+msgstr "Forno"
+
+#: core/timers.py:49
+msgid "Potatoes"
+msgstr "Patate"
+
+#: core/timers.py:50
+msgid "Tea"
+msgstr "Tè"
+
+#: core/timers.py:51
+msgid "Laundry"
+msgstr "Bucato"
+
+#: core/timers.py:476
+#, python-brace-format
+msgid "{duration} timer is done"
+msgstr "Timer di {duration} terminato"
+
+#: core/timers.py:469
+#, python-brace-format
+msgid "{label} is ready"
+msgstr "{label} è pronto"
+
+#: core/timers.py:473
+#, python-brace-format
+msgid "{n} minute timer is done"
+msgid_plural "{n} minute timer is done"
+msgstr[0] "Timer di {n} minuto terminato"
+msgstr[1] "Timer di {n} minuti terminato"
+
+#: core/timers.py:108
+#, python-brace-format
+msgid "{n} h"
+msgstr "{n} h"
+
+#: core/timers.py:110 ui/views/timers_view.py:150 ui/widgets/video_detail.py:271
+#, python-brace-format
+msgid "{n} min"
+msgstr "{n} min"
+
+#: core/timers.py:112
+#, python-brace-format
+msgid "{n} s"
+msgstr "{n} s"
+
+#: core/utils.py:153
+#, python-brace-format
+msgid "{h}h{m:02d}m"
+msgstr "{h} h {m:02d} min"
+
+#: core/utils.py:150
+#, python-brace-format
+msgid "{s}s"
+msgstr "{s} s"
+
+#: core/utils.py:152
+#, python-brace-format
+msgid "{m}m"
+msgstr "{m} min"
+
+#: core/videoplayer.py:448
+#, python-brace-format
+msgid "track {n}"
+msgstr "brano {n}"
+
+#: services/news.py:105
+#, python-brace-format
+msgid "No response from: {sources}"
+msgstr "Nessuna risposta da: {sources}"
+
+#: services/weather.py:34
+msgctxt "air quality"
+msgid "Good"
+msgstr "Buona"
+
+#: services/weather.py:35
+msgctxt "air quality"
+msgid "Fair"
+msgstr "Discreta"
+
+#: services/weather.py:36
+msgctxt "air quality"
+msgid "Moderate"
+msgstr "Moderata"
+
+#: services/weather.py:37
+msgctxt "air quality"
+msgid "Poor"
+msgstr "Scarsa"
+
+#: services/weather.py:38
+msgctxt "air quality"
+msgid "Very poor"
+msgstr "Pessima"
+
+#: services/weather.py:43
+msgid "Clear"
+msgstr "Sereno"
+
+#: services/weather.py:44
+msgid "Fair"
+msgstr "Poco nuvoloso"
+
+#: services/weather.py:45
+msgid "Cloudy"
+msgstr "Nuvoloso"
+
+#: services/weather.py:46
+msgid "Overcast"
+msgstr "Coperto"
+
+#: services/weather.py:47
+msgid "Showers"
+msgstr "Rovesci"
+
+#: services/weather.py:48
+msgid "Rain"
+msgstr "Pioggia"
+
+#: services/weather.py:49
+msgid "Storm"
+msgstr "Temporale"
+
+#: services/weather.py:50
+msgid "Snow"
+msgstr "Neve"
+
+#: services/weather.py:51
+msgid "Mist"
+msgstr "Foschia"
+
+#: ui/app.py:104
+msgid "NEWS"
+msgstr "NOTIZIE"
+
+#: ui/app.py:105
+msgid "VIDEO"
+msgstr "VIDEO"
+
+#: ui/app.py:106 ui/views/music_view.py:101
+msgid "MUSIC"
+msgstr "MUSICA"
+
+#: ui/app.py:107
+msgid "RECIPES"
+msgstr "RICETTE"
+
+#: ui/app.py:108 ui/views/timers_view.py:41
+msgid "TIMERS"
+msgstr "TIMER"
+
+#: ui/app.py:109
+msgid "LIST"
+msgstr "LISTA"
+
+#: ui/app.py:110
+msgid "RADIO"
+msgstr "RADIO"
+
+#: ui/app.py:111
+msgid "SERVERS"
+msgstr "SERVER"
+
+#: ui/app.py:112 ui/views/system_view.py:42
+msgid "SYSTEM"
+msgstr "SISTEMA"
+
+#: ui/app.py:113 ui/views/settings_view.py:253
+msgid "SETTINGS"
+msgstr "IMPOSTAZIONI"
+
+#: ui/app.py:120
+msgid "Dashboard"
+msgstr "Pannello"
+
+#: ui/app.py:375 ui/app.py:593 ui/app.py:576
+msgid "NOTICE"
+msgstr "AVVISO"
+
+#: ui/app.py:575
+msgid "EMPTY"
+msgstr "VUOTO"
+
+#: ui/app.py:556
+#, python-brace-format
+msgid "{title} (paused)"
+msgstr "{title} (in pausa)"
+
+#: ui/app.py:751
+#, python-brace-format
+msgid "Audio: {track}"
+msgstr "Audio: {track}"
+
+#: ui/app.py:756
+#, python-brace-format
+msgid "Subtitles: {track}"
+msgstr "Sottotitoli: {track}"
+
+#: ui/app.py:519
+msgid "This screen failed to open.\nSee the log for details."
+msgstr ""
+"Impossibile aprire questa schermata.\n"
+"Vedi il registro per i dettagli."
+
+#: ui/views/home_view.py:153
+msgid "No headlines yet"
+msgstr "Ancora nessun titolo"
+
+#: ui/views/home_view.py:153
+msgid "News are turned off"
+msgstr "Le notizie sono disattivate"
+
+#: ui/views/music_view.py:22
+msgid "Repeat off"
+msgstr "Ripetizione disattivata"
+
+#: ui/views/music_view.py:22
+msgid "Repeat all"
+msgstr "Ripeti tutto"
+
+#: ui/views/music_view.py:22
+msgid "Repeat one"
+msgstr "Ripeti uno"
+
+#: ui/views/music_view.py:203
+msgid "Now playing"
+msgstr "In riproduzione"
+
+#: ui/views/music_view.py:376 ui/views/video_view.py:775
+msgid "Scanning..."
+msgstr "Scansione..."
+
+#: ui/views/music_view.py:651 ui/views/music_view.py:661
+msgid "Delete track"
+msgstr "Elimina brano"
+
+#: ui/views/music_view.py:132
+msgid "All tracks"
+msgstr "Tutti i brani"
+
+#: ui/views/music_view.py:374
+msgid "Reading the music folder..."
+msgstr "Lettura della cartella musica..."
+
+#: ui/views/music_view.py:525
+msgid "Shuffle on"
+msgstr "Casuale attivo"
+
+#: ui/views/music_view.py:525
+msgid "Shuffle off"
+msgstr "Casuale disattivo"
+
+#: ui/views/music_view.py:127 ui/views/recipes_view.py:59
+msgid "Reload"
+msgstr "Ricarica"
+
+#: ui/views/music_view.py:295
+msgid "File"
+msgstr "File"
+
+#: ui/views/music_view.py:305 ui/views/recipes_view.py:91
+msgid "Delete"
+msgstr "Elimina"
+
+#: ui/views/music_view.py:333 ui/views/video_view.py:422
+msgid "Nothing matches"
+msgstr "Nessuna corrispondenza"
+
+#: ui/views/music_view.py:548 ui/views/servers_view.py:476
+msgid "Could not play this file"
+msgstr "Impossibile riprodurre questo file"
+
+#: ui/views/music_view.py:652
+#, python-brace-format
+msgid "Delete permanently?\n\n{name}"
+msgstr "Eliminare definitivamente?\n\n{name}"
+
+#: ui/views/music_view.py:108 ui/views/video_view.py:120 ui/widgets/dropdown.py:89
+msgid "Search"
+msgstr "Cerca"
+
+#: ui/views/music_view.py:300
+msgid "Favourite"
+msgstr "Preferito"
+
+#: ui/views/music_view.py:335
+msgid "No favourites yet - star a track to add it"
+msgstr "Ancora nessun preferito: metti la stella a un brano per aggiungerlo"
+
+#: ui/views/music_view.py:404
+#, python-brace-format
+msgid "{track}\n(press play to continue from {time})"
+msgstr "{track}\n(premi play per continuare da {time})"
+
+#: ui/views/music_view.py:661
+msgid "Could not delete this file."
+msgstr "Impossibile eliminare questo file."
+
+#: ui/views/music_view.py:339
+msgid "No music here"
+msgstr "Qui non c'è musica"
+
+#: ui/views/music_view.py:337
+#, python-brace-format
+msgid "Music folder not found: {path}"
+msgstr "Cartella musica non trovata: {path}"
+
+#: ui/views/radio_view.py:122
+msgid "The stream stopped - check the network or try again"
+msgstr "Il flusso si è interrotto: controlla la rete o riprova"
+
+#: ui/views/radio_view.py:160
+msgid "STOP"
+msgstr "STOP"
+
+#: ui/views/radio_view.py:318
+msgid "Nothing playing"
+msgstr "Niente in riproduzione"
+
+#: ui/views/radio_view.py:350
+#, python-brace-format
+msgid "Could not start {station}"
+msgstr "Impossibile avviare {station}"
+
+#: ui/views/radio_view.py:312
+msgid "On air - click it again to stop"
+msgstr "In onda: premi di nuovo per fermare"
+
+#: ui/views/radio_view.py:320
+msgid "Pick a station below"
+msgstr "Scegli una stazione qui sotto"
+
+#: ui/views/radio_view.py:195
+msgid ""
+"No stations yet.\n"
+"\n"
+"Add them on the Settings screen, under Radio."
+msgstr ""
+"Ancora nessuna stazione.\n"
+"\n"
+"Aggiungile nella schermata Impostazioni, sotto Radio."
+
+#: ui/views/radio_view.py:296
+msgid "ON AIR"
+msgstr "IN ONDA"
+
+#: ui/views/recipe_editor.py:92 ui/views/video_view.py:161
+msgid "Title"
+msgstr "Titolo"
+
+#: ui/views/recipe_editor.py:93 ui/views/recipes_view.py:358
+msgid "Time"
+msgstr "Tempo"
+
+#: ui/views/recipe_editor.py:94 ui/views/recipes_view.py:369 ui/views/recipes_view.py:371
+msgid "Serves"
+msgstr "Porzioni"
+
+#: ui/views/recipe_editor.py:95
+msgid "Source"
+msgstr "Fonte"
+
+#: ui/views/recipe_editor.py:96
+msgid "Tags, comma separated"
+msgstr "Tag, separati da virgole"
+
+#: ui/views/recipe_editor.py:61 ui/views/recipe_editor.py:280
+msgid "New recipe"
+msgstr "Nuova ricetta"
+
+#: ui/views/recipe_editor.py:65 ui/views/timers_view.py:234
+msgid "Cancel"
+msgstr "Annulla"
+
+#: ui/views/recipe_editor.py:68 ui/views/settings_view.py:265
+msgid "Save"
+msgstr "Salva"
+
+#: ui/views/recipe_editor.py:100 ui/views/recipes_view.py:197
+msgid "Ingredients"
+msgstr "Ingredienti"
+
+#: ui/views/recipe_editor.py:103 ui/views/recipe_editor.py:126
+msgid "+ Add"
+msgstr "+ Aggiungi"
+
+#: ui/views/recipe_editor.py:123 ui/views/recipes_view.py:231
+msgid "Method"
+msgstr "Procedimento"
+
+#: ui/views/recipe_editor.py:135 ui/views/recipes_view.py:237
+msgid "Notes"
+msgstr "Note"
+
+#: ui/views/recipe_editor.py:110
+msgid "amount · unit · name, leave the amount empty for “to taste”"
+msgstr "quantità · unità · nome; lascia vuota la quantità per «q.b.»"
+
+#: ui/views/recipe_editor.py:289
+#, python-brace-format
+msgid "Editing {title}"
+msgstr "Modifica di {title}"
+
+#: ui/views/recipe_editor.py:339
+#, python-brace-format
+msgid "Ingredient {n} has an amount but no name."
+msgstr "L'ingrediente {n} ha una quantità ma nessun nome."
+
+#: ui/views/recipe_editor.py:334
+#, python-brace-format
+msgid "Ingredient {n}: {amount} is not a number. Leave the amount empty when there is no quantity."
+msgstr "Ingrediente {n}: {amount} non è un numero. Lascia vuota la quantità quando non c'è."
+
+#: ui/views/recipes_view.py:95 ui/views/recipes_view.py:580
+msgid "Add example recipes"
+msgstr "Aggiungi ricette di esempio"
+
+#: ui/views/recipes_view.py:578
+msgid "The examples are already here"
+msgstr "Gli esempi ci sono già"
+
+#: ui/views/recipes_view.py:200 ui/views/recipes_view.py:402 ui/views/recipes_view.py:459
+msgid "clear"
+msgstr "svuota"
+
+#: ui/views/recipes_view.py:374
+msgid "Prep"
+msgstr "Prep."
+
+#: ui/views/recipes_view.py:376
+msgid "Cook"
+msgstr "Cottura"
+
+#: ui/views/recipes_view.py:594
+msgid "Cannot edit"
+msgstr "Impossibile modificare"
+
+#: ui/views/recipes_view.py:627
+msgid "Delete recipe"
+msgstr "Elimina ricetta"
+
+#: ui/views/recipes_view.py:636 ui/views/video_view.py:743
+msgid "Could not delete"
+msgstr "Impossibile eliminare"
+
+#: ui/views/recipes_view.py:85
+msgid "New"
+msgstr "Nuova"
+
+#: ui/views/recipes_view.py:88
+msgid "Edit"
+msgstr "Modifica"
+
+#: ui/views/recipes_view.py:366
+#, python-brace-format
+msgid "{now} (was {before})"
+msgstr "{now} (era {before})"
+
+#: ui/views/recipes_view.py:513
+#, python-brace-format
+msgid "{recipe}, step {n}"
+msgstr "{recipe}, passo {n}"
+
+#: ui/views/recipes_view.py:529
+msgid "Too many timers"
+msgstr "Troppi timer"
+
+#: ui/views/recipes_view.py:576
+#, python-brace-format
+msgid "{n} recipe added"
+msgid_plural "{n} recipes added"
+msgstr[0] "{n} ricetta aggiunta"
+msgstr[1] "{n} ricette aggiunte"
+
+#: ui/views/recipes_view.py:262
+msgid "No recipes"
+msgstr "Nessuna ricetta"
+
+#: ui/views/recipes_view.py:334
+msgid "Fix the file in a text editor (or with tui_recipes.py) and press Reload."
+msgstr "Correggi il file in un editor di testo (o con tui_recipes.py) e premi Ricarica."
+
+#: ui/views/recipes_view.py:595
+msgid "This file could not be read, so editing it here would lose its content."
+msgstr "Questo file non è leggibile, quindi modificarlo qui ne perderebbe il contenuto."
+
+#: ui/views/recipes_view.py:628
+#, python-brace-format
+msgid "Delete permanently?\n\n{name}\n\nThis cannot be undone."
+msgstr ""
+"Eliminare definitivamente?\n"
+"\n"
+"{name}\n"
+"\n"
+"L'operazione non si può annullare."
+
+#: ui/views/recipes_view.py:317
+#, python-brace-format
+msgid "from {source}"
+msgstr "da {source}"
+
+#: ui/views/recipes_view.py:393
+msgid "Not listed"
+msgstr "Non elencato"
+
+#: ui/views/recipes_view.py:456
+#, python-brace-format
+msgid "clear ({done}/{total})"
+msgstr "svuota ({done}/{total})"
+
+#: ui/views/recipes_view.py:469
+msgid "No steps in this file"
+msgstr "Nessun passo in questo file"
+
+#: ui/views/recipes_view.py:531
+msgid "Started"
+msgstr "Avviato"
+
+#: ui/views/recipes_view.py:552
+#, python-brace-format
+msgid "Shopping list ({n})"
+msgstr "Lista della spesa ({n})"
+
+#: ui/views/recipes_view.py:564
+#, python-brace-format
+msgid "Added to the list: {n}"
+msgstr "Aggiunti alla lista: {n}"
+
+#: ui/views/servers_view.py:164 ui/views/servers_view.py:352 ui/views/servers_view.py:364 ui/widgets/video_detail.py:41
+#: ui/widgets/video_detail.py:170 ui/widgets/video_detail.py:307
+msgid "PLAY"
+msgstr "RIPRODUCI"
+
+#: ui/views/servers_view.py:170
+msgid "From the start"
+msgstr "Dall'inizio"
+
+#: ui/views/servers_view.py:173 ui/views/servers_view.py:353 ui/views/servers_view.py:367 ui/widgets/video_detail.py:62
+#: ui/widgets/video_detail.py:171 ui/widgets/video_detail.py:205 ui/widgets/video_detail.py:312 ui/widgets/video_detail.py:252
+msgid "WATCHED"
+msgstr "VISTO"
+
+#: ui/views/servers_view.py:220 ui/widgets/agenda.py:128
+msgid "Loading..."
+msgstr "Caricamento..."
+
+#: ui/views/servers_view.py:102 ui/widgets/video_detail.py:219
+msgid "Back"
+msgstr "Indietro"
+
+#: ui/views/servers_view.py:125
+msgid ""
+"No media server is set up.\n"
+"\n"
+"Add a Jellyfin or Plex address in Settings."
+msgstr ""
+"Nessun server multimediale configurato.\n"
+"\n"
+"Aggiungi un indirizzo Jellyfin o Plex nelle Impostazioni."
+
+#: ui/views/servers_view.py:275 ui/widgets/video_grid.py:35 ui/widgets/video_grid.py:183
+msgid "Nothing here"
+msgstr "Qui non c'è niente"
+
+#: ui/views/servers_view.py:325 ui/widgets/video_grid.py:440
+msgid "watched"
+msgstr "visto"
+
+#: ui/views/servers_view.py:367 ui/widgets/video_detail.py:312
+msgid "UNWATCH"
+msgstr "NON VISTO"
+
+#: ui/views/servers_view.py:93
+msgid "Continue"
+msgstr "Continua"
+
+#: ui/views/servers_view.py:95
+msgid "Home"
+msgstr "Home"
+
+#: ui/views/servers_view.py:200
+msgid "Continue watching"
+msgstr "Continua a guardare"
+
+#: ui/views/servers_view.py:251 ui/views/servers_view.py:428
+#, python-brace-format
+msgid "Could not reach {server}:\n{error}"
+msgstr "Impossibile raggiungere {server}:\n{error}"
+
+#: ui/views/servers_view.py:347 ui/widgets/video_detail.py:164
+msgid "Nothing selected"
+msgstr "Nessuna selezione"
+
+#: ui/views/servers_view.py:349
+msgid "Pick a film or an episode."
+msgstr "Scegli un film o un episodio."
+
+#: ui/views/servers_view.py:75
+msgid "MEDIA SERVERS"
+msgstr "SERVER MULTIMEDIALI"
+
+#: ui/views/servers_view.py:362 ui/widgets/video_detail.py:305
+#, python-brace-format
+msgid "RESUME  {position}"
+msgstr "RIPRENDI  {position}"
+
+#: ui/views/servers_view.py:328
+#, python-brace-format
+msgid "stopped at {position}"
+msgstr "fermato a {position}"
+
+#: ui/views/settings_view.py:269
+msgid "Undo changes"
+msgstr "Annulla modifiche"
+
+#: ui/views/settings_view.py:273
+msgid "Restart now"
+msgstr "Riavvia ora"
+
+#: ui/views/settings_view.py:354
+msgid "Changes are saved to your personal settings file and apply after a restart."
+msgstr "Le modifiche vengono salvate nel tuo file di impostazioni personali e si applicano dopo un riavvio."
+
+#: ui/views/settings_view.py:362
+msgid "Unsaved changes."
+msgstr "Modifiche non salvate."
+
+#: ui/views/settings_view.py:397
+#, python-brace-format
+msgid "Saved to {path}. Restart to apply."
+msgstr "Salvato in {path}. Riavvia per applicare."
+
+#: ui/views/settings_view.py:351 ui/views/settings_view.py:399
+#, python-brace-format
+msgid "File: {path}"
+msgstr "File: {path}"
+
+#: ui/views/settings_view.py:379
+#, python-brace-format
+msgid "Not saved: {n} field needs fixing."
+msgid_plural "Not saved: {n} fields need fixing."
+msgstr[0] "Non salvato: {n} campo da correggere."
+msgstr[1] "Non salvato: {n} campi da correggere."
+
+#: ui/views/settings_view.py:160
+msgid "Browse"
+msgstr "Sfoglia"
+
+#: ui/views/shopping_view.py:89
+msgid "Remove every line from the list?"
+msgstr "Rimuovere tutte le righe dalla lista?"
+
+#: ui/views/shopping_view.py:46
+msgid "Clear all"
+msgstr "Svuota tutto"
+
+#: ui/views/shopping_view.py:49
+msgid "Clear ticked"
+msgstr "Togli spuntati"
+
+#: ui/views/shopping_view.py:66
+msgid "Add"
+msgstr "Aggiungi"
+
+#: ui/views/shopping_view.py:36
+msgid "SHOPPING LIST"
+msgstr "LISTA DELLA SPESA"
+
+#: ui/views/shopping_view.py:109
+#, python-brace-format
+msgid "{n} to buy"
+msgid_plural "{n} to buy"
+msgstr[0] "{n} da comprare"
+msgstr[1] "{n} da comprare"
+
+#: ui/views/shopping_view.py:116
+msgid ""
+"The list is empty.\n"
+"\n"
+"Type a line above, or open a recipe and tap “Shopping list” to add what you are missing."
+msgstr ""
+"La lista è vuota.\n"
+"\n"
+"Scrivi una riga qui sopra, oppure apri una ricetta e tocca «Lista della spesa» per aggiungere ciò che ti manca."
+
+#: ui/views/system_view.py:212
+msgid "Resolution"
+msgstr "Risoluzione"
+
+#: ui/views/system_view.py:213
+msgid "UI scale"
+msgstr "Scala interfaccia"
+
+#: ui/views/system_view.py:214
+msgid "Poster grid"
+msgstr "Griglia delle locandine"
+
+#: ui/views/system_view.py:215
+msgid "Font"
+msgstr "Carattere"
+
+#: ui/views/system_view.py:219
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: ui/views/system_view.py:295 ui/views/system_view.py:54
+msgid "Exit session"
+msgstr "Esci dalla sessione"
+
+#: ui/views/system_view.py:295
+msgid "Close the dashboard and end the session?"
+msgstr "Chiudere il pannello e terminare la sessione?"
+
+#: ui/views/system_view.py:300 ui/views/system_view.py:61
+msgid "Close dashboard"
+msgstr "Chiudi il pannello"
+
+#: ui/views/system_view.py:300
+msgid "Close the dashboard? The session stays open."
+msgstr "Chiudere il pannello? La sessione resta aperta."
+
+#: ui/views/system_view.py:102
+msgid "VLC player"
+msgstr "Lettore VLC"
+
+#: ui/views/system_view.py:104
+msgid "audio and video playback"
+msgstr "riproduzione audio e video"
+
+#: ui/views/system_view.py:113
+msgid "durations, auto-advance"
+msgstr "durate, avanzamento automatico"
+
+#: ui/views/system_view.py:120
+msgid "Volume control"
+msgstr "Controllo del volume"
+
+#: ui/views/system_view.py:129
+msgid "Timer sounds"
+msgstr "Suoni dei timer"
+
+#: ui/views/system_view.py:131
+msgid "beeps and countdown"
+msgstr "bip e conto alla rovescia"
+
+#: ui/views/system_view.py:135
+msgid "Countdown sound"
+msgstr "Suono del conto alla rovescia"
+
+#: ui/views/system_view.py:137
+msgid "timer countdown"
+msgstr "conto alla rovescia del timer"
+
+#: ui/views/system_view.py:142
+msgid "posters, photos and covers"
+msgstr "locandine, foto e copertine"
+
+#: ui/views/system_view.py:146
+msgid "displaying posters"
+msgstr "visualizzazione delle locandine"
+
+#: ui/views/system_view.py:193
+msgid "Films indexed"
+msgstr "Film indicizzati"
+
+#: ui/views/system_view.py:194 ui/views/video_view.py:178
+msgid "Watched"
+msgstr "Visti"
+
+#: ui/views/system_view.py:195 ui/views/video_view.py:177
+msgid "In progress"
+msgstr "In corso"
+
+#: ui/views/system_view.py:198
+msgid "Continue list"
+msgstr "Elenco da continuare"
+
+#: ui/views/system_view.py:222
+msgid "defaults"
+msgstr "predefiniti"
+
+#: ui/views/system_view.py:246
+msgid "loaded from the plugins folder"
+msgstr "caricato dalla cartella dei plugin"
+
+#: ui/views/system_view.py:44
+msgid "Refresh"
+msgstr "Aggiorna"
+
+#: ui/views/system_view.py:69
+msgid "Components"
+msgstr "Componenti"
+
+#: ui/views/system_view.py:75
+msgid "Library"
+msgstr "Videoteca"
+
+#: ui/views/system_view.py:79
+msgid "Display"
+msgstr "Schermo"
+
+#: ui/views/system_view.py:107
+msgid "install VLC from videolan.org, or unpack it into vlc/"
+msgstr "installa VLC da videolan.org, oppure estrailo in vlc/"
+
+#: ui/views/system_view.py:122
+msgid "system volume buttons"
+msgstr "pulsanti del volume di sistema"
+
+#: ui/views/system_view.py:148
+msgid "sudo apt install python3-pil.imagetk (system Python)"
+msgstr "sudo apt install python3-pil.imagetk (Python di sistema)"
+
+#: ui/views/system_view.py:159
+msgid "shortcuts while a video has focus (X11)"
+msgstr "scorciatoie quando un video ha il focus (X11)"
+
+#: ui/views/system_view.py:125
+msgid "use the keyboard volume keys"
+msgstr "usa i tasti del volume della tastiera"
+
+#: ui/views/system_view.py:125
+msgid "built in"
+msgstr "integrato"
+
+#: ui/views/system_view.py:138
+#, python-brace-format
+msgid "missing {name} (a beep is used instead)"
+msgstr "manca {name} (al suo posto si usa un bip)"
+
+#: ui/views/system_view.py:236
+msgid "Plugins"
+msgstr "Plugin"
+
+#: ui/views/system_view.py:206
+msgid "Statistics unavailable"
+msgstr "Statistiche non disponibili"
+
+#: ui/views/system_view.py:176
+#, python-brace-format
+msgid "Log: {path}"
+msgstr "Registro: {path}"
+
+#: ui/views/timers_view.py:52
+msgid "Stop all"
+msgstr "Ferma tutti"
+
+#: ui/views/timers_view.py:158
+msgid "Custom"
+msgstr "Personalizzato"
+
+#: ui/views/timers_view.py:379
+msgid "+1 min"
+msgstr "+1 min"
+
+#: ui/views/timers_view.py:431 ui/widgets/alarm_banner.py:53
+msgid "Stop"
+msgstr "Ferma"
+
+#: ui/views/timers_view.py:45 ui/views/timers_view.py:310
+msgid "tap a tile to start a timer"
+msgstr "tocca un pulsante per avviare un timer"
+
+#: ui/views/timers_view.py:190
+msgid "-10 s"
+msgstr "-10 s"
+
+#: ui/views/timers_view.py:191
+msgid "+10 s"
+msgstr "+10 s"
+
+#: ui/views/timers_view.py:283 ui/views/timers_view.py:302
+msgid "Too many timers - stop one first"
+msgstr "Troppi timer: fermane prima uno"
+
+#: ui/views/timers_view.py:418 ui/views/timers_view.py:430
+msgid "Pause"
+msgstr "Pausa"
+
+#: ui/views/timers_view.py:419 ui/widgets/dropdown.py:82 ui/widgets/key_help.py:128
+msgid "Close"
+msgstr "Chiudi"
+
+#: ui/views/timers_view.py:430
+msgid "Resume"
+msgstr "Riprendi"
+
+#: ui/views/timers_view.py:231
+msgid "Start"
+msgstr "Avvia"
+
+#: ui/views/timers_view.py:414
+msgid "DONE"
+msgstr "FATTO"
+
+#: ui/views/timers_view.py:170
+msgid "New timer"
+msgstr "Nuovo timer"
+
+#: ui/views/timers_view.py:198
+#, python-brace-format
+msgid "{delta} min"
+msgstr "{delta} min"
+
+#: ui/views/timers_view.py:205
+msgid "Name (optional)"
+msgstr "Nome (facoltativo)"
+
+#: ui/views/video_view.py:139 ui/views/video_view.py:801 ui/views/video_view.py:802
+msgid "Scan"
+msgstr "Scansiona"
+
+#: ui/views/video_view.py:336 ui/views/video_view.py:185 ui/views/video_view.py:385 ui/views/video_view.py:390
+msgid "All genres"
+msgstr "Tutti i generi"
+
+#: ui/views/video_view.py:606
+msgid "Video playback is off: VLC was not found (see the System screen)"
+msgstr "La riproduzione video è disattivata: VLC non trovato (vedi la schermata Sistema)"
+
+#: ui/views/video_view.py:624
+msgid "Could not start the player"
+msgstr "Impossibile avviare il lettore"
+
+#: ui/views/video_view.py:99 ui/views/video_view.py:408 ui/views/video_view.py:408
+msgid "CONTINUE"
+msgstr "CONTINUA"
+
+#: ui/views/video_view.py:100
+msgid "FILMS"
+msgstr "FILM"
+
+#: ui/views/video_view.py:101 ui/widgets/video_detail.py:183
+msgid "SERIES"
+msgstr "SERIE"
+
+#: ui/views/video_view.py:102
+msgid "STREAM"
+msgstr "STREAM"
+
+#: ui/views/video_view.py:154
+msgid "Sort"
+msgstr "Ordina"
+
+#: ui/views/video_view.py:159
+msgid "Default"
+msgstr "Predefinito"
+
+#: ui/views/video_view.py:160
+msgid "Recently added"
+msgstr "Aggiunti di recente"
+
+#: ui/views/video_view.py:162
+msgid "Year"
+msgstr "Anno"
+
+#: ui/views/video_view.py:163
+msgid "Rating"
+msgstr "Voto"
+
+#: ui/views/video_view.py:170 ui/views/video_view.py:175
+msgid "All"
+msgstr "Tutti"
+
+#: ui/views/video_view.py:176
+msgid "Unwatched"
+msgstr "Non visti"
+
+#: ui/views/video_view.py:455
+msgid "Nothing in progress yet\nStart watching something"
+msgstr "Ancora niente in corso\nInizia a guardare qualcosa"
+
+#: ui/views/video_view.py:716
+msgid "Delete file"
+msgstr "Elimina file"
+
+#: ui/views/video_view.py:795
+msgid "Scan failed"
+msgstr "Scansione non riuscita"
+
+#: ui/views/video_view.py:143
+msgid "Random"
+msgstr "Casuale"
+
+#: ui/views/video_view.py:424
+msgid "No films match this filter"
+msgstr "Nessun film corrisponde a questo filtro"
+
+#: ui/views/video_view.py:437
+msgid "No series match this filter"
+msgstr "Nessuna serie corrisponde a questo filtro"
+
+#: ui/views/video_view.py:650
+msgid "The stream has ended"
+msgstr "Il flusso è terminato"
+
+#: ui/views/video_view.py:743
+msgid "Unknown error"
+msgstr "Errore sconosciuto"
+
+#: ui/views/video_view.py:430
+msgid "Library is empty\nPress Scan"
+msgstr "La videoteca è vuota\nPremi Scansiona"
+
+#: ui/views/video_view.py:443
+msgid "No series found\nPress Scan"
+msgstr "Nessuna serie trovata\nPremi Scansiona"
+
+#: ui/views/video_view.py:643
+#, python-brace-format
+msgid "Could not play {address}. Check that the other computer is streaming and that the address and port are right."
+msgstr "Impossibile riprodurre {address}. Controlla che l'altro computer stia trasmettendo e che indirizzo e porta siano giusti."
+
+#: ui/views/video_view.py:717
+#, python-brace-format
+msgid ""
+"Delete permanently?\n"
+"\n"
+"{name}\n"
+"\n"
+"The file and its watch history will be removed from disk.\n"
+"This cannot be undone."
+msgstr ""
+"Eliminare definitivamente?\n"
+"\n"
+"{name}\n"
+"\n"
+"Il file e la sua cronologia di visione verranno rimossi dal disco.\n"
+"L'operazione non si può annullare."
+
+#: ui/views/video_view.py:453
+msgid "next"
+msgstr "successivo"
+
+#: ui/views/video_view.py:426
+#, python-brace-format
+msgid ""
+"Films folder not found:\n"
+"{path}\n"
+"\n"
+"Set the video folder in Settings"
+msgstr ""
+"Cartella dei film non trovata:\n"
+"{path}\n"
+"\n"
+"Imposta la cartella video nelle Impostazioni"
+
+#: ui/views/video_view.py:439
+#, python-brace-format
+msgid ""
+"Series folder not found:\n"
+"{path}\n"
+"\n"
+"Set the video folder in Settings"
+msgstr ""
+"Cartella delle serie non trovata:\n"
+"{path}\n"
+"\n"
+"Imposta la cartella video nelle Impostazioni"
+
+#: ui/widgets/agenda.py:42 ui/widgets/agenda.py:37
+msgid "all day"
+msgstr "tutto il giorno"
+
+#: ui/widgets/agenda.py:20 ui/widgets/forecast.py:29
+msgid "Today"
+msgstr "Oggi"
+
+#: ui/widgets/agenda.py:22 ui/widgets/forecast.py:31
+msgid "Tomorrow"
+msgstr "Domani"
+
+#: ui/widgets/agenda.py:41
+#, python-brace-format
+msgid "until {time}"
+msgstr "fino alle {time}"
+
+#: ui/widgets/agenda.py:128
+msgid "Nothing planned"
+msgstr "Niente in programma"
+
+#: ui/widgets/agenda.py:130
+msgid "Calendar unavailable"
+msgstr "Calendario non disponibile"
+
+#: ui/widgets/agenda.py:193
+#, python-brace-format
+msgid "{n} more event"
+msgid_plural "{n} more events"
+msgstr[0] "{n} altro evento"
+msgstr[1] "altri {n} eventi"
+
+#: ui/widgets/agenda.py:177
+msgid "(no title)"
+msgstr "(senza titolo)"
+
+#: ui/widgets/alarm_banner.py:36
+msgid "Alarm"
+msgstr "Sveglia"
+
+#: ui/widgets/alarm_banner.py:65
+#, python-brace-format
+msgid "Snooze {n} min"
+msgstr "Posticipa {n} min"
+
+#: ui/widgets/episode_list.py:68 ui/widgets/episode_list.py:306
+msgid "Mark season watched"
+msgstr "Segna la stagione come vista"
+
+#: ui/widgets/episode_list.py:122
+msgid "Other"
+msgstr "Altro"
+
+#: ui/widgets/episode_list.py:306
+msgid "Mark season unwatched"
+msgstr "Segna la stagione come non vista"
+
+#: ui/widgets/episode_list.py:122
+#, python-brace-format
+msgid "S{n}"
+msgstr "S{n}"
+
+#: ui/widgets/episode_list.py:302
+#, python-brace-format
+msgid "{watched} of {total} watched"
+msgstr "{watched} di {total} visti"
+
+#: ui/widgets/episode_list.py:158
+msgid "No episodes here"
+msgstr "Qui non ci sono episodi"
+
+#: ui/widgets/key_help.py:18
+msgid "Stop the film and return to the dashboard"
+msgstr "Ferma il film e torna al pannello"
+
+#: ui/widgets/key_help.py:19
+msgid "Pause / resume"
+msgstr "Pausa / riprendi"
+
+#: ui/widgets/key_help.py:20
+msgid "Jump forward"
+msgstr "Salta avanti"
+
+#: ui/widgets/key_help.py:21
+msgid "Jump back"
+msgstr "Salta indietro"
+
+#: ui/widgets/key_help.py:22
+msgid "Louder"
+msgstr "Più forte"
+
+#: ui/widgets/key_help.py:23
+msgid "Quieter"
+msgstr "Più piano"
+
+#: ui/widgets/key_help.py:24
+msgid "Next audio track (language)"
+msgstr "Traccia audio successiva (lingua)"
+
+#: ui/widgets/key_help.py:25
+msgid "Next subtitles"
+msgstr "Sottotitoli successivi"
+
+#: ui/widgets/key_help.py:26
+msgid "Next track or station"
+msgstr "Brano o stazione successivi"
+
+#: ui/widgets/key_help.py:27
+msgid "Previous track or station"
+msgstr "Brano o stazione precedenti"
+
+#: ui/widgets/key_help.py:28 ui/widgets/sleep_button.py:26
+msgid "Sleep timer"
+msgstr "Timer di spegnimento"
+
+#: ui/widgets/key_help.py:33
+msgid "Space"
+msgstr "Spazio"
+
+#: ui/widgets/key_help.py:39
+msgid "Play media key"
+msgstr "Tasto multimediale Play"
+
+#: ui/widgets/key_help.py:40
+msgid "Stop media key"
+msgstr "Tasto multimediale Stop"
+
+#: ui/widgets/key_help.py:41
+msgid "Next media key"
+msgstr "Tasto multimediale Avanti"
+
+#: ui/widgets/key_help.py:42
+msgid "Previous media key"
+msgstr "Tasto multimediale Indietro"
+
+#: ui/widgets/key_help.py:99
+msgid "Esc also stops the film when the dashboard has the focus."
+msgstr "Esc ferma il film anche quando il pannello ha il focus."
+
+#: ui/widgets/key_help.py:100
+msgid "Change the keys in Settings > Keys."
+msgstr "Cambia i tasti in Impostazioni > Tasti."
+
+#: ui/widgets/key_help.py:88
+msgid "Keyboard shortcuts are switched off (HOTKEYS_ENABLED)."
+msgstr "Le scorciatoie da tastiera sono disattivate (HOTKEYS_ENABLED)."
+
+#: ui/widgets/key_help.py:90
+msgid "These keys work while a film covers the screen."
+msgstr "Questi tasti funzionano mentre un film copre lo schermo."
+
+#: ui/widgets/key_help.py:93
+msgid "Over a playing film these keys need the xbindkeys program (sudo apt install xbindkeys), then a restart. Without it they work only while the dashboard has the focus."
+msgstr "Sopra un film in riproduzione questi tasti richiedono il programma xbindkeys (sudo apt install xbindkeys) e un riavvio. Senza, funzionano solo quando il pannello ha il focus."
+
+#: ui/widgets/key_help.py:123
+msgid "Keys while watching"
+msgstr "Tasti durante la visione"
+
+#: ui/widgets/status_bar.py:30
+#, python-brace-format
+msgid "{n}m ago"
+msgid_plural "{n}m ago"
+msgstr[0] "{n} min fa"
+msgstr[1] "{n} min fa"
+
+#: ui/widgets/status_bar.py:28
+#, python-brace-format
+msgid "{n}h ago"
+msgid_plural "{n}h ago"
+msgstr[0] "{n} h fa"
+msgstr[1] "{n} h fa"
+
+#: ui/widgets/status_bar.py:255
+msgid "Done"
+msgstr "Fatto"
+
+#: ui/widgets/status_bar.py:255
+#, python-brace-format
+msgid "{name} done"
+msgstr "{name} fatto"
+
+#: ui/widgets/status_bar.py:226
+#, python-brace-format
+msgid "Air: {quality}"
+msgstr "Aria: {quality}"
+
+#: ui/widgets/stream_panel.py:36
+msgid "Open network stream"
+msgstr "Apri flusso di rete"
+
+#: ui/widgets/stream_panel.py:40 ui/widgets/stream_panel.py:139
+msgid "Play"
+msgstr "Riproduci"
+
+#: ui/widgets/stream_panel.py:43
+msgid "Paste"
+msgstr "Incolla"
+
+#: ui/widgets/stream_panel.py:195
+msgid "The clipboard is empty"
+msgstr "Gli appunti sono vuoti"
+
+#: ui/widgets/stream_panel.py:89
+msgid "Saved"
+msgstr "Salvati"
+
+#: ui/widgets/stream_panel.py:96
+msgid "Recent"
+msgstr "Recenti"
+
+#: ui/widgets/stream_panel.py:99
+msgid "Clear list"
+msgstr "Svuota elenco"
+
+#: ui/widgets/stream_panel.py:187
+#, python-brace-format
+msgid "Connecting to {address}..."
+msgstr "Connessione a {address}..."
+
+#: ui/widgets/stream_panel.py:118
+msgid "Addresses you want to keep can be saved in Settings > Streams."
+msgstr "Gli indirizzi da conservare si possono salvare in Impostazioni > Flussi."
+
+#: ui/widgets/stream_panel.py:111
+msgid "Type the address that VLC, ffmpeg or OBS streams to on the other computer, for example:"
+msgstr "Scrivi l'indirizzo verso cui VLC, ffmpeg o OBS trasmettono sull'altro computer, per esempio:"
+
+#: ui/widgets/video_detail.py:55
+msgid "RESET"
+msgstr "AZZERA"
+
+#: ui/widgets/video_detail.py:69
+msgid "DELETE"
+msgstr "ELIMINA"
+
+#: ui/widgets/video_detail.py:204
+msgid "OPEN SERIES"
+msgstr "APRI SERIE"
+
+#: ui/widgets/video_detail.py:167
+msgid "Pick a title from the grid."
+msgstr "Scegli un titolo dalla griglia."
+
+#: ui/widgets/video_detail.py:199
+msgid "Open to pick an episode."
+msgstr "Aprila per scegliere un episodio."
+
+#: ui/widgets/video_detail.py:226
+msgid "GO BACK"
+msgstr "INDIETRO"
+
+#: ui/widgets/video_detail.py:297
+msgid "OPEN FOLDER"
+msgstr "APRI CARTELLA"
+
+#: ui/widgets/video_detail.py:303
+msgid "WATCH AGAIN"
+msgstr "GUARDA DI NUOVO"
+
+#: ui/widgets/video_detail.py:222
+msgid "Return to the parent folder."
+msgstr "Torna alla cartella superiore."
+
+#: ui/widgets/video_detail.py:188
+msgid "ALL WATCHED"
+msgstr "TUTTO VISTO"
+
+#: ui/widgets/video_detail.py:196
+msgid "NOT STARTED"
+msgstr "NON INIZIATO"
+
+#: ui/widgets/video_detail.py:198 ui/widgets/video_grid.py:438
+#, python-brace-format
+msgid "{n} episode"
+msgid_plural "{n} episodes"
+msgstr[0] "{n} episodio"
+msgstr[1] "{n} episodi"
+
+#: ui/widgets/video_detail.py:285
+#, python-brace-format
+msgid "Director: {name}"
+msgstr "Regia: {name}"
+
+#: ui/widgets/video_detail.py:287
+#, python-brace-format
+msgid "Cast: {names}"
+msgstr "Cast: {names}"
+
+#: ui/widgets/video_detail.py:256
+#, python-brace-format
+msgid "STOPPED AT {position} OF {duration}"
+msgstr "FERMATO A {position} DI {duration}"
+
+#: ui/widgets/video_detail.py:260
+#, python-brace-format
+msgid "STOPPED AT {position}"
+msgstr "FERMATO A {position}"
+
+#: ui/widgets/video_detail.py:192
+#, python-brace-format
+msgid "{watched} OF {total} WATCHED"
+msgstr "{watched} DI {total} VISTI"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "January"
+msgstr "gennaio"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "February"
+msgstr "febbraio"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "March"
+msgstr "marzo"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "April"
+msgstr "aprile"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "May"
+msgstr "maggio"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "June"
+msgstr "giugno"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "July"
+msgstr "luglio"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "August"
+msgstr "agosto"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "September"
+msgstr "settembre"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "October"
+msgstr "ottobre"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "November"
+msgstr "novembre"
+
+#: core/i18n.py
+msgctxt "month in a date"
+msgid "December"
+msgstr "dicembre"

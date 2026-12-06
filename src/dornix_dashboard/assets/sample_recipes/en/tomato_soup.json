@@ -1,0 +1,45 @@
+{
+  "title": "Tomato soup",
+  "time": "35 min",
+  "serves": 4,
+  "tags": "soup, lunch",
+  "ingredients": [
+    {
+      "amount": 1,
+      "name": "onion"
+    },
+    {
+      "amount": 2,
+      "unit": "cloves",
+      "name": "garlic"
+    },
+    {
+      "amount": 2,
+      "unit": "tbsp",
+      "name": "olive oil"
+    },
+    {
+      "amount": 800,
+      "unit": "g",
+      "name": "canned tomatoes"
+    },
+    {
+      "amount": 500,
+      "unit": "ml",
+      "name": "vegetable stock"
+    },
+    {
+      "amount": 1,
+      "unit": "tsp",
+      "name": "sugar"
+    },
+    "salt, pepper",
+    "basil"
+  ],
+  "steps": [
+    "Soften the chopped onion in the oil for 5 min, add the garlic for 1 min.",
+    "Add the tomatoes, stock and sugar and simmer for 20 min.",
+    "Blend until smooth, season and serve with basil."
+  ],
+  "notes": "A spoon of cream on top makes it richer."
+}
