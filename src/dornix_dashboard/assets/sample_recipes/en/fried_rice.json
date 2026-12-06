@@ -1,0 +1,44 @@
+{
+  "title": "Egg fried rice",
+  "time": "20 min",
+  "serves": 2,
+  "tags": "dinner, quick",
+  "ingredients": [
+    {
+      "amount": 300,
+      "unit": "g",
+      "name": "cooked rice, cold"
+    },
+    {
+      "amount": 2,
+      "name": "eggs"
+    },
+    {
+      "amount": 150,
+      "unit": "g",
+      "name": "frozen peas and carrots"
+    },
+    {
+      "amount": 2,
+      "name": "spring onions"
+    },
+    {
+      "amount": 2,
+      "unit": "tbsp",
+      "name": "soy sauce"
+    },
+    {
+      "amount": 2,
+      "unit": "tbsp",
+      "name": "vegetable oil"
+    }
+  ],
+  "steps": [
+    "Heat the oil in a large pan or wok over high heat.",
+    "Fry the vegetables for 3 min.",
+    "Push them aside, scramble the eggs in the pan for 1 min.",
+    "Add the rice and soy sauce and stir-fry for 4 min until hot.",
+    "Top with sliced spring onions."
+  ],
+  "notes": "Day-old rice works best."
+}

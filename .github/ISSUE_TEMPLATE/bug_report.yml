@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Python 3 (main branch, pipx or pip)
+        - Python 2.7 (py27 branch, install.sh, setup.py or pip --user)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: dornix-dashboard version
+      description: Output of `dornix-dashboard --version`
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System
+      description: Python version (exact, e.g. 2.7.3), VLC version, Pillow or PIL version, OS and release. The System screen of the dashboard shows most of it.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or diagnostic output
+      description: >-
+        The end of dashboard.log (`dornix-dashboard --paths` shows where it is), or the output of
+        `--check-sound` / `--check-weather`. Remove API keys and coordinates first.
+      render: text

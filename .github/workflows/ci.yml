@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "ruff>=0.6"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.9", "3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # The suite uses headless stand-ins for tkinter and python-vlc, so
+      # neither a display nor VLC is needed on the runner.
+      - run: pip install pytest Pillow icalendar recurring-ical-events
+      - run: python -m pytest -q
+
+  pipx:
+    name: pipx install, run, uninstall
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pipx
+      - name: Install into a fresh home folder and check what it touches
+        run: |
+          export HOME=$(mktemp -d)
+          export PIPX_HOME="$HOME/.local/share/pipx" PIPX_BIN_DIR="$HOME/.local/bin"
+          pipx install .
+          "$HOME/.local/bin/dornix-dashboard" --version
+          "$HOME/.local/bin/dornix-dashboard" --paths
+          "$HOME/.local/bin/dornix-dashboard-selftest"
+          "$HOME/.local/bin/dornix-dashboard" --init-config
+          test -f "$HOME/.config/dornix-dashboard/config.py"
+          pipx uninstall dornix-dashboard
+          test ! -e "$HOME/.local/bin/dornix-dashboard"
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - name: The wheel carries translations, sample recipes and licences
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          for wanted in ("dornix_dashboard/core/locale/ru.po",
+                         "dornix_dashboard/assets/sample_recipes/en/pancakes.json",
+                         "dornix_dashboard/core/vendor/LICENSE-python-vlc.txt"):
+              assert wanted in names, wanted
+          print(len(names), "files in the wheel")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/

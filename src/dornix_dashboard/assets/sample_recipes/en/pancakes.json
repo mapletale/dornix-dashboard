@@ -1,0 +1,45 @@
+{
+  "title": "Pancakes",
+  "time": "30 min",
+  "serves": 4,
+  "tags": "breakfast",
+  "ingredients": [
+    {
+      "amount": 200,
+      "unit": "g",
+      "name": "flour"
+    },
+    {
+      "amount": 2,
+      "unit": "tsp",
+      "name": "baking powder"
+    },
+    {
+      "amount": 1,
+      "unit": "tbsp",
+      "name": "sugar"
+    },
+    "a pinch of salt",
+    {
+      "amount": 1,
+      "name": "egg"
+    },
+    {
+      "amount": 300,
+      "unit": "ml",
+      "name": "milk"
+    },
+    {
+      "amount": 30,
+      "unit": "g",
+      "name": "melted butter"
+    }
+  ],
+  "steps": [
+    "Mix the flour, baking powder, sugar and salt in a bowl.",
+    "Whisk the egg with the milk and butter, then stir into the flour until just combined.",
+    "Let the batter rest for 5 min.",
+    "Cook ladlefuls in a lightly oiled pan for 2 min on each side, until golden."
+  ],
+  "notes": "Serve with maple syrup, honey or fruit."
+}

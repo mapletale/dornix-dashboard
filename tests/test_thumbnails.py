@@ -1,0 +1,74 @@
+import os
+
+import pytest
+
+from dornix_dashboard.core import thumbnails as th
+from helpers import touch, wait_for
+
+
+@pytest.fixture
+def cache(sandbox, monkeypatch):
+    monkeypatch.setattr(th, "HAS_IMAGING", True)
+    monkeypatch.setattr(th, "HAS_IMAGETK", True)
+    return th.ThumbnailCache(cache_dir=str(sandbox / "thumbs"))
+
+
+def test_build_happens_in_background_and_dedups(cache, sandbox):
+    built = []
+    cache.ensure_cached = lambda src, w, h, d=False: built.append(src) or "/x.png"
+    src = touch(sandbox, "poster.jpg")
+    ready = []
+    assert cache.get(src, 10, 10, on_ready=lambda: ready.append(1)) is None
+    assert wait_for(lambda: ready)
+    assert built[0] == src
+    done = []
+    cache.warm([src, src, None], 10, 10, on_done=done.append)
+    assert wait_for(lambda: done)
+    assert done == [2]
+
+
+def test_memory_cache_is_bounded(cache):
+    for i in range(th.MEMORY_LIMIT + 10):
+        cache._remember(i, object())
+    assert len(cache._memory) == th.MEMORY_LIMIT
+
+
+@pytest.mark.skipif(not th.Image, reason="Pillow not installed")
+def test_real_poster_is_cropped_to_cell(sandbox):
+    from PIL import Image
+
+    src = str(sandbox / "poster.png")
+    Image.new("RGB", (600, 900), "red").save(src)
+    cache = th.ThumbnailCache(cache_dir=str(sandbox / "thumbs"))
+    out = cache.ensure_cached(src, 160, 120)
+    assert out and os.path.exists(out)
+    with Image.open(out) as result:
+        assert result.size == (160, 120)
+    dimmed = cache.ensure_cached(src, 160, 120, True)
+    assert dimmed != out and os.path.exists(dimmed)
+
+
+def test_resampling_filter_on_every_pil_generation():
+    from dornix_dashboard.core.thumbnails import resampling_filter
+
+    class Old:  # PIL 1.1.7 / Pillow < 2.7: ANTIALIAS only
+        ANTIALIAS, BICUBIC = 1, 3
+
+    class Middle:  # Pillow 2.7 - 9.0
+        LANCZOS = ANTIALIAS = 1
+        BICUBIC = 3
+
+    class New:  # Pillow >= 10: Image.Resampling, no ANTIALIAS
+        class Resampling:
+            LANCZOS, BICUBIC = "lanczos", "bicubic"
+
+        BICUBIC = 3
+
+    class Bare:
+        BICUBIC = 3
+
+    assert resampling_filter(Old, "LANCZOS", "ANTIALIAS") == 1
+    assert resampling_filter(Middle, "LANCZOS", "ANTIALIAS") == 1
+    assert resampling_filter(New, "LANCZOS", "ANTIALIAS") == "lanczos"
+    assert resampling_filter(Bare, "LANCZOS", "ANTIALIAS") == 3
+    assert resampling_filter(None, "LANCZOS") is None

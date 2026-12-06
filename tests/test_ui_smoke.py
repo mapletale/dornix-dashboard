@@ -1,0 +1,217 @@
+"""Build the whole interface on the headless Tk stand-in and drive it.
+
+This does not check pixels; it catches wiring mistakes (a missing comma, a
+renamed method, a callback on the wrong thread) that only show up when the
+screens are actually created and used.
+"""
+
+import time
+import tkinter
+
+import pytest
+
+from dornix_dashboard import config
+from dornix_dashboard.core import mainthread
+from dornix_dashboard.core import theme as T
+from helpers import touch
+
+
+@pytest.fixture
+def app(sandbox, monkeypatch):
+    touch(config.MOVIES_DIR, "F/f.mkv")
+    touch(config.MUSIC_DIR, "a.mp3")
+    touch(config.RECIPES_DIR, "bad.json", "{bad")
+    from dornix_dashboard.core import global_hotkey as gh
+
+    monkeypatch.setattr(gh.GlobalHotkeyManager, "start", lambda self: None)
+    monkeypatch.setattr(gh.GlobalHotkeyManager, "stop", lambda self: None)
+    from dornix_dashboard.core import mixer
+
+    monkeypatch.setattr(mixer, "installed_backends", list)
+    from dornix_dashboard.ui.app import Dashboard
+
+    del tkinter.ERRORS[:]
+    dashboard = Dashboard(log_path=str(sandbox / "x.log"))
+    tkinter.run_after(2)
+    yield dashboard
+    try:
+        dashboard.shutdown(run_exit_command=False)
+    except SystemExit:
+        pass
+    assert not tkinter.ERRORS, f"exceptions in Tk callbacks: {tkinter.ERRORS!r}"
+
+
+def settle():
+    tkinter.run_after(2)
+    time.sleep(0.05)
+    mainthread.drain()
+    tkinter.run_after(1)
+
+
+def test_every_screen_builds(app):
+    for key in config.ENABLED_VIEWS:
+        app.show_view(key)
+        settle()
+        assert key in app.views
+
+
+def test_volume_buttons_hidden_without_mixer(app):
+    assert app.volume is None
+
+
+def test_music_then_radio_then_video(app):
+    app.show_view("music")
+    settle()
+    music_view = app.views["music"]
+    music_view.play_index(0)
+    mainthread.drain()
+    assert app.engine.source == "music"
+    app.show_view("radio")
+    settle()
+    if config.RADIO_STATIONS:
+        app.views["radio"].play_default()
+        mainthread.drain()
+        assert app.engine.source == "radio"
+    app.show_view("video")
+    settle()
+    video_view = app.views["video"]
+    video_view.manager.scan_library()
+    film = video_view.manager.list_category("Movies")[0]
+    video_view._activate_item(film)
+    mainthread.drain()
+    assert app.video_player.is_active()
+    assert app.engine.source is None  # audio stopped for the film
+    app._hotkey_pause()
+    assert app.video_player.is_paused()
+    app._hotkey_stop()
+    mainthread.drain()
+    assert not app.video_player.is_active()
+
+
+def test_broken_recipe_shows_warning(app):
+    app.show_view("recipes")
+    settle()
+    view = app.views["recipes"]
+    view.edit_recipe()
+    assert "not valid JSON" in view.warning_label._cfg.get("text", "")
+
+
+def test_timer_finishes_and_chip_dismisses(app):
+    timer_id = app.timers.start_preset(0)
+    app.timers.tick(app.timers.timers[timer_id].deadline + 1)
+    mainthread.drain()
+    running = app.timers.get_running()
+    assert running and running[0]["finished"]
+    app._on_timer_chip(running[0])
+    assert not app.timers.get_running()
+
+
+def test_grid_alphabet_and_paging(app):
+    app.show_view("video")
+    settle()
+    grid = app.views["video"].grid
+    items = [
+        {"path": f"/p/{i}", "name": name, "type": "file", "watched": i % 2, "image": None}
+        for i, name in enumerate(["Альфа", "Бета", "Alpha", "Beta", "9 songs"] * 8)
+    ]
+    grid.set_items(items, alphabetical=True)
+    assert {"A", "B", "А", "Б"} <= set(grid.letter_buttons)
+    grid.next_page()
+    grid.select_path("/p/9")
+    assert grid.total_pages >= 1
+
+
+def test_key_helpers():
+    from dornix_dashboard.ui.app import parse_size, tk_key_sequence
+
+    assert tk_key_sequence("Control+space") == "<Control-KeyPress-space>"
+    assert tk_key_sequence("Hyper+x") is None
+    assert parse_size("1366x768") == (1366, 768)
+    assert parse_size("junk") is None
+
+
+@pytest.mark.parametrize("size", ["800x480", "1366x768", "1920x1080", "3840x2160", "1080x1920"])
+def test_layout_scales_to_any_screen(size):
+    from dornix_dashboard.core import theme
+    from dornix_dashboard.ui.app import parse_size
+
+    width, height = parse_size(size)
+    theme.init(width, height)
+    assert theme.SCALE > 0
+    assert theme.GRID_COLS >= 2 and theme.GRID_ROWS >= 1
+
+
+def test_stream_tab_plays_remembers_and_reports_errors(app, monkeypatch):
+    from dornix_dashboard.ui.views.video_view import TAB_MOVIES, TAB_STREAM
+
+    monkeypatch.setattr(config, "STREAM_URLS", [("PC", "http://pc:8080/s")], raising=False)
+    app.show_view("video")
+    settle()
+    view = app.views["video"]
+    view.switch_tab(TAB_STREAM)
+    settle()
+    panel = view.stream_panel
+    assert panel.winfo_ismapped() and not view.grid.winfo_ismapped()
+
+    panel.url_var.set("file:///x.mkv")
+    panel.play_typed()
+    assert panel.status.cget("fg") == T.WARNING and not app.video_player.is_active()
+
+    panel.url_var.set("192.168.1.5:8080/live")
+    panel.play_typed()
+    mainthread.drain()
+    assert app.video_player.is_active()
+    assert app.video_player.current_path == "http://192.168.1.5:8080/live"
+    assert view.stream_history.recent()[0]["url"] == "http://192.168.1.5:8080/live"
+
+    app._hotkey_stop()
+    mainthread.drain()
+    assert not app.video_player.is_active()
+
+    # One that worked stays listed when it fails later; a new one that
+    # never played is dropped again.
+    view.play_stream("http://192.168.1.5:8080/live")
+    app.video_player.player.em.fire("error")
+    mainthread.drain()
+    assert panel.status.cget("fg") == T.WARNING
+    view.play_stream("http://typo:8080/x")
+    app.video_player.player.em.fire("error")
+    mainthread.drain()
+    assert [i["url"] for i in view.stream_history.recent()] == ["http://192.168.1.5:8080/live"]
+
+    # A saved address is not copied into the recent list.
+    view.play_stream("http://pc:8080/s", "PC")
+    assert [i["url"] for i in view.stream_history.recent()] == ["http://192.168.1.5:8080/live"]
+    app._hotkey_stop()
+    mainthread.drain()
+
+    view.switch_tab(TAB_MOVIES)
+    settle()
+    assert not panel.winfo_ismapped() and view.grid.winfo_ismapped()
+
+
+def test_timer_band_disappears_when_the_last_timer_closes(app):
+    """Regression: an empty black band stayed above the tiles."""
+    app.show_view("timers")
+    settle()
+    view = app.views["timers"]
+    view.refresh()
+    assert not view.active_area.winfo_ismapped()
+    view._start_preset(0)
+    assert view.active_area.winfo_ismapped() and view.active_area.winfo_children()
+    view._stop_all()
+    assert not view.active_area.winfo_ismapped()
+
+
+def test_close_and_exit_buttons_are_in_the_system_header(app):
+    """Regression: at 1024x600 they were pushed off the bottom of the card."""
+    app.show_view("system")
+    settle()
+    view = app.views["system"]
+    header = view.winfo_children()[0]
+    from dornix_dashboard.ui.components import Button
+
+    captions = [
+        child.label.cget("text") for child in header.winfo_children() if isinstance(child, Button)
+    ]
+    assert "Close dashboard" in captions
