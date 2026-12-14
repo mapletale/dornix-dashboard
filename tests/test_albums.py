@@ -11,6 +11,9 @@ from helpers import touch, wait_for
 from dornix_dashboard.core import albums as al
 from dornix_dashboard.core import album_art, music
 from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.thumbnails import Image
+
+needs_pillow = pytest.mark.skipif(not Image, reason="Pillow not installed")
 
 
 # -- names ----------------------------------------------------------------------
@@ -211,6 +214,7 @@ def test_files_without_pictures(sandbox):
 
 # -- square covers --------------------------------------------------------------------
 
+@needs_pillow
 def test_covers_are_squared_and_cached(sandbox):
     from PIL import Image
 
@@ -226,6 +230,7 @@ def test_covers_are_squared_and_cached(sandbox):
         assert 100 < red < 160 and green < 10  # half-transparent red on black
 
 
+@needs_pillow
 def test_cover_from_tags_is_extracted_once(sandbox):
     from io import BytesIO
 
