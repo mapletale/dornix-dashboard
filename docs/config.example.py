@@ -77,6 +77,8 @@ FULLSCREEN = True
 # VIDEO_SUBTITLE_LANGUAGE = "en"    # "" = subtitles off unless chosen
 # SUBTITLE_ENCODING = "cp1251"      # for old .srt files
 # MUSIC_REPEAT = "all"              # "off", "all" or "one"
+# MUSIC_ALBUM_TAP = "open"          # a tap on a cover only opens the album
+# MUSIC_ALBUM_SORT = "recent"       # newest albums first ("name" = A-Z)
 
 # --- Network streams (Video > STREAM) ----------------------------------------
 # STREAM_URLS = [

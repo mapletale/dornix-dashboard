@@ -225,7 +225,7 @@ msgstr "Ricette"
 msgid "Shopping list"
 msgstr "Lista della spesa"
 
-#: core/settings_store.py:57 core/settings_store.py:667
+#: core/settings_store.py:57 core/settings_store.py:676
 msgid "Timers"
 msgstr "Timer"
 
@@ -281,19 +281,19 @@ msgstr "Audio"
 msgid "Playback"
 msgstr "Riproduzione"
 
-#: core/settings_store.py:973
+#: core/settings_store.py:982
 msgid "At least one timer"
 msgstr "Almeno un timer"
 
-#: core/settings_store.py:1034
+#: core/settings_store.py:1043
 msgid "Cannot be empty"
 msgstr "Non può essere vuoto"
 
-#: core/settings_store.py:1146
+#: core/settings_store.py:1155
 msgid "The start screen must be one of the screens shown"
 msgstr "La schermata iniziale deve essere una di quelle mostrate"
 
-#: core/settings_store.py:1161
+#: core/settings_store.py:1170
 msgid "Folder not found (an unmounted share is fine)"
 msgstr "Cartella non trovata (una condivisione non montata va bene)"
 
@@ -301,51 +301,51 @@ msgstr "Cartella non trovata (una condivisione non montata va bene)"
 msgid "System language"
 msgstr "Lingua di sistema"
 
-#: core/settings_store.py:697 ui/views/video_view.py:157
+#: core/settings_store.py:706 ui/views/video_view.py:157
 msgid "Keys"
 msgstr "Tasti"
 
-#: core/settings_store.py:715
+#: core/settings_store.py:724
 msgid "Session"
 msgstr "Sessione"
 
-#: core/settings_store.py:895
+#: core/settings_store.py:904
 msgid "Use width x height, e.g. 1280x720, or auto"
 msgstr "Usa larghezza x altezza, es. 1280x720, oppure auto"
 
-#: core/settings_store.py:897
+#: core/settings_store.py:906
 msgid "Use width x height, e.g. 1280x720"
 msgstr "Usa larghezza x altezza, es. 1280x720"
 
-#: core/settings_store.py:906
+#: core/settings_store.py:915
 msgid "A whole number is needed"
 msgstr "Serve un numero intero"
 
-#: core/settings_store.py:1022
+#: core/settings_store.py:1031
 msgid "Pick one of the options"
 msgstr "Scegli una delle opzioni"
 
-#: core/settings_store.py:1027
+#: core/settings_store.py:1036
 msgid "Pick at least one"
 msgstr "Scegline almeno una"
 
-#: core/settings_store.py:1062
+#: core/settings_store.py:1071
 msgid "Latitude -90..90, longitude -180..180"
 msgstr "Latitudine -90..90, longitudine -180..180"
 
-#: core/settings_store.py:1091
+#: core/settings_store.py:1100
 msgid "At least one number"
 msgstr "Almeno un numero"
 
-#: core/settings_store.py:1119
+#: core/settings_store.py:1128
 msgid "Hours:minutes, e.g. 22:30"
 msgstr "Ore:minuti, es. 22:30"
 
-#: core/settings_store.py:1124
+#: core/settings_store.py:1133
 msgid "A colour such as #7A3B32"
 msgstr "Un colore come #7A3B32"
 
-#: core/settings_store.py:1128
+#: core/settings_store.py:1137
 msgid "Codes separated by commas, e.g. ru,en"
 msgstr "Codici separati da virgole, es. it,en"
 
@@ -798,162 +798,166 @@ msgid "Album covers"
 msgstr "Copertine degli album"
 
 #: core/settings_store.py:657
+msgid "Tap on an album"
+msgstr "Tocco su un album"
+
+#: core/settings_store.py:666
 msgid "VLC folder"
 msgstr "Cartella di VLC"
 
-#: core/settings_store.py:658
+#: core/settings_store.py:667
 msgid "Only for a VLC unpacked by hand. Empty = the vlc/ folder in the project, else the installed VLC."
 msgstr "Solo per un VLC estratto a mano. Vuoto = la cartella vlc/ del progetto, altrimenti il VLC installato."
 
-#: core/settings_store.py:672
+#: core/settings_store.py:681
 msgid "Timer tiles"
 msgstr "Pulsanti dei timer"
 
-#: core/settings_store.py:673
+#: core/settings_store.py:682
 msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
 msgstr "Uno per riga: minuti, oppure minuti | nome, es. 4 | Uova alla coque."
 
-#: core/settings_store.py:678
+#: core/settings_store.py:687
 msgid "Names for custom timers"
 msgstr "Nomi per i timer personalizzati"
 
-#: core/settings_store.py:679
+#: core/settings_store.py:688
 msgid "One per line. Empty = the built-in list."
 msgstr "Uno per riga. Vuoto = l'elenco predefinito."
 
-#: core/settings_store.py:682
+#: core/settings_store.py:691
 msgid "Timers at once"
 msgstr "Timer contemporanei"
 
-#: core/settings_store.py:683
+#: core/settings_store.py:692
 msgid "Alarm repeats"
 msgstr "Ripetizioni della sveglia"
 
-#: core/settings_store.py:687
+#: core/settings_store.py:696
 msgid "Beep on timer buttons"
 msgstr "Bip sui pulsanti dei timer"
 
-#: core/settings_store.py:688
+#: core/settings_store.py:697
 msgid "A short beep when a timer starts, stops or pauses."
 msgstr "Un breve bip quando un timer parte, si ferma o va in pausa."
 
-#: core/settings_store.py:913
+#: core/settings_store.py:922
 #, python-brace-format
 msgid "At least {n}"
 msgstr "Almeno {n}"
 
-#: core/settings_store.py:915
+#: core/settings_store.py:924
 #, python-brace-format
 msgid "At most {n}"
 msgstr "Al massimo {n}"
 
-#: core/settings_store.py:1048
+#: core/settings_store.py:1057
 msgid "auto, or a number such as 1.25"
 msgstr "auto, oppure un numero come 1.25"
 
-#: core/settings_store.py:1060
+#: core/settings_store.py:1069
 msgid "Two numbers: latitude, longitude"
 msgstr "Due numeri: latitudine, longitudine"
 
-#: core/settings_store.py:699
+#: core/settings_store.py:708
 msgid "Keyboard shortcuts"
 msgstr "Scorciatoie da tastiera"
 
-#: core/settings_store.py:703
+#: core/settings_store.py:712
 msgid "Also while a video has focus"
 msgstr "Anche quando un video ha il focus"
 
-#: core/settings_store.py:704
+#: core/settings_store.py:713
 msgid "Needs xbindkeys (X11)."
 msgstr "Richiede xbindkeys (X11)."
 
-#: core/settings_store.py:709
+#: core/settings_store.py:718
 msgid "Shortcuts"
 msgstr "Scorciatoie"
 
-#: core/settings_store.py:710
+#: core/settings_store.py:719
 msgid "One per line: keys = action. Modifiers: Control, Shift, Alt, Super."
 msgstr "Una per riga: tasti = azione. Modificatori: Control, Shift, Alt, Super."
 
-#: core/settings_store.py:717
+#: core/settings_store.py:726
 msgid "Keep the screen on"
 msgstr "Tieni lo schermo acceso"
 
-#: core/settings_store.py:721
+#: core/settings_store.py:730
 msgid "Exit session command"
 msgstr "Comando per uscire dalla sessione"
 
-#: core/settings_store.py:722
+#: core/settings_store.py:731
 msgid "Adds an Exit session button, e.g. i3-msg exit."
 msgstr "Aggiunge un pulsante Esci dalla sessione, es. i3-msg exit."
 
-#: core/settings_store.py:728
+#: core/settings_store.py:737
 msgid "Plugins folder"
 msgstr "Cartella dei plugin"
 
-#: core/settings_store.py:729
+#: core/settings_store.py:738
 msgid "Your own provider modules (*.py). Empty = data folder/plugins."
 msgstr "I tuoi moduli provider (*.py). Vuoto = cartella dati/plugins."
 
-#: core/settings_store.py:735
+#: core/settings_store.py:744
 msgid "Extra translations folder"
 msgstr "Cartella traduzioni aggiuntive"
 
-#: core/settings_store.py:736
+#: core/settings_store.py:745
 msgid "Your own .po files, used before the built-in ones."
 msgstr "I tuoi file .po, usati prima di quelli integrati."
 
-#: core/settings_store.py:929
+#: core/settings_store.py:938
 #, python-brace-format
 msgid "Line {n}: use keys = action"
 msgstr "Riga {n}: usa tasti = azione"
 
-#: core/settings_store.py:936
+#: core/settings_store.py:945
 #, python-brace-format
 msgid "Line {n}: keys look like Control+q or Control+Shift+Right"
 msgstr "Riga {n}: i tasti si scrivono come Control+q o Control+Shift+Right"
 
-#: core/settings_store.py:940
+#: core/settings_store.py:949
 #, python-brace-format
 msgid "Line {n}: unknown action '{action}'. Known: {known}"
 msgstr "Riga {n}: azione sconosciuta '{action}'. Note: {known}"
 
-#: core/settings_store.py:945
+#: core/settings_store.py:954
 #, python-brace-format
 msgid "Line {n}: {keys} is used twice"
 msgstr "Riga {n}: {keys} è usato due volte"
 
-#: core/settings_store.py:1000
+#: core/settings_store.py:1009
 #, python-brace-format
 msgid "Line {n}: use time | days | station"
 msgstr "Riga {n}: usa ora | giorni | stazione"
 
-#: core/settings_store.py:1006
+#: core/settings_store.py:1015
 #, python-brace-format
 msgid "Line {n}: use time | days | station, e.g. 07:00 | 1-5 | Jazz"
 msgstr "Riga {n}: usa ora | giorni | stazione, es. 07:00 | 1-5 | Jazz"
 
-#: core/settings_store.py:969
+#: core/settings_store.py:978
 #, python-brace-format
 msgid "Line {n}: from 0.1 to 1440 minutes"
 msgstr "Riga {n}: da 0.1 a 1440 minuti"
 
-#: core/settings_store.py:988
+#: core/settings_store.py:997
 #, python-brace-format
 msgid "Line {n}: {reason}"
 msgstr "Riga {n}: {reason}"
 
-#: core/settings_store.py:1076
+#: core/settings_store.py:1085
 #, python-brace-format
 msgid "Unknown: {item}. Known: {known}"
 msgstr "Sconosciuto: {item}. Noti: {known}"
 
-#: core/settings_store.py:1097 core/settings_store.py:1100
+#: core/settings_store.py:1106 core/settings_store.py:1109
 #, python-brace-format
 msgid "Line {n}: use Name | address"
 msgstr "Riga {n}: usa Nome | indirizzo"
 
-#: core/settings_store.py:1109
+#: core/settings_store.py:1118
 #, python-brace-format
 msgid "Not a VLC option: {item}"
 msgstr "Non è un'opzione di VLC: {item}"
@@ -995,24 +999,32 @@ msgid "On"
 msgstr "Attivato"
 
 #: core/settings_store.py:648
-msgid "Whole folder"
-msgstr "Cartella intera"
+msgid "Whole album"
+msgstr "Tutto l’album"
 
 #: core/settings_store.py:649
 msgid "One track"
 msgstr "Un brano"
 
-#: core/settings_store.py:967
+#: core/settings_store.py:659
+msgid "Play it and show the tracks"
+msgstr "Riprodurlo e mostrare i brani"
+
+#: core/settings_store.py:660
+msgid "Only show the tracks"
+msgstr "Mostrare solo i brani"
+
+#: core/settings_store.py:976
 #, python-brace-format
 msgid "Line {n}: minutes, or minutes | name"
 msgstr "Riga {n}: minuti, oppure minuti | nome"
 
-#: core/settings_store.py:1071
+#: core/settings_store.py:1080
 #, python-brace-format
 msgid "Not an address: {item}"
 msgstr "Non è un indirizzo: {item}"
 
-#: core/settings_store.py:1087
+#: core/settings_store.py:1096
 #, python-brace-format
 msgid "Not a whole number: {item}"
 msgstr "Non è un numero intero: {item}"
@@ -1200,7 +1212,7 @@ msgstr "NOTIZIE"
 msgid "VIDEO"
 msgstr "VIDEO"
 
-#: ui/app.py:111 ui/views/music_view.py:110
+#: ui/app.py:111 ui/views/music_view.py:131
 msgid "MUSIC"
 msgstr "MUSICA"
 
@@ -1269,100 +1281,127 @@ msgstr "Ancora nessun titolo"
 msgid "News are turned off"
 msgstr "Le notizie sono disattivate"
 
-#: ui/views/music_view.py:31
+#: ui/views/music_view.py:45
 msgid "Repeat off"
 msgstr "Ripetizione disattivata"
 
-#: ui/views/music_view.py:31
+#: ui/views/music_view.py:45
 msgid "Repeat all"
 msgstr "Ripeti tutto"
 
-#: ui/views/music_view.py:31
+#: ui/views/music_view.py:45
 msgid "Repeat one"
 msgstr "Ripeti uno"
 
-#: ui/views/music_view.py:212
-msgid "Now playing"
-msgstr "In riproduzione"
+#: ui/views/music_view.py:47
+msgid "A-Z"
+msgstr "A–Z"
 
-#: ui/views/music_view.py:385 ui/views/video_view.py:784
-msgid "Scanning..."
-msgstr "Scansione..."
+#: ui/views/music_view.py:47
+msgid "Newest"
+msgstr "Recenti"
 
-#: ui/views/music_view.py:660 ui/views/music_view.py:670
-msgid "Delete track"
-msgstr "Elimina brano"
+#: ui/views/music_view.py:165 ui/views/music_view.py:519 ui/views/music_view.py:519 ui/views/music_view.py:553
+msgid "Favourites"
+msgstr "Preferiti"
 
-#: ui/views/music_view.py:141
+#: ui/views/music_view.py:173 ui/views/music_view.py:553
 msgid "All tracks"
 msgstr "Tutti i brani"
 
-#: ui/views/music_view.py:383
-msgid "Reading the music folder..."
-msgstr "Lettura della cartella musica..."
+#: ui/views/music_view.py:223
+msgid "Albums"
+msgstr "Album"
 
-#: ui/views/music_view.py:534
-msgid "Shuffle on"
-msgstr "Casuale attivo"
+#: ui/views/music_view.py:241
+msgid "Listen"
+msgstr "Ascolta"
 
-#: ui/views/music_view.py:534
-msgid "Shuffle off"
-msgstr "Casuale disattivo"
+#: ui/views/music_view.py:298
+msgid "Now playing"
+msgstr "In riproduzione"
 
-#: ui/views/music_view.py:136 ui/views/recipes_view.py:68
-msgid "Reload"
-msgstr "Ricarica"
+#: ui/views/music_view.py:399
+msgid "Favourite"
+msgstr "Preferito"
 
-#: ui/views/music_view.py:304
-msgid "File"
-msgstr "File"
-
-#: ui/views/music_view.py:314 ui/views/recipes_view.py:100
-msgid "Delete"
-msgstr "Elimina"
-
-#: ui/views/music_view.py:342 ui/views/video_view.py:431
+#: ui/views/music_view.py:505 ui/views/music_view.py:571 ui/views/video_view.py:431
 msgid "Nothing matches"
 msgstr "Nessuna corrispondenza"
 
-#: ui/views/music_view.py:557
+#: ui/views/music_view.py:729 ui/views/music_view.py:495 ui/views/music_view.py:554
+msgid "Unsorted"
+msgstr "Senza album"
+
+#: ui/views/music_view.py:1005 ui/views/music_view.py:1016
+msgid "Delete track"
+msgstr "Elimina brano"
+
+#: ui/views/music_view.py:509 ui/views/music_view.py:575
+msgid "No music here"
+msgstr "Qui non c'è musica"
+
+#: ui/views/music_view.py:665 ui/views/music_view.py:668
+msgid "Reading the music folder..."
+msgstr "Lettura della cartella musica..."
+
+#: ui/views/music_view.py:771
+msgid "Shuffle on"
+msgstr "Casuale attivo"
+
+#: ui/views/music_view.py:771
+msgid "Shuffle off"
+msgstr "Casuale disattivo"
+
+#: ui/views/music_view.py:157 ui/views/recipes_view.py:68
+msgid "Reload"
+msgstr "Ricarica"
+
+#: ui/views/music_view.py:246
+msgid "Shuffle"
+msgstr "Casuale"
+
+#: ui/views/music_view.py:407 ui/views/recipes_view.py:100
+msgid "Delete"
+msgstr "Elimina"
+
+#: ui/views/music_view.py:560 ui/widgets/album_grid.py:371
+#, python-brace-format
+msgid "{count} track"
+msgid_plural "{count} tracks"
+msgstr[0] "{count} brano"
+msgstr[1] "{count} brani"
+
+#: ui/views/music_view.py:573
+msgid "No favourites yet - star a track to add it"
+msgstr "Ancora nessun preferito: metti la stella a un brano per aggiungerlo"
+
+#: ui/views/music_view.py:847
 msgid "Could not play this file"
 msgstr "Impossibile riprodurre questo file"
 
-#: ui/views/music_view.py:661
+#: ui/views/music_view.py:1006
 #, python-brace-format
 msgid "Delete permanently?\n\n{name}"
 msgstr "Eliminare definitivamente?\n\n{name}"
 
-#: ui/views/music_view.py:117 ui/views/video_view.py:129 ui/widgets/dropdown.py:95
+#: ui/views/music_view.py:138 ui/views/video_view.py:129 ui/widgets/dropdown.py:95
 msgid "Search"
 msgstr "Cerca"
 
-#: ui/views/music_view.py:309
-msgid "Favourite"
-msgstr "Preferito"
+#: ui/views/music_view.py:507
+#, python-brace-format
+msgid "Music folder not found: {path}"
+msgstr "Cartella musica non trovata: {path}"
 
-#: ui/views/music_view.py:344
-msgid "No favourites yet - star a track to add it"
-msgstr "Ancora nessun preferito: metti la stella a un brano per aggiungerlo"
-
-#: ui/views/music_view.py:413
+#: ui/views/music_view.py:699
 #, python-brace-format
 msgid "{track}\n(press play to continue from {time})"
 msgstr "{track}\n(premi play per continuare da {time})"
 
-#: ui/views/music_view.py:670
+#: ui/views/music_view.py:1016
 msgid "Could not delete this file."
 msgstr "Impossibile eliminare questo file."
-
-#: ui/views/music_view.py:348
-msgid "No music here"
-msgstr "Qui non c'è musica"
-
-#: ui/views/music_view.py:346
-#, python-brace-format
-msgid "Music folder not found: {path}"
-msgstr "Cartella musica non trovata: {path}"
 
 #: ui/views/radio_view.py:128
 msgid "The stream stopped - check the network or try again"
@@ -1898,6 +1937,10 @@ msgstr "La riproduzione video è disattivata: VLC non trovato (vedi la schermata
 msgid "Could not start the player"
 msgstr "Impossibile avviare il lettore"
 
+#: ui/views/video_view.py:784
+msgid "Scanning..."
+msgstr "Scansione..."
+
 #: ui/views/video_view.py:108 ui/views/video_view.py:417 ui/views/video_view.py:417
 msgid "CONTINUE"
 msgstr "CONTINUA"
@@ -2042,6 +2085,13 @@ msgstr "Sveglia"
 #, python-brace-format
 msgid "Snooze {n} min"
 msgstr "Posticipa {n} min"
+
+#: ui/widgets/album_grid.py:310
+#, python-brace-format
+msgid "{count} album"
+msgid_plural "{count} albums"
+msgstr[0] "{count} album"
+msgstr[1] "{count} album"
 
 #: ui/widgets/episode_list.py:74 ui/widgets/episode_list.py:312
 msgid "Mark season watched"

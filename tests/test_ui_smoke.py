@@ -219,3 +219,50 @@ def test_close_and_exit_buttons_are_in_the_system_header(app):
         child.label.cget("text") for child in header.winfo_children() if isinstance(child, Button)
     ]
     assert "Close dashboard" in captions
+
+
+def test_music_albums_play_browse_and_continue(app):
+    for path in ("A - First/01 One.mp3", "A - First/02 Two.mp3", "B - Second/CD1/01 Uno.mp3",
+                 "B - Second/CD2/01 Dos.mp3"):
+        touch(config.MUSIC_DIR, path)
+    app.show_view("music")
+    settle()
+    view = app.views["music"]
+    view.reload_library()
+    settle()
+    keys = [item["key"] for item in view.grid.items]
+    assert keys[:2] == ["A - First", "B - Second"] and keys[-1] == "__unsorted__"
+
+    # A tap on a cover plays the album and opens its tracks.
+    view._on_album_tap(view.grid.items[0])
+    mainthread.drain()
+    assert view.mode == "album" and view.queue_key == "A - First"
+    assert app.engine.source == "music" and view.current_relpath == "A - First/01 One.mp3"
+    assert view.grid.playing_key == "A - First"
+
+    # Browsing another album does not change what plays next.
+    view.show_albums()
+    view.open_list("B - Second")
+    assert [row["display"] for row in view.items] == ["Uno", "Dos"]
+    view.next_track()
+    assert view.current_relpath == "A - First/02 Two.mp3"
+
+    # Repeat all wraps inside the album.
+    view.repeat = "all"
+    view._track_ended()
+    assert view.current_relpath == "A - First/01 One.mp3"
+
+    # The panel leads back to the playing album; favourites get their page.
+    view.open_playing_album()
+    assert view.page_key == "A - First"
+    view._toggle_favorite()
+    view.open_list("__favourites__")
+    assert [row["relpath"] for row in view.items] == ["A - First/01 One.mp3"]
+
+    # Searching the wall finds albums by a track name.
+    view.show_albums()
+    view.search_entry.get = lambda: "dos"
+    view._on_search()
+    assert [item["key"] for item in view.grid.items] == ["B - Second"]
+    view.stop()
+    assert view.current_relpath is None and view.grid.playing_key is None
