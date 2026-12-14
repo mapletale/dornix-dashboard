@@ -16,6 +16,7 @@ import os
 import threading
 
 from dornix_dashboard import config
+from dornix_dashboard.core import albums as album_tools
 from dornix_dashboard.core import mainthread
 from dornix_dashboard.core.compat import text_type, to_text
 from dornix_dashboard.core.utils import get_logger
@@ -25,12 +26,26 @@ log = get_logger("MusicManager")
 PLAYLIST_ALL = "__all__"
 PLAYLIST_FAVOURITES = "__favourites__"
 PLAYLIST_UNSORTED = "__unsorted__"
+VIRTUAL_PLAYLISTS = (PLAYLIST_ALL, PLAYLIST_FAVOURITES, PLAYLIST_UNSORTED)
+
+# Pictures in music folders: album covers. GIF and BMP turn up in old rips.
+MUSIC_IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".bmp")
 
 FAVOURITES_VERSION = 2
 
 
 def walk_tracks(top):
-    """Every audio file below `top` as track dicts, sorted.
+    """Every audio file below `top` as track dicts, sorted."""
+    return walk_library(top)["tracks"]
+
+
+def walk_library(top):
+    """Tracks, pictures and folder times below `top`, in one walk.
+
+    Returns {"tracks": [track dicts], "images": {folder relpath: [picture
+    names]}, "mtimes": {folder relpath: mtime}}. Pictures and times are
+    what the album view needs (covers, "recently added"); collecting
+    them here costs nothing extra, the folders are being listed anyway.
 
     Unicode in, unicode out, so Cyrillic names compare and display
     correctly on Python 2. Hidden entries are skipped and a symlink that
@@ -38,10 +53,14 @@ def walk_tracks(top):
     """
     top = to_text(top)
     tracks = []
+    images = {}
+    mtimes = {}
+    result = {"tracks": tracks, "images": images, "mtimes": mtimes}
     if not os.path.isdir(top):
-        return tracks
+        return result
 
     extensions = tuple(to_text(ext).lower() for ext in config.AUDIO_EXTENSIONS)
+    pictures = tuple(to_text(ext).lower() for ext in MUSIC_IMAGE_EXTENSIONS)
     seen = set()
     for root, dirs, files in os.walk(top, followlinks=True):
         try:
@@ -55,6 +74,8 @@ def walk_tracks(top):
 
         dirs[:] = sorted(d for d in dirs
                          if isinstance(d, text_type) and not d.startswith(u"."))
+        folder = os.path.relpath(root, top).replace(os.sep, u"/")
+        has_tracks = False
         for name in sorted(files, key=lambda value: to_text(value).lower()):
             if not isinstance(name, text_type):
                 # Python 2 hands back undecodable names as bytes; they
@@ -64,8 +85,13 @@ def walk_tracks(top):
                 continue
             if name.startswith(u"."):
                 continue
-            if not name.lower().endswith(extensions):
+            lower = name.lower()
+            if lower.endswith(pictures):
+                images.setdefault(folder, []).append(name)
                 continue
+            if not lower.endswith(extensions):
+                continue
+            has_tracks = True
 
             full = os.path.join(root, name)
             relative = os.path.relpath(full, top)
@@ -76,7 +102,12 @@ def walk_tracks(top):
                 "name": name,
                 "playlist": parts[0] if len(parts) > 1 else None,
             })
-    return tracks
+        if has_tracks:
+            try:
+                mtimes[folder] = os.path.getmtime(root)
+            except EnvironmentError:
+                pass
+    return result
 
 
 class MusicManager(object):
@@ -89,6 +120,9 @@ class MusicManager(object):
         self.playlist = PLAYLIST_ALL
 
         self._all_tracks = []
+        self._by_relpath = {}
+        self.albums = []
+        self._albums_by_key = {}
         self._loaded_legacy = None
         self._scanning = False
         self.scanned = False
@@ -200,11 +234,11 @@ class MusicManager(object):
     def rescan(self):
         """Walk the music folder now, on the calling thread."""
         try:
-            tracks = walk_tracks(self.path)
+            scan = walk_library(self.path)
         except Exception:
             log.exception("Could not scan music folder")
-            tracks = []
-        self._apply_scan(tracks)
+            scan = None
+        self._apply_scan(scan)
 
     def rescan_async(self, on_done=None):
         """Walk the folder on a worker thread; on_done() runs on the Tk thread.
@@ -218,16 +252,20 @@ class MusicManager(object):
 
         def work():
             try:
-                tracks = walk_tracks(self.path)
+                scan = walk_library(self.path)
+                # Albums are plain string work, but a big library is
+                # thousands of tracks: keep that off the Tk thread too.
+                scan["albums"] = album_tools.build_albums(
+                    scan["tracks"], self.path, scan["images"], scan["mtimes"])
             except Exception:
                 log.exception("Could not scan music folder")
-                tracks = None
-            mainthread.post(finish, tracks)
+                scan = None
+            mainthread.post(finish, scan)
 
-        def finish(tracks):
+        def finish(scan):
             self._scanning = False
-            if tracks is not None:
-                self._apply_scan(tracks)
+            if scan is not None:
+                self._apply_scan(scan)
             if on_done:
                 on_done()
 
@@ -239,11 +277,117 @@ class MusicManager(object):
     def is_scanning(self):
         return self._scanning
 
-    def _apply_scan(self, tracks):
+    def _apply_scan(self, scan):
+        """Take a finished scan: a walk_library() result (or a bare list
+        of tracks, as older callers pass)."""
+        if scan is None:
+            scan = {"tracks": [], "images": {}, "mtimes": {}}
+        elif isinstance(scan, list):
+            scan = {"tracks": scan, "images": {}, "mtimes": {}}
+        tracks = scan["tracks"]
+        albums = scan.get("albums")
+        if albums is None:
+            albums = album_tools.build_albums(
+                tracks, self.path, scan.get("images"), scan.get("mtimes"))
         self._all_tracks = tracks
+        self._by_relpath = dict((track["relpath"], track) for track in tracks)
+        self.albums = albums
+        self._albums_by_key = dict((album["key"], album) for album in albums)
         self.scanned = True
         self._migrate_legacy_favorites()
         self.refresh_list()
+
+    # -- albums ------------------------------------------------------------
+
+    def get_albums(self, sort="name", query=None):
+        """Albums for the album grid, sorted and optionally filtered.
+
+        A search also finds an album by the name of one of its tracks.
+        """
+        albums = album_tools.sort_albums(self.albums, sort)
+        if not query:
+            return albums
+        query = to_text(query).lower().strip()
+        found = []
+        for album in albums:
+            if album_tools.matches(album, query) or any(
+                    query in self._by_relpath[relpath]["title"].lower()
+                    for relpath in album["tracks"] if relpath in self._by_relpath):
+                found.append(album)
+        return found
+
+    def get_album(self, key):
+        return self._albums_by_key.get(key)
+
+    def album_of(self, relpath):
+        """The album dict a track belongs to, or None."""
+        track = self._by_relpath.get(to_text(relpath)) if relpath else None
+        if track is None:
+            return None
+        return self._albums_by_key.get(track.get("album"))
+
+    def loose_count(self):
+        """Tracks directly in the music folder, outside any album."""
+        return sum(1 for track in self._all_tracks if track["playlist"] is None)
+
+    def favourite_count(self):
+        return len(self.favorites & set(self._by_relpath))
+
+    def _keeps(self, key, track):
+        if key == PLAYLIST_ALL:
+            return True
+        if key == PLAYLIST_FAVOURITES:
+            return track["relpath"] in self.favorites
+        if key == PLAYLIST_UNSORTED:
+            return track["playlist"] is None
+        # An album, or any folder above albums ("Rock" holds every album
+        # under Rock/), which is also what a playlist saved by an older
+        # version names.
+        album = track.get("album") or u""
+        return album == key or album.startswith(key + u"/") or (
+            track["playlist"] == key)
+
+    def has_list(self, key):
+        """True if `key` still names something to play."""
+        if key in VIRTUAL_PLAYLISTS:
+            return True
+        return any(self._keeps(key, track) for track in self._all_tracks)
+
+    def tracks_for(self, key):
+        """The tracks of an album, folder or virtual list, as display rows.
+
+        Unlike refresh_list() this changes nothing, so the screen can show
+        one album while another keeps playing.
+        """
+        rows = []
+        in_album = key not in VIRTUAL_PLAYLISTS and key in self._albums_by_key
+        for track in self._all_tracks:
+            if not self._keeps(key, track):
+                continue
+            entry = dict(track)
+            entry["is_fav"] = track["relpath"] in self.favorites
+            entry["filename"] = track["relpath"]
+            title = track.get("title") or track["name"]
+            if in_album:
+                entry["display"] = title
+            else:
+                album = self._albums_by_key.get(track.get("album"))
+                entry["display"] = (u"%s \u2014 %s" % (album["title"], title)
+                                    if album else title)
+            rows.append(entry)
+        return rows
+
+    def list_label(self, key):
+        if key == PLAYLIST_ALL:
+            return u"All tracks"
+        if key == PLAYLIST_FAVOURITES:
+            return u"Favourites"
+        if key == PLAYLIST_UNSORTED:
+            return u"Unsorted"
+        album = self._albums_by_key.get(key)
+        if album is not None:
+            return album["title"]
+        return key.rsplit(u"/", 1)[-1] if key else u""
 
     # -- playlists ---------------------------------------------------------
 
@@ -290,25 +434,13 @@ class MusicManager(object):
         if favorites_only:
             self.playlist = PLAYLIST_FAVOURITES
 
-        known = (PLAYLIST_ALL, PLAYLIST_FAVOURITES, PLAYLIST_UNSORTED)
-        if self.scanned and self.playlist not in known and not any(
-                track["playlist"] == self.playlist
-                for track in self._all_tracks):
+        if self.scanned and not self.has_list(self.playlist):
             # The folder was removed or renamed since the last scan.
             self.playlist = PLAYLIST_ALL
 
         selected = []
         for track in self._all_tracks:
-            if self.playlist == PLAYLIST_ALL:
-                keep = True
-            elif self.playlist == PLAYLIST_FAVOURITES:
-                keep = track["relpath"] in self.favorites
-            elif self.playlist == PLAYLIST_UNSORTED:
-                keep = track["playlist"] is None
-            else:
-                keep = track["playlist"] == self.playlist
-
-            if not keep:
+            if not self._keeps(self.playlist, track):
                 continue
 
             entry = dict(track)
@@ -333,10 +465,7 @@ class MusicManager(object):
                 return self.files[key]
             return None
         key = to_text(key)
-        for track in self._all_tracks:
-            if track["relpath"] == key:
-                return track
-        return None
+        return self._by_relpath.get(key)
 
     def is_favorite(self, relpath):
         return to_text(relpath) in self.favorites
@@ -382,6 +511,14 @@ class MusicManager(object):
         # folder again.
         self._all_tracks = [entry for entry in self._all_tracks
                             if entry["relpath"] != track["relpath"]]
+        self._by_relpath.pop(track["relpath"], None)
+        album = self._albums_by_key.get(track.get("album"))
+        if album is not None and track["relpath"] in album["tracks"]:
+            album["tracks"].remove(track["relpath"])
+            album["count"] = len(album["tracks"])
+            if not album["tracks"]:
+                self.albums = [a for a in self.albums if a is not album]
+                self._albums_by_key.pop(album["key"], None)
         self.refresh_list()
         return True
 

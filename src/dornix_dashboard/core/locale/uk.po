@@ -225,7 +225,7 @@ msgstr "Рецепти"
 msgid "Shopping list"
 msgstr "Список покупок"
 
-#: core/settings_store.py:57 core/settings_store.py:667
+#: core/settings_store.py:57 core/settings_store.py:676
 msgid "Timers"
 msgstr "Таймери"
 
@@ -281,19 +281,19 @@ msgstr "Звук"
 msgid "Playback"
 msgstr "Відтворення"
 
-#: core/settings_store.py:973
+#: core/settings_store.py:982
 msgid "At least one timer"
 msgstr "Хоча б один таймер"
 
-#: core/settings_store.py:1034
+#: core/settings_store.py:1043
 msgid "Cannot be empty"
 msgstr "Не може бути порожнім"
 
-#: core/settings_store.py:1146
+#: core/settings_store.py:1155
 msgid "The start screen must be one of the screens shown"
 msgstr "Стартовий екран має бути одним із показаних"
 
-#: core/settings_store.py:1161
+#: core/settings_store.py:1170
 msgid "Folder not found (an unmounted share is fine)"
 msgstr "Папку не знайдено (непідключений мережевий диск — це нормально)"
 
@@ -301,51 +301,51 @@ msgstr "Папку не знайдено (непідключений мереж�
 msgid "System language"
 msgstr "Мова системи"
 
-#: core/settings_store.py:697 ui/views/video_view.py:157
+#: core/settings_store.py:706 ui/views/video_view.py:157
 msgid "Keys"
 msgstr "Клавіші"
 
-#: core/settings_store.py:715
+#: core/settings_store.py:724
 msgid "Session"
 msgstr "Сеанс"
 
-#: core/settings_store.py:895
+#: core/settings_store.py:904
 msgid "Use width x height, e.g. 1280x720, or auto"
 msgstr "Ширина x висота, напр. 1280x720, або auto"
 
-#: core/settings_store.py:897
+#: core/settings_store.py:906
 msgid "Use width x height, e.g. 1280x720"
 msgstr "Ширина x висота, напр. 1280x720"
 
-#: core/settings_store.py:906
+#: core/settings_store.py:915
 msgid "A whole number is needed"
 msgstr "Потрібне ціле число"
 
-#: core/settings_store.py:1022
+#: core/settings_store.py:1031
 msgid "Pick one of the options"
 msgstr "Виберіть один із варіантів"
 
-#: core/settings_store.py:1027
+#: core/settings_store.py:1036
 msgid "Pick at least one"
 msgstr "Виберіть хоча б один"
 
-#: core/settings_store.py:1062
+#: core/settings_store.py:1071
 msgid "Latitude -90..90, longitude -180..180"
 msgstr "Широта -90..90, довгота -180..180"
 
-#: core/settings_store.py:1091
+#: core/settings_store.py:1100
 msgid "At least one number"
 msgstr "Хоча б одне число"
 
-#: core/settings_store.py:1119
+#: core/settings_store.py:1128
 msgid "Hours:minutes, e.g. 22:30"
 msgstr "Години:хвилини, напр. 22:30"
 
-#: core/settings_store.py:1124
+#: core/settings_store.py:1133
 msgid "A colour such as #7A3B32"
 msgstr "Колір на зразок #7A3B32"
 
-#: core/settings_store.py:1128
+#: core/settings_store.py:1137
 msgid "Codes separated by commas, e.g. ru,en"
 msgstr "Коди через кому, напр. uk,en"
 
@@ -798,162 +798,166 @@ msgid "Album covers"
 msgstr "Обкладинки альбомів"
 
 #: core/settings_store.py:657
+msgid "Tap on an album"
+msgstr "Натискання на альбом"
+
+#: core/settings_store.py:666
 msgid "VLC folder"
 msgstr "Папка VLC"
 
-#: core/settings_store.py:658
+#: core/settings_store.py:667
 msgid "Only for a VLC unpacked by hand. Empty = the vlc/ folder in the project, else the installed VLC."
 msgstr "Лише для VLC, розпакованого вручну. Порожньо = папка vlc/ у проєкті, інакше встановлений VLC."
 
-#: core/settings_store.py:672
+#: core/settings_store.py:681
 msgid "Timer tiles"
 msgstr "Плитки таймерів"
 
-#: core/settings_store.py:673
+#: core/settings_store.py:682
 msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
 msgstr "По одній у рядку: хвилини, або хвилини | назва, напр. 4 | Яйця всмятку."
 
-#: core/settings_store.py:678
+#: core/settings_store.py:687
 msgid "Names for custom timers"
 msgstr "Назви для своїх таймерів"
 
-#: core/settings_store.py:679
+#: core/settings_store.py:688
 msgid "One per line. Empty = the built-in list."
 msgstr "По одній у рядку. Порожньо = вбудований список."
 
-#: core/settings_store.py:682
+#: core/settings_store.py:691
 msgid "Timers at once"
 msgstr "Таймерів одночасно"
 
-#: core/settings_store.py:683
+#: core/settings_store.py:692
 msgid "Alarm repeats"
 msgstr "Повтори будильника"
 
-#: core/settings_store.py:687
+#: core/settings_store.py:696
 msgid "Beep on timer buttons"
 msgstr "Сигнал на кнопках таймера"
 
-#: core/settings_store.py:688
+#: core/settings_store.py:697
 msgid "A short beep when a timer starts, stops or pauses."
 msgstr "Короткий сигнал, коли таймер запускається, зупиняється або стає на паузу."
 
-#: core/settings_store.py:913
+#: core/settings_store.py:922
 #, python-brace-format
 msgid "At least {n}"
 msgstr "Не менше {n}"
 
-#: core/settings_store.py:915
+#: core/settings_store.py:924
 #, python-brace-format
 msgid "At most {n}"
 msgstr "Не більше {n}"
 
-#: core/settings_store.py:1048
+#: core/settings_store.py:1057
 msgid "auto, or a number such as 1.25"
 msgstr "auto або число, напр. 1.25"
 
-#: core/settings_store.py:1060
+#: core/settings_store.py:1069
 msgid "Two numbers: latitude, longitude"
 msgstr "Два числа: широта, довгота"
 
-#: core/settings_store.py:699
+#: core/settings_store.py:708
 msgid "Keyboard shortcuts"
 msgstr "Гарячі клавіші"
 
-#: core/settings_store.py:703
+#: core/settings_store.py:712
 msgid "Also while a video has focus"
 msgstr "Також коли фокус у відео"
 
-#: core/settings_store.py:704
+#: core/settings_store.py:713
 msgid "Needs xbindkeys (X11)."
 msgstr "Потрібен xbindkeys (X11)."
 
-#: core/settings_store.py:709
+#: core/settings_store.py:718
 msgid "Shortcuts"
 msgstr "Поєднання клавіш"
 
-#: core/settings_store.py:710
+#: core/settings_store.py:719
 msgid "One per line: keys = action. Modifiers: Control, Shift, Alt, Super."
 msgstr "По одному в рядку: клавіші = дія. Модифікатори: Control, Shift, Alt, Super."
 
-#: core/settings_store.py:717
+#: core/settings_store.py:726
 msgid "Keep the screen on"
 msgstr "Не вимикати екран"
 
-#: core/settings_store.py:721
+#: core/settings_store.py:730
 msgid "Exit session command"
 msgstr "Команда виходу із сеансу"
 
-#: core/settings_store.py:722
+#: core/settings_store.py:731
 msgid "Adds an Exit session button, e.g. i3-msg exit."
 msgstr "Додає кнопку «Вийти із сеансу», напр. i3-msg exit."
 
-#: core/settings_store.py:728
+#: core/settings_store.py:737
 msgid "Plugins folder"
 msgstr "Папка плагінів"
 
-#: core/settings_store.py:729
+#: core/settings_store.py:738
 msgid "Your own provider modules (*.py). Empty = data folder/plugins."
 msgstr "Ваші модулі-постачальники (*.py). Порожньо = папка даних/plugins."
 
-#: core/settings_store.py:735
+#: core/settings_store.py:744
 msgid "Extra translations folder"
 msgstr "Папка додаткових перекладів"
 
-#: core/settings_store.py:736
+#: core/settings_store.py:745
 msgid "Your own .po files, used before the built-in ones."
 msgstr "Ваші файли .po, використовуються раніше за вбудовані."
 
-#: core/settings_store.py:929
+#: core/settings_store.py:938
 #, python-brace-format
 msgid "Line {n}: use keys = action"
 msgstr "Рядок {n}: пишіть клавіші = дія"
 
-#: core/settings_store.py:936
+#: core/settings_store.py:945
 #, python-brace-format
 msgid "Line {n}: keys look like Control+q or Control+Shift+Right"
 msgstr "Рядок {n}: клавіші пишуться як Control+q або Control+Shift+Right"
 
-#: core/settings_store.py:940
+#: core/settings_store.py:949
 #, python-brace-format
 msgid "Line {n}: unknown action '{action}'. Known: {known}"
 msgstr "Рядок {n}: невідома дія '{action}'. Відомі: {known}"
 
-#: core/settings_store.py:945
+#: core/settings_store.py:954
 #, python-brace-format
 msgid "Line {n}: {keys} is used twice"
 msgstr "Рядок {n}: {keys} використано двічі"
 
-#: core/settings_store.py:1000
+#: core/settings_store.py:1009
 #, python-brace-format
 msgid "Line {n}: use time | days | station"
 msgstr "Рядок {n}: пишіть час | дні | станція"
 
-#: core/settings_store.py:1006
+#: core/settings_store.py:1015
 #, python-brace-format
 msgid "Line {n}: use time | days | station, e.g. 07:00 | 1-5 | Jazz"
 msgstr "Рядок {n}: пишіть час | дні | станція, напр. 07:00 | 1-5 | Jazz"
 
-#: core/settings_store.py:969
+#: core/settings_store.py:978
 #, python-brace-format
 msgid "Line {n}: from 0.1 to 1440 minutes"
 msgstr "Рядок {n}: від 0.1 до 1440 хвилин"
 
-#: core/settings_store.py:988
+#: core/settings_store.py:997
 #, python-brace-format
 msgid "Line {n}: {reason}"
 msgstr "Рядок {n}: {reason}"
 
-#: core/settings_store.py:1076
+#: core/settings_store.py:1085
 #, python-brace-format
 msgid "Unknown: {item}. Known: {known}"
 msgstr "Невідомо: {item}. Відомі: {known}"
 
-#: core/settings_store.py:1097 core/settings_store.py:1100
+#: core/settings_store.py:1106 core/settings_store.py:1109
 #, python-brace-format
 msgid "Line {n}: use Name | address"
 msgstr "Рядок {n}: пишіть Назва | адреса"
 
-#: core/settings_store.py:1109
+#: core/settings_store.py:1118
 #, python-brace-format
 msgid "Not a VLC option: {item}"
 msgstr "Це не параметр VLC: {item}"
@@ -995,24 +999,32 @@ msgid "On"
 msgstr "Увімкнено"
 
 #: core/settings_store.py:648
-msgid "Whole folder"
-msgstr "Уся папка"
+msgid "Whole album"
+msgstr "Весь альбом"
 
 #: core/settings_store.py:649
 msgid "One track"
 msgstr "Один трек"
 
-#: core/settings_store.py:967
+#: core/settings_store.py:659
+msgid "Play it and show the tracks"
+msgstr "Увімкнути й показати треки"
+
+#: core/settings_store.py:660
+msgid "Only show the tracks"
+msgstr "Лише показати треки"
+
+#: core/settings_store.py:976
 #, python-brace-format
 msgid "Line {n}: minutes, or minutes | name"
 msgstr "Рядок {n}: хвилини, або хвилини | назва"
 
-#: core/settings_store.py:1071
+#: core/settings_store.py:1080
 #, python-brace-format
 msgid "Not an address: {item}"
 msgstr "Це не адреса: {item}"
 
-#: core/settings_store.py:1087
+#: core/settings_store.py:1096
 #, python-brace-format
 msgid "Not a whole number: {item}"
 msgstr "Це не ціле число: {item}"
@@ -1201,7 +1213,7 @@ msgstr "НОВИНИ"
 msgid "VIDEO"
 msgstr "ВІДЕО"
 
-#: ui/app.py:111 ui/views/music_view.py:110
+#: ui/app.py:111 ui/views/music_view.py:131
 msgid "MUSIC"
 msgstr "МУЗИКА"
 
@@ -1268,100 +1280,128 @@ msgstr "Новин поки немає"
 msgid "News are turned off"
 msgstr "Новини вимкнено"
 
-#: ui/views/music_view.py:31
+#: ui/views/music_view.py:45
 msgid "Repeat off"
 msgstr "Без повтору"
 
-#: ui/views/music_view.py:31
+#: ui/views/music_view.py:45
 msgid "Repeat all"
 msgstr "Повтор усього"
 
-#: ui/views/music_view.py:31
+#: ui/views/music_view.py:45
 msgid "Repeat one"
 msgstr "Повтор одного"
 
-#: ui/views/music_view.py:212
-msgid "Now playing"
-msgstr "Зараз грає"
+#: ui/views/music_view.py:47
+msgid "A-Z"
+msgstr "А–Я"
 
-#: ui/views/music_view.py:385 ui/views/video_view.py:784
-msgid "Scanning..."
-msgstr "Сканування..."
+#: ui/views/music_view.py:47
+msgid "Newest"
+msgstr "Нові"
 
-#: ui/views/music_view.py:660 ui/views/music_view.py:670
-msgid "Delete track"
-msgstr "Видалити трек"
+#: ui/views/music_view.py:165 ui/views/music_view.py:519 ui/views/music_view.py:519 ui/views/music_view.py:553
+msgid "Favourites"
+msgstr "Обране"
 
-#: ui/views/music_view.py:141
+#: ui/views/music_view.py:173 ui/views/music_view.py:553
 msgid "All tracks"
 msgstr "Усі треки"
 
-#: ui/views/music_view.py:383
-msgid "Reading the music folder..."
-msgstr "Читання папки музики..."
+#: ui/views/music_view.py:223
+msgid "Albums"
+msgstr "Альбоми"
 
-#: ui/views/music_view.py:534
-msgid "Shuffle on"
-msgstr "Перемішування увімкнено"
+#: ui/views/music_view.py:241
+msgid "Listen"
+msgstr "Слухати"
 
-#: ui/views/music_view.py:534
-msgid "Shuffle off"
-msgstr "Перемішування вимкнено"
+#: ui/views/music_view.py:298
+msgid "Now playing"
+msgstr "Зараз грає"
 
-#: ui/views/music_view.py:136 ui/views/recipes_view.py:68
-msgid "Reload"
-msgstr "Оновити"
+#: ui/views/music_view.py:399
+msgid "Favourite"
+msgstr "Обране"
 
-#: ui/views/music_view.py:304
-msgid "File"
-msgstr "Файл"
-
-#: ui/views/music_view.py:314 ui/views/recipes_view.py:100
-msgid "Delete"
-msgstr "Видалити"
-
-#: ui/views/music_view.py:342 ui/views/video_view.py:431
+#: ui/views/music_view.py:505 ui/views/music_view.py:571 ui/views/video_view.py:431
 msgid "Nothing matches"
 msgstr "Нічого не знайдено"
 
-#: ui/views/music_view.py:557
+#: ui/views/music_view.py:729 ui/views/music_view.py:495 ui/views/music_view.py:554
+msgid "Unsorted"
+msgstr "Без альбому"
+
+#: ui/views/music_view.py:1005 ui/views/music_view.py:1016
+msgid "Delete track"
+msgstr "Видалити трек"
+
+#: ui/views/music_view.py:509 ui/views/music_view.py:575
+msgid "No music here"
+msgstr "Тут немає музики"
+
+#: ui/views/music_view.py:665 ui/views/music_view.py:668
+msgid "Reading the music folder..."
+msgstr "Читання папки музики..."
+
+#: ui/views/music_view.py:771
+msgid "Shuffle on"
+msgstr "Перемішування увімкнено"
+
+#: ui/views/music_view.py:771
+msgid "Shuffle off"
+msgstr "Перемішування вимкнено"
+
+#: ui/views/music_view.py:157 ui/views/recipes_view.py:68
+msgid "Reload"
+msgstr "Оновити"
+
+#: ui/views/music_view.py:246
+msgid "Shuffle"
+msgstr "Упереміш"
+
+#: ui/views/music_view.py:407 ui/views/recipes_view.py:100
+msgid "Delete"
+msgstr "Видалити"
+
+#: ui/views/music_view.py:560 ui/widgets/album_grid.py:371
+#, python-brace-format
+msgid "{count} track"
+msgid_plural "{count} tracks"
+msgstr[0] "{count} трек"
+msgstr[1] "{count} треки"
+msgstr[2] "{count} треків"
+
+#: ui/views/music_view.py:573
+msgid "No favourites yet - star a track to add it"
+msgstr "Обраного поки немає — позначте трек зірочкою"
+
+#: ui/views/music_view.py:847
 msgid "Could not play this file"
 msgstr "Не вдалося відтворити цей файл"
 
-#: ui/views/music_view.py:661
+#: ui/views/music_view.py:1006
 #, python-brace-format
 msgid "Delete permanently?\n\n{name}"
 msgstr "Видалити назавжди?\n\n{name}"
 
-#: ui/views/music_view.py:117 ui/views/video_view.py:129 ui/widgets/dropdown.py:95
+#: ui/views/music_view.py:138 ui/views/video_view.py:129 ui/widgets/dropdown.py:95
 msgid "Search"
 msgstr "Пошук"
 
-#: ui/views/music_view.py:309
-msgid "Favourite"
-msgstr "Обране"
+#: ui/views/music_view.py:507
+#, python-brace-format
+msgid "Music folder not found: {path}"
+msgstr "Папку музики не знайдено: {path}"
 
-#: ui/views/music_view.py:344
-msgid "No favourites yet - star a track to add it"
-msgstr "Обраного поки немає — позначте трек зірочкою"
-
-#: ui/views/music_view.py:413
+#: ui/views/music_view.py:699
 #, python-brace-format
 msgid "{track}\n(press play to continue from {time})"
 msgstr "{track}\n(натисніть «Відтворити», щоб продовжити з {time})"
 
-#: ui/views/music_view.py:670
+#: ui/views/music_view.py:1016
 msgid "Could not delete this file."
 msgstr "Не вдалося видалити цей файл."
-
-#: ui/views/music_view.py:348
-msgid "No music here"
-msgstr "Тут немає музики"
-
-#: ui/views/music_view.py:346
-#, python-brace-format
-msgid "Music folder not found: {path}"
-msgstr "Папку музики не знайдено: {path}"
 
 #: ui/views/radio_view.py:128
 msgid "The stream stopped - check the network or try again"
@@ -1895,6 +1935,10 @@ msgstr "Відтворення відео вимкнено: VLC не знайд�
 msgid "Could not start the player"
 msgstr "Не вдалося запустити програвач"
 
+#: ui/views/video_view.py:784
+msgid "Scanning..."
+msgstr "Сканування..."
+
 #: ui/views/video_view.py:108 ui/views/video_view.py:417 ui/views/video_view.py:417
 msgid "CONTINUE"
 msgstr "ПРОДОВЖИТИ"
@@ -2039,6 +2083,14 @@ msgstr "Будильник"
 #, python-brace-format
 msgid "Snooze {n} min"
 msgstr "Відкласти на {n} хв"
+
+#: ui/widgets/album_grid.py:310
+#, python-brace-format
+msgid "{count} album"
+msgid_plural "{count} albums"
+msgstr[0] "{count} альбом"
+msgstr[1] "{count} альбоми"
+msgstr[2] "{count} альбомів"
 
 #: ui/widgets/episode_list.py:74 ui/widgets/episode_list.py:312
 msgid "Mark season watched"

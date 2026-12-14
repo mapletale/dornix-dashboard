@@ -51,11 +51,22 @@ FILMS = [
     ("North Line", 2024, (50, 90, 60)),
 ]
 SERIES = [("Night Kitchen", 2, 6, (120, 70, 40)), ("Harbour Lights", 1, 8, (30, 80, 120))]
-MUSIC = {
-    "Evening Jazz": ["Blue Hour", "Slow Rain", "Late Train", "Window Seat"],
-    "Kitchen Radio Mix": ["Morning Toast", "Sunny Side", "Kettle Song"],
-    "Piano Pieces": ["Prelude in Grey", "Small Waltz", "Snowfall"],
-}
+# Albums: (folder, cover file or "tags" or None, colour, tracks). Covers come
+# as picture files, inside the MP3 tags or not at all (a coloured tile).
+MUSIC = [
+    ("Nora Vale/2019 - Evening Jazz", "cover.jpg", (40, 70, 110),
+     ["Blue Hour", "Slow Rain", "Late Train", "Window Seat", "Last Call"]),
+    ("Kitchen Radio Mix", "tags", (170, 90, 40), ["Morning Toast", "Sunny Side", "Kettle Song"]),
+    ("Ilya Marsh - Piano Pieces (2021)", "folder.png", (90, 90, 100),
+     ["Prelude in Grey", "Small Waltz", "Snowfall"]),
+    ("The Harbour Sessions/CD1", "../front.jpg", (30, 110, 120), ["Tide In", "Rope and Sail"]),
+    ("The Harbour Sessions/CD2", None, None, ["Fog Bell", "Tide Out"]),
+    ("Northern Lights", None, None, ["Aurora", "Polar Night", "Ice Road"]),
+    ("Summer Roads", "cover.jpg", (190, 140, 50), ["Open Window", "Dust and Sun", "Highway 9"]),
+    ("Morning Coffee", "cover.jpg", (110, 70, 50), ["Espresso", "Oat Milk", "Second Cup"]),
+    ("Lullabies", "folder.jpg", (100, 70, 140), ["Little Star", "Moon Boat"]),
+]
+LOOSE_TRACKS = ["Doorbell Song"]
 NEWS = [
     "City opens three new cycle lanes along the river",
     "Local bakery celebrates 100 years with free bread on Saturday",
@@ -125,6 +136,47 @@ def poster(path, title, year, colour):
     image.save(path, "JPEG", quality=88)
 
 
+def album_cover(path, title, colour, tall=False):
+    """A made-up album cover; saved to `path`, or returned as JPEG bytes."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    width, height = (500, 560) if tall else (600, 600)
+    image = Image.new("RGB", (width, height), colour)
+    draw = ImageDraw.Draw(image)
+    for y in range(height):
+        shade = int(110 * y / height)
+        draw.line([(0, y), (width, y)], fill=tuple(max(0, c - shade) for c in colour))
+    light = tuple(min(255, c + 90) for c in colour)
+    for step in range(6):
+        inset = 70 + step * 28
+        draw.ellipse([inset, inset - 30, width - inset, width - inset - 30], outline=light)
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    try:
+        basic = {"layout_engine": ImageFont.LAYOUT_BASIC} if hasattr(ImageFont, "LAYOUT_BASIC") else {}
+        big = ImageFont.truetype(font_path, 44, **basic)
+    except Exception:
+        big = ImageFont.load_default()
+    draw.text((36, height - 90), title.upper(), font=big, fill=(255, 255, 255))
+    if path is None:
+        buffer = io.BytesIO()
+        image.save(buffer, "JPEG", quality=88)
+        return buffer.getvalue()
+    write(path)
+    image.save(path, "PNG" if path.endswith(".png") else "JPEG")
+    return None
+
+
+def id3_with_cover(picture):
+    """An ID3v2.3 tag holding `picture` as the front cover."""
+    body = b"\x00image/jpeg\x00\x03\x00" + picture
+    size = len(body)
+    frame = b"APIC" + bytearray([(size >> 24) & 255, (size >> 16) & 255, (size >> 8) & 255,
+                                 size & 255, 0, 0]) + body
+    total = len(frame)
+    syncsafe = bytearray([(total >> 21) & 127, (total >> 14) & 127, (total >> 7) & 127, total & 127])
+    return bytes(b"ID3\x03\x00\x00" + syncsafe + frame)
+
+
 def build_library():
     video = os.path.join(HOME, "Videos")
     for title, year, colour in FILMS:
@@ -139,9 +191,22 @@ def build_library():
                 write(
                     os.path.join(folder, "Season %d" % season, "S%02dE%02d.mkv" % (season, episode))
                 )
-    for album, tracks in MUSIC.items():
+    music = os.path.join(HOME, "Music")
+    for folder, cover, colour, tracks in MUSIC:
+        path = os.path.join(music, *folder.split("/"))
+        title = folder.split("/")[-1].split(" - ")[-1].split(" (")[0]
+        if folder.endswith("CD1"):
+            title = folder.split("/")[0]
+        tags = b""
+        if cover == "tags":
+            tags = id3_with_cover(album_cover(None, title, colour))
+        elif cover:
+            album_cover(os.path.normpath(os.path.join(path, cover)), title, colour,
+                        tall=cover.endswith(".png"))
         for number, track in enumerate(tracks, 1):
-            write(os.path.join(HOME, "Music", album, "%02d %s.mp3" % (number, track)))
+            write(os.path.join(path, "%02d %s.mp3" % (number, track)), tags)
+    for track in LOOSE_TRACKS:
+        write(os.path.join(music, "%s.mp3" % track))
 
 
 def write_settings():
@@ -219,6 +284,36 @@ def pick_film(app):
         view._select_item(films[min(2, len(films) - 1)])
 
 
+def play_album(app):
+    view = app.views["music"]
+    view._on_album_tap(view.manager.get_albums()[1])
+    view.show_albums()
+
+
+def pretend_playing(app):
+    """No real sound in a screenshot run: the files are empty."""
+    engine = app.engine
+    state = {"active": False}
+
+    def play_music(path, title=None, on_finished=None, start_time=0):
+        state["active"] = True
+        engine.source = engine.SOURCE_MUSIC
+        engine.owner = "music"
+        engine.current_title = title
+        return True
+
+    engine.play_music = play_music
+    engine.is_active = lambda: state["active"]
+    engine.is_paused = lambda: False
+    engine.get_position = lambda: (83.0, 241.0)
+
+
+def open_album(app):
+    view = app.views["music"]
+    view.open_list(view.manager.get_albums()[0]["key"])
+    view.play_index(1)
+
+
 def capture(name):
     path = os.path.join(OUT, "%s.png" % name)
     subprocess.check_call(["import", "-window", "root", "-crop", SIZE + "+0+0", path])
@@ -254,20 +349,25 @@ def main():
     labels = TIMERS.get(LANG, TIMERS["en"])
     app = Dashboard()
     app.geometry("%s+0+0" % SIZE)
+    pretend_playing(app)
     steps = [
         (6000, "home", None),
         (3500, "video", lambda: pick_film(app)),
-        (2500, "music", None),
+        (3000, "music", lambda: play_album(app)),
         (2500, "radio", None),
         (2500, "recipes", lambda: app.views["recipes"].show(1)),
         (2500, "timers", lambda: start_timers(app, labels)),
         (2500, "settings", None),
+        (3000, "music", lambda: open_album(app)),
     ]
     state = {"index": 0}
 
     def step():
         if state["index"] > 0:
-            capture("%02d_%s" % (state["index"], steps[state["index"] - 1][1]))
+            name = steps[state["index"] - 1][1]
+            if state["index"] == len(steps):
+                name = "music_album"
+            capture("%02d_%s" % (state["index"], name))
         if state["index"] >= len(steps):
             app.destroy()
             return

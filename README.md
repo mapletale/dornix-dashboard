@@ -54,7 +54,7 @@ instead: it installs with pipx and has a few more features.
 | | |
 |---|---|
 | **Video library** | posters, genres, search, resume where you stopped, series by season, the next episode starts by itself; network streams like VLC's "Open Network Stream", so a stronger PC can stream to it |
-| **Music and radio** | folders are playlists, favourites, shuffle and repeat; radio tiles that reconnect when a stream drops |
+| **Music and radio** | a wall of album covers (from cover.jpg or from the MP3/FLAC/M4A tags), tap to play, then pick a track; favourites, shuffle and repeat; radio tiles that reconnect when a stream drops |
 | **Kitchen** | recipes (JSON cards, on-screen editor, x2/x3 scaling), named timers that survive a restart, a shopping list |
 | **Every day** | clock, weather with hourly and daily forecast (Open-Meteo, no key needed, or OpenWeatherMap), RSS news, alarm clock with a radio that fades in, sleep timer |
 | **On the wall** | idle screen with a big clock, night mode by hours or by sunset, keeps the screen awake, starts with the session |
@@ -70,6 +70,7 @@ instead: it installs with pipx and has a few more features.
 | ![News and weather](docs/screenshots/en/01_home.png) | ![Music](docs/screenshots/en/03_music.png) |
 | ![Radio](docs/screenshots/en/04_radio.png) | ![Recipe](docs/screenshots/en/05_recipes.png) |
 | ![Timers](docs/screenshots/en/06_timers.png) | ![Settings](docs/screenshots/en/07_settings.png) |
+| ![An album](docs/screenshots/en/08_music_album.png) | |
 
 The screenshots use made-up demo data and are made by
 `tools/screenshots.py` at 1024x600 on Python 2.7.

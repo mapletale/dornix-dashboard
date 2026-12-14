@@ -794,12 +794,21 @@ STREAM_RTSP_TCP = True
 # e.g. [":http-reconnect"].
 STREAM_VLC_OPTIONS = []
 
-# Music: "off", "all" (loop the folder) or "one" (loop the track).
+# Music: "off", "all" (loop the album or list) or "one" (loop the track).
 MUSIC_REPEAT = "all"
 # Offer to continue the last track from where it stopped.
 MUSIC_RESUME = True
-# Show cover.jpg / folder.jpg of the album (needs Pillow).
+# Album covers (needs Pillow): cover.jpg / folder.jpg / front.png ... in
+# the album folder, else the picture stored inside MP3, FLAC or M4A files.
+# Each is cut to a square and scaled once, then kept in the cache.
 MUSIC_SHOW_COVERS = True
+# Every folder with tracks is an album (CD1, CD2 ... folders join theirs).
+# A tap on a cover: "play" starts the album and shows its tracks, "open"
+# only shows its tracks.
+MUSIC_ALBUM_TAP = "play"
+# Album order: "name" (artist, year, title) or "recent" (newest folders
+# first). The button on the music screen switches it as well.
+MUSIC_ALBUM_SORT = "name"
 
 # Start the next episode when one plays to its very end. Stopping by hand,
 # even during the credits, never starts the next one.

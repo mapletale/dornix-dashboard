@@ -3,6 +3,31 @@
 All notable changes. The detailed history before 3.0 is in Russian in
 [CHANGELOG_RU.md](CHANGELOG_RU.md).
 
+## Unreleased
+
+### Music: albums with covers
+- The music screen is now a wall of album covers instead of a plain list.
+  Every folder with tracks is an album; CD1/CD2 (Disc 1, Диск 1) folders
+  are joined to their album. The artist and year come from the folder
+  names ("Artist/1979 - Album", "Artist - Album (1979) [FLAC]"), and
+  track numbers and underscores are taken off the track titles.
+- Covers: cover.jpg, folder.jpg, front.png and the like in the album
+  folder (or its Scans/Covers or disc folders); without one, the picture
+  stored inside MP3 (ID3 v2.2-2.4), FLAC or M4A files is used, read with
+  the standard library only. Every cover is cut to a square and scaled
+  once, then cached; an album without any gets a coloured tile with its
+  initials.
+- A tap on a cover plays the album and opens its track list
+  (`MUSIC_ALBUM_TAP = "open"` only opens it); one tap on a track plays it.
+  Next, previous, repeat and shuffle stay on the album that plays while
+  another one is browsed. "All tracks" and "Favourites" have pages of
+  their own; loose tracks are under "Unsorted".
+- The wall is sorted A-Z or newest first (button, or `MUSIC_ALBUM_SORT`),
+  pages with the arrows or the mouse wheel, and search finds albums by
+  title, artist or the name of a track in them.
+- The player shows the cover of what plays; a tap on it opens that album.
+  "Previous" first goes back to the start of the song.
+
 ## 3.0.0 - 2026-12-06
 
 The project is now called **Dornix Dashboard** (it was Smart Dashboard).

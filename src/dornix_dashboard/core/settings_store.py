@@ -645,12 +645,21 @@ def _sections():
                     N_("Music repeat"),
                     choices=[
                         ("off", N_("Off")),
-                        ("all", N_("Whole folder")),
+                        ("all", N_("Whole album")),
                         ("one", N_("One track")),
                     ],
                 ),
                 Field("MUSIC_RESUME", "bool", N_("Offer to continue the last track")),
                 Field("MUSIC_SHOW_COVERS", "bool", N_("Album covers")),
+                Field(
+                    "MUSIC_ALBUM_TAP",
+                    "choice",
+                    N_("Tap on an album"),
+                    choices=[
+                        ("play", N_("Play it and show the tracks")),
+                        ("open", N_("Only show the tracks")),
+                    ],
+                ),
                 Field(
                     "VLC_DIR",
                     "path",

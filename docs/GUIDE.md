@@ -55,7 +55,7 @@ defaults are used.
 | `TIMERS`, `TIMER_QUICK_LABELS` | timer tiles (`(4, "Soft eggs")` names one) and the names offered |
 | `STREAM_URLS`, `STREAM_HISTORY_SIZE`, `STREAM_NETWORK_CACHING_MS`, `STREAM_RTSP_TCP`, `STREAM_VLC_OPTIONS` | network streams |
 | `VIDEO_AUDIO_LANGUAGE`, `VIDEO_SUBTITLE_LANGUAGE`, `SUBTITLE_ENCODING` | track choice |
-| `MUSIC_REPEAT`, `MUSIC_RESUME`, `MUSIC_SHOW_COVERS` | music player |
+| `MUSIC_REPEAT`, `MUSIC_RESUME`, `MUSIC_SHOW_COVERS`, `MUSIC_ALBUM_TAP`, `MUSIC_ALBUM_SORT` | music player and album wall |
 | `PLUGINS_DIR` | your own plugins |
 | `RSS_FEEDS`, `RADIO_STATIONS` | news and radio |
 | `VOLUME_CONTROL` | `"auto"` (shown if a mixer tool exists), `True`, `False` |
@@ -166,8 +166,29 @@ Videos/                     VIDEO_DIR
 
 Each folder under `Series/` is one series. Seasons and episodes are read
 from folder and file names (`Season 2`, `Сезон 2`, `S02E05`, `2x05`).
-Files without a season are shown under "Other". In `MUSIC_DIR`, each
-top-level folder is a playlist.
+Files without a season are shown under "Other".
+
+In `MUSIC_DIR`, every folder with tracks in it is an album, shown as a
+cover on the music screen:
+
+```
+Music/
+  Pink Floyd/
+    1979 - The Wall/          album "The Wall", Pink Floyd, 1979
+      cover.jpg               the cover (or folder.jpg, front.png ...)
+      CD1/  CD2/              discs: played as one album
+  Miles Davis - Kind of Blue (1959) [FLAC]/
+  Evening Jazz/
+  loose track.mp3             listed under "Unsorted"
+```
+
+The artist comes from the parent folder or from an "Artist - Album"
+folder name, the year from "(1979)" or "1979 - ". An album without a
+picture file uses the cover stored inside its MP3, FLAC or M4A files, and
+gets a coloured tile with its initials when there is none. Covers are cut
+to a square and scaled once, then kept in `CACHE_DIR`. A tap on a cover
+plays the album and opens its track list (`MUSIC_ALBUM_TAP = "open"`
+only opens it); a tap on a track plays it.
 
 A missing media folder (an unmounted share) is reported on screen and
 never created, and a scan that suddenly finds most files gone refuses to
