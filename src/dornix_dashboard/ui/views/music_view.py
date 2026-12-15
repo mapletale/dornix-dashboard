@@ -30,7 +30,7 @@ from dornix_dashboard import config
 from dornix_dashboard.core import state
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.album_art import AlbumCoverCache
-from dornix_dashboard.core.i18n import N_, _, ngettext
+from dornix_dashboard.core.i18n import N_, _
 from dornix_dashboard.core.music import (PLAYLIST_ALL, PLAYLIST_FAVOURITES,
                                          PLAYLIST_UNSORTED, VIRTUAL_PLAYLISTS)
 from dornix_dashboard.core.thumbnails import HAS_IMAGING
@@ -47,7 +47,6 @@ SORT_MODES = ("name", "recent")
 SORT_CAPTIONS = {"name": N_("A-Z"), "recent": N_("Newest")}
 MODE_GRID = "grid"
 MODE_ALBUM = "album"
-VIRTUAL_GLYPHS = {PLAYLIST_ALL: "music", PLAYLIST_FAVOURITES: "star", PLAYLIST_UNSORTED: "music"}
 VIRTUAL_COLOURS = {PLAYLIST_ALL: "#2E4A62", PLAYLIST_FAVOURITES: "#5C4A1E",
                    PLAYLIST_UNSORTED: "#3A3F47"}
 
@@ -127,9 +126,14 @@ class MusicView(tk.Frame):
         header = tk.Frame(self, bg=T.BG_DEEP)
         header.pack(side=tk.TOP, fill=tk.X, padx=T.SP_M, pady=(T.SP_M, T.SP_S))
 
-        tk.Label(
-            header, text=_("MUSIC"), bg=T.BG_DEEP, fg=T.TEXT, font=T.font(T.SIZE_H1, "bold")
-        ).pack(side=tk.LEFT)
+        # "MUSIC" on the wall of albums, the album's name on its page: the
+        # page has no header of its own, so the list gets the height.
+        self.title_font = T.font(T.SIZE_H1, "bold")
+        self.title_label = tk.Label(
+            header, text=_("MUSIC"), bg=T.BG_DEEP, fg=T.TEXT, font=self.title_font, anchor="w"
+        )
+        self.title_label.pack(side=tk.LEFT)
+        self.title_tip = Tooltip(self.title_label, "")
 
         search_box = tk.Frame(header, bg=T.BG_RAISED)
         search_box.pack(side=tk.LEFT, padx=(T.SP_L, 0))
@@ -174,6 +178,11 @@ class MusicView(tk.Frame):
             size=T.SIZE_SMALL,
         )
         self.btn_all.pack(side=tk.RIGHT, padx=(T.SP_S, 0))
+        # Back to the wall of albums: shown next to "All tracks" on a page.
+        self.btn_back = Button(
+            header, _("Albums"), icon=T.icon("left"), command=self.show_albums,
+            size=T.SIZE_SMALL,
+        )
         self._paint_sort()
 
         body = tk.Frame(self, bg=T.BG_DEEP)
@@ -204,51 +213,8 @@ class MusicView(tk.Frame):
         self._build_panel(panel)
 
     def _build_album_page(self, page):
-        top = tk.Frame(page, bg=T.BG_SURFACE)
-        top.pack(side=tk.TOP, fill=tk.X)
-
-        self.page_cover_size = max(72, int(112 * T.SCALE))
-        holder = tk.Frame(top, bg=T.BG_SURFACE, width=self.page_cover_size,
-                          height=self.page_cover_size)
-        holder.pack(side=tk.LEFT, padx=T.SP_M, pady=T.SP_M)
-        holder.pack_propagate(False)
-        self.page_cover = tk.Label(holder, bd=0, bg=T.BG_RAISED, fg="#E8EAED",
-                                   font=T.font(T.SIZE_H1, "bold"))
-        self.page_cover.pack(fill=tk.BOTH, expand=True)
-
-        info = tk.Frame(top, bg=T.BG_SURFACE)
-        info.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, pady=T.SP_M, padx=(0, T.SP_M))
-
-        self.btn_back = Button(
-            info, _("Albums"), icon=T.icon("left"), command=self.show_albums,
-            variant="ghost", size=T.SIZE_SMALL, padx=T.SP_S, pady=T.SP_XS,
-        )
-        self.btn_back.pack(side=tk.TOP, anchor="w")
-        self.page_title_font = T.font(T.SIZE_H2, "bold")
-        self.page_title = tk.Label(
-            info, text="", bg=T.BG_SURFACE, fg=T.TEXT, font=self.page_title_font, anchor="w"
-        )
-        self.page_title.pack(side=tk.TOP, fill=tk.X, pady=(T.SP_XS, 0))
-        self.page_title_tip = Tooltip(self.page_title, "")
-        self.page_sub = tk.Label(
-            info, text="", bg=T.BG_SURFACE, fg=T.TEXT_MUTED, font=T.font(T.SIZE_SMALL), anchor="w"
-        )
-        self.page_sub.pack(side=tk.TOP, fill=tk.X)
-
-        actions = tk.Frame(info, bg=T.BG_SURFACE)
-        actions.pack(side=tk.TOP, anchor="w", pady=(T.SP_S, 0))
-        self.btn_play_page = Button(
-            actions, _("Listen"), icon=T.icon("play"), command=self.play_page,
-            variant="primary", size=T.SIZE_SMALL,
-        )
-        self.btn_play_page.pack(side=tk.LEFT)
-        Button(
-            actions, _("Shuffle"), icon=T.icon("shuffle"),
-            command=lambda: self.play_page(shuffle=True), size=T.SIZE_SMALL,
-        ).pack(side=tk.LEFT, padx=(T.SP_S, 0))
-
         list_holder = tk.Frame(page, bg=T.BG_SURFACE)
-        list_holder.pack(side=tk.TOP, fill=tk.BOTH, expand=True, pady=(T.SP_S, 0))
+        list_holder.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.listbox = tk.Listbox(
             list_holder,
             bg=T.BG_SURFACE,
@@ -287,7 +253,7 @@ class MusicView(tk.Frame):
 
         # The cover of what is playing, as large as the panel allows while
         # leaving the controls on a 600 px tall screen.
-        self._cover_size = max(80, min(self.panel_w - 2 * T.SP_M, int(T.CONTENT_H * 0.27)))
+        self._cover_size = max(80, min(self.panel_w - 2 * T.SP_M, int(T.CONTENT_H * 0.25)))
         self.cover_holder = tk.Frame(inner, bg=T.BG_SURFACE, width=self._cover_size,
                                      height=self._cover_size)
         self.cover_holder.pack_propagate(False)
@@ -344,17 +310,18 @@ class MusicView(tk.Frame):
         for column in range(4):
             transport.grid_columnconfigure(column, weight=1, uniform="tr")
 
-        Button(transport, T.icon("prev"), command=self.previous_track, size=T.SIZE_BODY).grid(
+        Button(transport, T.icon("prev"), pady=T.SP_XS, command=self.previous_track, size=T.SIZE_BODY).grid(
             row=0, column=0, sticky="ew", padx=1
         )
         self.btn_play = Button(
-            transport, T.icon("play"), command=self.toggle_play, variant="primary", size=T.SIZE_BODY
+            transport, T.icon("play"), command=self.toggle_play, variant="primary",
+            size=T.SIZE_BODY, pady=T.SP_XS,
         )
         self.btn_play.grid(row=0, column=1, sticky="ew", padx=1)
-        Button(transport, T.icon("stop"), command=self.stop, size=T.SIZE_BODY).grid(
+        Button(transport, T.icon("stop"), pady=T.SP_XS, command=self.stop, size=T.SIZE_BODY).grid(
             row=0, column=2, sticky="ew", padx=1
         )
-        Button(transport, T.icon("next"), command=self.next_track, size=T.SIZE_BODY).grid(
+        Button(transport, T.icon("next"), pady=T.SP_XS, command=self.next_track, size=T.SIZE_BODY).grid(
             row=0, column=3, sticky="ew", padx=1
         )
 
@@ -400,12 +367,11 @@ class MusicView(tk.Frame):
             icon=T.icon("star"),
             command=self._toggle_favorite,
             size=T.SIZE_SMALL,
-            pady=T.SP_XS,
         )
         self.btn_fav.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 2))
         Button(
             actions, _("Delete"), command=self._delete_selected, variant="danger",
-            size=T.SIZE_SMALL, pady=T.SP_XS,
+            size=T.SIZE_SMALL,
         ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(2, 0))
 
     # -- covers -------------------------------------------------------------------
@@ -551,24 +517,10 @@ class MusicView(tk.Frame):
         album = self.manager.get_album(key) if key not in VIRTUAL_PLAYLISTS else None
         if album is not None:
             title = album["title"]
-            parts = [album["artist"], album["year"]]
-            self._show_cover_on(self.page_cover, self._cover_source(album),
-                                self.page_cover_size, key, title)
         else:
             title = {PLAYLIST_ALL: _("All tracks"), PLAYLIST_FAVOURITES: _("Favourites"),
                      PLAYLIST_UNSORTED: _("Unsorted")}.get(key) or self.manager.list_label(key)
-            parts = []
-            self._show_cover_on(self.page_cover, None, self.page_cover_size, key, title,
-                                glyph=VIRTUAL_GLYPHS.get(key, "music"),
-                                colour=VIRTUAL_COLOURS.get(key))
-        count = len(self.page_rows)
-        parts.append(ngettext("{count} track", "{count} tracks", count).format(count=count))
-        text, cut = fit_text(title, self.page_title_font,
-                             max(120, T.CONTENT_W - self.panel_w - self.page_cover_size - 6 * T.SP_M))
-        self.page_title.config(text=text)
-        self.page_title_tip.text = safe_text(title) if cut else ""
-        self.page_sub.config(text=" · ".join(safe_text(p) for p in parts if p))
-        self.btn_play_page.set_enabled(bool(self.page_rows))
+        self._set_title(title)
 
         self.listbox.delete(0, tk.END)
         if not self.items:
@@ -582,6 +534,11 @@ class MusicView(tk.Frame):
             self.listbox.itemconfig(tk.END, fg=T.TEXT_DIM)
             return
         self._fill_rows()
+
+    def _set_title(self, title):
+        text, cut = fit_text(title, self.title_font, max(100, int(T.CONTENT_W * 0.18)))
+        self.title_label.config(text=text)
+        self.title_tip.text = safe_text(title) if cut else ""
 
     def _row_text(self, number, row):
         playing = row.get("relpath") == self.current_relpath
@@ -625,6 +582,10 @@ class MusicView(tk.Frame):
         if self.mode != MODE_GRID:
             self.album_page.pack_forget()
             self.grid.pack(fill=tk.BOTH, expand=True)
+            self.btn_back.pack_forget()
+            self.search_entry.config(width=14)
+            self.title_label.config(text=_("MUSIC"))
+            self.title_tip.text = ""
             self.mode = MODE_GRID
             self._clear_search()
         self._render_grid()
@@ -635,6 +596,10 @@ class MusicView(tk.Frame):
         if self.mode != MODE_ALBUM:
             self.grid.pack_forget()
             self.album_page.pack(fill=tk.BOTH, expand=True)
+            self.btn_back.pack(side=tk.RIGHT, padx=(T.SP_S, 0), after=self.btn_all)
+            # Room for the button: a long translation must not push the
+            # header off a 1024 px screen.
+            self.search_entry.config(width=8)
             self.mode = MODE_ALBUM
         self._clear_search()
         self._render_page()
