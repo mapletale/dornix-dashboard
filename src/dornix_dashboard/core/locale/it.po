@@ -2453,3 +2453,51 @@ msgstr "novembre"
 msgctxt "month in a date"
 msgid "December"
 msgstr "dicembre"
+
+#: ui/views/music_view.py
+msgid "More"
+msgstr "Altro"
+
+#: ui/views/music_view.py
+msgid "Add to favourites"
+msgstr "Aggiungi ai preferiti"
+
+#: ui/views/music_view.py
+msgid "Remove from favourites"
+msgstr "Togli dai preferiti"
+
+#: ui/views/music_view.py
+msgid "Tags..."
+msgstr "Tag..."
+
+#: ui/views/music_view.py
+msgid "Open the album"
+msgstr "Apri l'album"
+
+#: ui/views/music_view.py
+msgid "Delete the track"
+msgstr "Elimina il brano"
+
+#: ui/views/music_view.py
+msgid "Tags"
+msgstr "Tag"
+
+#: ui/views/music_view.py
+msgid "This track"
+msgstr "Questo brano"
+
+#: ui/views/music_view.py
+msgid "Pick a track first"
+msgstr "Scegli prima un brano"
+
+#: ui/views/music_view.py
+msgid "Tap a tag to put it on or take it off."
+msgstr "Tocca un tag per aggiungerlo o toglierlo."
+
+#: ui/views/music_view.py
+msgid "add a tag"
+msgstr "nuovo tag"
+
+#: ui/views/music_view.py
+msgid "No tags yet: type one below."
+msgstr "Ancora nessun tag: scrivine uno qui sotto."

@@ -307,3 +307,29 @@ def test_a_random_picture_is_only_a_fallback(sandbox):
     album = manager.get_album("Album")
     assert album["cover"] is None and album["weak_cover"].endswith("AlbumArtSmall.jpg")
     assert manager.get_album("Named")["cover"].endswith("folder.jpg")
+
+
+# -- tags -----------------------------------------------------------------------------
+
+def test_tag_store_keeps_spelling_and_survives_a_restart(sandbox):
+    from dornix_dashboard.core.music_tags import TagStore
+
+    store = TagStore()
+    assert store.add("album", "Кино", "  Русский   рок ")
+    assert not store.add("album", "Кино", "русский рок")
+    assert store.add("track", "Mix/01.mp3", "РУССКИЙ РОК")  # reuses the first spelling
+    assert store.add("track", "Mix/01.mp3", "dance")
+    assert store.tags_of("Mix/01.mp3", "Кино") == ["Русский рок", "dance"]
+    assert store.all_tags() == ["Русский рок", "dance"]
+    again = TagStore()
+    assert again.album_tags("Кино") == ["Русский рок"]
+    assert again.toggle("album", "Кино", "Русский рок") is False
+    assert TagStore().album_tags("Кино") == []
+
+
+def test_search_finds_albums_by_tag(library):
+    manager = music.MusicManager(folder=to_text(library))
+    manager.tags.add("album", "Evening Jazz", "japanese")
+    manager.tags.add("track", "Кино - Группа крови (1988)/01 Группа крови.mp3", "Japanese city")
+    found = [a["key"] for a in manager.get_albums(query="japan")]
+    assert found == ["Evening Jazz", "Кино - Группа крови (1988)"]

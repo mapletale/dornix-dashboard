@@ -314,6 +314,19 @@ def open_album(app):
     view.play_index(1)
 
 
+def open_more(app):
+    view = app.views["music"]
+    view.show_more()
+
+
+def open_tags(app):
+    view = app.views["music"]
+    album = view.manager.get_albums()[0]["key"]
+    for tag in ("Japanese", "Chill", "Live"):
+        view.manager.tags.add("album", album, tag)
+    view.show_tag_editor()
+
+
 def capture(name):
     path = os.path.join(OUT, "%s.png" % name)
     subprocess.check_call(["import", "-window", "root", "-crop", SIZE + "+0+0", path])
@@ -358,20 +371,21 @@ def main():
         (2500, "recipes", lambda: app.views["recipes"].show(1)),
         (2500, "timers", lambda: start_timers(app, labels)),
         (2500, "settings", None),
-        (3000, "music", lambda: open_album(app)),
+        (3000, "music", lambda: open_album(app), "music_album"),
+        (2500, "music", lambda: open_more(app), "music_more"),
+        (2500, "music", lambda: open_tags(app), "music_tags"),
     ]
     state = {"index": 0}
 
     def step():
         if state["index"] > 0:
-            name = steps[state["index"] - 1][1]
-            if state["index"] == len(steps):
-                name = "music_album"
+            done = steps[state["index"] - 1]
+            name = done[3] if len(done) > 3 else done[1]
             capture("%02d_%s" % (state["index"], name))
         if state["index"] >= len(steps):
             app.destroy()
             return
-        delay, view, extra = steps[state["index"]]
+        delay, view, extra = steps[state["index"]][:3]
         state["index"] += 1
         app.show_view(view)
         if extra:

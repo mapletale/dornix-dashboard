@@ -35,9 +35,11 @@ from dornix_dashboard.core.music import (PLAYLIST_ALL, PLAYLIST_FAVOURITES,
                                          PLAYLIST_UNSORTED, VIRTUAL_PLAYLISTS)
 from dornix_dashboard.core.thumbnails import HAS_IMAGING
 from dornix_dashboard.core.utils import format_duration, get_logger
-from dornix_dashboard.ui.components import (Button, ProgressBar, SectionTitle, Tooltip,
-                                            bind_tap, fit_text, safe_text)
+from dornix_dashboard.core import fonts
+from dornix_dashboard.ui.components import (Button, FlowFrame, ProgressBar, Tooltip, bind_tap,
+                                            fit_text, safe_text)
 from dornix_dashboard.ui.widgets.album_grid import AlbumGrid, initials, placeholder_colour
+from dornix_dashboard.ui.widgets.sleep_button import SleepButton
 
 STATE_FILE = "music.json"
 SAVE_EVERY_SEC = 15
@@ -51,6 +53,27 @@ VIRTUAL_COLOURS = {PLAYLIST_ALL: "#2E4A62", PLAYLIST_FAVOURITES: "#5C4A1E",
                    PLAYLIST_UNSORTED: "#3A3F47"}
 
 log = get_logger("MusicView")
+
+
+class CompactSleepButton(SleepButton):
+    """The sleep timer as an icon, with the minutes left while it runs."""
+
+    def __init__(self, parent, sleep_timer, **kwargs):
+        kwargs.setdefault("size", T.SIZE_BODY)
+        SleepButton.__init__(self, parent, sleep_timer, **kwargs)
+        self.tip = Tooltip(self.label, _("Sleep timer"))
+
+    def _show(self):
+        try:
+            left = self.sleep_timer.remaining()
+            if left is None:
+                self.set_text(T.icon("sleep"))
+                self.set_fg(T.TEXT_DIM)
+            else:
+                self.set_text("{} {}".format(T.icon("sleep"), int(left // 60) + 1))
+                self.set_fg(T.ACCENT)
+        except Exception:
+            pass  # destroyed while the listener ran
 
 
 class MusicView(tk.Frame):
@@ -248,131 +271,322 @@ class MusicView(tk.Frame):
         self.listbox.config(yscrollcommand=scrollbar.set)
 
     def _build_panel(self, panel):
-        inner = tk.Frame(panel, bg=T.BG_SURFACE)
-        inner.pack(fill=tk.BOTH, expand=True, padx=T.SP_M, pady=T.SP_M)
+        """The player on the right: a big cover and only what is used all the
+        time. Everything else is one tap away under "More"."""
+        self.panel = panel
+        self.player_box = tk.Frame(panel, bg=T.BG_SURFACE)
+        self.more_box = tk.Frame(panel, bg=T.BG_SURFACE)
+        self.tags_box = tk.Frame(panel, bg=T.BG_SURFACE)
+        self.player_box.pack(fill=tk.BOTH, expand=True, padx=T.SP_M, pady=T.SP_M)
+        self._build_player(self.player_box)
+        self._build_more(self.more_box)
+        self._build_tag_editor(self.tags_box)
 
-        # The cover of what is playing, as large as the panel allows while
-        # leaving the controls on a 600 px tall screen.
-        self._cover_size = max(80, min(self.panel_w - 2 * T.SP_M, int(T.CONTENT_H * 0.25)))
-        self.cover_holder = tk.Frame(inner, bg=T.BG_SURFACE, width=self._cover_size,
-                                     height=self._cover_size)
-        self.cover_holder.pack_propagate(False)
-        self.cover = tk.Label(self.cover_holder, bd=0, bg=T.BG_RAISED, fg="#E8EAED",
-                              font=T.font(T.SIZE_DISPLAY, "bold"))
-        self.cover.pack(fill=tk.BOTH, expand=True)
+    def _line(self, size, weight="normal"):
+        return fonts.linespace(T.FAMILY, size, weight) or int(size * 1.7)
 
-        self._now_title = SectionTitle(inner, _("Now playing"))
-        self._now_title.pack(anchor="w")
-        self.now_font = T.font(T.SIZE_H2, "bold")
-        self.now_label = tk.Label(
-            inner,
-            text="—",
-            bg=T.BG_SURFACE,
-            fg=T.TEXT,
-            font=self.now_font,
-            anchor="w",
-            justify="left",
-            wraplength=self.panel_w - 2 * T.SP_M,
-        )
-        self.now_label.pack(anchor="w", fill=tk.X, pady=(T.SP_XS, 0))
-        self.album_label = tk.Label(
-            inner, text="", bg=T.BG_SURFACE, fg=T.ACCENT, font=T.font(T.SIZE_SMALL), anchor="w"
-        )
-        self.album_label.pack(anchor="w", fill=tk.X, pady=(0, T.SP_S))
-        # The playing album is one tap away from the panel.
-        bind_tap([self.cover_holder, self.cover], self.open_playing_album)
-        bind_tap(self.album_label, self.open_playing_album)
-
-        self.progress = ProgressBar(inner, height=max(4, int(5 * T.SCALE)))
-        self.progress.pack(fill=tk.X)
-
-        times = tk.Frame(inner, bg=T.BG_SURFACE)
-        times.pack(fill=tk.X, pady=(T.SP_XS, T.SP_S))
-        self.elapsed_label = tk.Label(
-            times,
-            text="0:00",
-            bg=T.BG_SURFACE,
-            fg=T.TEXT_MUTED,
-            font=T.font(T.SIZE_TINY, "bold", T.FAMILY_MONO),
-        )
-        self.elapsed_label.pack(side=tk.LEFT)
-        self.total_label = tk.Label(
-            times,
-            text="0:00",
-            bg=T.BG_SURFACE,
-            fg=T.TEXT_DIM,
-            font=T.font(T.SIZE_TINY, "bold", T.FAMILY_MONO),
-        )
-        self.total_label.pack(side=tk.RIGHT)
-
-        transport = tk.Frame(inner, bg=T.BG_SURFACE)
-        transport.pack(fill=tk.X)
+    def _build_player(self, box):
+        width = self.panel_w - 2 * T.SP_M
+        # Controls are packed from the bottom up, so on a screen with
+        # bigger fonts than expected it is the cover that gives way, never
+        # a button.
+        bottom = tk.Frame(box, bg=T.BG_SURFACE)
+        bottom.pack(side=tk.BOTTOM, fill=tk.X)
         for column in range(4):
-            transport.grid_columnconfigure(column, weight=1, uniform="tr")
-
-        Button(transport, T.icon("prev"), pady=T.SP_XS, command=self.previous_track, size=T.SIZE_BODY).grid(
-            row=0, column=0, sticky="ew", padx=1
-        )
-        self.btn_play = Button(
-            transport, T.icon("play"), command=self.toggle_play, variant="primary",
-            size=T.SIZE_BODY, pady=T.SP_XS,
-        )
-        self.btn_play.grid(row=0, column=1, sticky="ew", padx=1)
-        Button(transport, T.icon("stop"), pady=T.SP_XS, command=self.stop, size=T.SIZE_BODY).grid(
-            row=0, column=2, sticky="ew", padx=1
-        )
-        Button(transport, T.icon("next"), pady=T.SP_XS, command=self.next_track, size=T.SIZE_BODY).grid(
-            row=0, column=3, sticky="ew", padx=1
-        )
-
-        seek = tk.Frame(inner, bg=T.BG_SURFACE)
-        seek.pack(fill=tk.X, pady=(T.SP_XS, 0))
-        step = config.MUSIC_SEEK_STEP_SEC
-        for caption, delta in (("-%ds" % step, -step), ("+%ds" % step, step)):
-            Button(
-                seek,
-                caption,
-                variant="ghost",
-                size=T.SIZE_SMALL,
-                pady=T.SP_XS,
-                command=lambda delta=delta: self.engine.seek_relative(delta),
-            ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
-
-        modes = tk.Frame(inner, bg=T.BG_SURFACE)
-        modes.pack(fill=tk.X)
-        modes.grid_columnconfigure(0, weight=1, uniform="mode")
-        modes.grid_columnconfigure(1, weight=1, uniform="mode")
-        self.btn_shuffle = Button(
-            modes, "", command=self._toggle_shuffle, variant="ghost", size=T.SIZE_SMALL,
-            pady=T.SP_XS,
-        )
+            bottom.grid_columnconfigure(column, weight=1, uniform="bottom")
+        self.btn_shuffle = Button(bottom, T.icon("shuffle"), command=self._toggle_shuffle,
+                                  variant="ghost", size=T.SIZE_BODY, pady=T.SP_XS)
         self.btn_shuffle.grid(row=0, column=0, sticky="ew", padx=(0, 1))
-        self.btn_repeat = Button(
-            modes, "", command=self._cycle_repeat, variant="ghost", size=T.SIZE_SMALL,
-            pady=T.SP_XS,
-        )
-        self.btn_repeat.grid(row=0, column=1, sticky="ew", padx=(1, 0))
+        self.shuffle_tip = Tooltip(self.btn_shuffle.label, "")
+        self.btn_repeat = Button(bottom, T.icon("repeat"), command=self._cycle_repeat,
+                                 variant="ghost", size=T.SIZE_BODY, pady=T.SP_XS)
+        self.btn_repeat.grid(row=0, column=1, sticky="ew", padx=1)
+        self.repeat_tip = Tooltip(self.btn_repeat.label, "")
+        if self.sleep_timer is not None:
+            self.btn_sleep = CompactSleepButton(bottom, self.sleep_timer, pady=T.SP_XS)
+            self.btn_sleep.grid(row=0, column=2, sticky="ew", padx=1)
+        self.btn_more = Button(bottom, _("More"), icon="⋯", command=self.show_more,
+                               size=T.SIZE_SMALL, pady=T.SP_XS, padx=T.SP_XS)
+        self.btn_more.grid(row=0, column=3, sticky="ew", padx=(1, 0))
         self._paint_modes()
 
-        if self.sleep_timer is not None:
-            from dornix_dashboard.ui.widgets.sleep_button import SleepButton
+        transport = tk.Frame(box, bg=T.BG_SURFACE)
+        transport.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, T.SP_S))
+        for column in range(3):
+            transport.grid_columnconfigure(column, weight=1, uniform="tr")
+        Button(transport, T.icon("prev"), command=self.previous_track, size=T.SIZE_H2,
+               pady=T.SP_XS).grid(row=0, column=0, sticky="ew", padx=(0, 1))
+        self.btn_play = Button(transport, T.icon("play"), command=self.toggle_play,
+                               variant="primary", size=T.SIZE_H2, pady=T.SP_XS)
+        self.btn_play.grid(row=0, column=1, sticky="ew", padx=1)
+        Button(transport, T.icon("next"), command=self.next_track, size=T.SIZE_H2,
+               pady=T.SP_XS).grid(row=0, column=2, sticky="ew", padx=(1, 0))
 
-            SleepButton(inner, self.sleep_timer).pack(fill=tk.X, pady=(T.SP_XS, 0))
+        times = tk.Frame(box, bg=T.BG_SURFACE)
+        times.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_XS, T.SP_S))
+        time_font = T.font(T.SIZE_TINY, "bold", T.FAMILY_MONO)
+        self.elapsed_label = tk.Label(times, text="0:00", bg=T.BG_SURFACE, fg=T.TEXT_MUTED,
+                                      font=time_font)
+        self.elapsed_label.pack(side=tk.LEFT)
+        self.total_label = tk.Label(times, text="0:00", bg=T.BG_SURFACE, fg=T.TEXT_DIM,
+                                    font=time_font)
+        self.total_label.pack(side=tk.RIGHT)
+        # A thicker bar than before: it is also the way to jump in a song.
+        self.progress = ProgressBar(box, height=max(8, int(10 * T.SCALE)))
+        self.progress.pack(side=tk.BOTTOM, fill=tk.X)
+        self.progress.canvas.bind("<Button-1>", self._seek_to_tap)
 
-        actions = tk.Frame(inner, bg=T.BG_SURFACE)
-        actions.pack(fill=tk.X, side=tk.BOTTOM)
-        self.btn_fav = Button(
-            actions,
-            _("Favourite"),
-            icon=T.icon("star"),
-            command=self._toggle_favorite,
-            size=T.SIZE_SMALL,
+        # Tags of the playing track: shown, and a tap edits them.
+        self.tag_font = T.font(T.SIZE_TINY, "bold")
+        self.tags_row = tk.Frame(box, bg=T.BG_SURFACE, height=self._line(T.SIZE_TINY, "bold") + 4)
+        self.tags_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, T.SP_S))
+        self.tags_row.pack_propagate(False)
+        self.tags_label = tk.Label(self.tags_row, text="", bg=T.BG_SURFACE, fg=T.TEXT_MUTED,
+                                   font=self.tag_font, anchor="w")
+        self.tags_label.pack(fill=tk.BOTH, expand=True)
+        bind_tap(self.tags_label, self.show_tag_editor)
+
+        self.album_label = tk.Label(box, text="", bg=T.BG_SURFACE, fg=T.ACCENT,
+                                    font=T.font(T.SIZE_SMALL), anchor="w")
+        self.album_label.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, T.SP_XS))
+        bind_tap(self.album_label, self.open_playing_album)
+        self.now_font = T.font(T.SIZE_H2, "bold")
+        self.now_label = tk.Label(box, text="—", bg=T.BG_SURFACE, fg=T.TEXT,
+                                  font=self.now_font, anchor="w")
+        self.now_label.pack(side=tk.BOTTOM, fill=tk.X)
+        self.now_tip = Tooltip(self.now_label, "")
+
+        # Whatever height is left goes to the cover, up to the panel's width.
+        used = (
+            self._line(T.SIZE_BODY, "bold") + 2 * T.SP_XS  # bottom row
+            + self._line(T.SIZE_H2, "bold") + 2 * T.SP_XS + T.SP_S  # transport
+            + self._line(T.SIZE_TINY, "bold") + T.SP_XS + T.SP_S  # times
+            + max(8, int(10 * T.SCALE))
+            + self._line(T.SIZE_TINY, "bold") + 4 + T.SP_S  # tags
+            + self._line(T.SIZE_SMALL) + T.SP_XS
+            + self._line(T.SIZE_H2, "bold")
+            + T.SP_M  # gap under the cover
         )
-        self.btn_fav.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 2))
-        Button(
-            actions, _("Delete"), command=self._delete_selected, variant="danger",
-            size=T.SIZE_SMALL,
-        ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(2, 0))
+        header_h = int(T.SIZE_H1 * 2.2) + T.SP_M + T.SP_S
+        inner_h = T.CONTENT_H - header_h - T.SP_M - 2 * T.SP_M
+        self._cover_size = max(80, min(width, inner_h - used))
+        self.cover_holder = tk.Frame(box, bg=T.BG_SURFACE, width=self._cover_size,
+                                     height=self._cover_size)
+        self.cover_holder.pack(side=tk.TOP, pady=(0, T.SP_M))
+        self.cover_holder.pack_propagate(False)
+        self.cover = tk.Label(self.cover_holder, bd=0, bg=T.BG_RAISED, fg="#E8EAED",
+                              font=T.font(T.SIZE_DISPLAY, "bold"), text=T.icon("music"))
+        self.cover.pack(fill=tk.BOTH, expand=True)
+        # The playing album is one tap away from the panel.
+        bind_tap([self.cover_holder, self.cover], self.open_playing_album)
+
+    def _seek_to_tap(self, event):
+        if not self._owns_engine():
+            return
+        try:
+            width = max(1, self.progress.canvas.winfo_width())
+            elapsed, total = self.engine.get_position()
+            if total:
+                self.engine.seek_relative(total * min(1.0, max(0.0, event.x / float(width)))
+                                          - elapsed)
+        except Exception:
+            log.exception("Could not seek")
+
+    # -- "More": everything that is not needed every minute -----------------
+
+    def _panel_header(self, box, title):
+        top = tk.Frame(box, bg=T.BG_SURFACE)
+        top.pack(side=tk.TOP, fill=tk.X, pady=(0, T.SP_S))
+        Button(top, _("Back"), icon=T.icon("left"), command=self.show_player,
+               variant="ghost", size=T.SIZE_SMALL, padx=T.SP_S, pady=T.SP_XS).pack(side=tk.LEFT)
+        tk.Label(top, text=title, bg=T.BG_SURFACE, fg=T.TEXT,
+                 font=T.font(T.SIZE_BODY, "bold")).pack(side=tk.RIGHT)
+        target = tk.Label(box, text="", bg=T.BG_SURFACE, fg=T.TEXT_MUTED,
+                          font=T.font(T.SIZE_SMALL), anchor="w")
+        target.pack(side=tk.TOP, fill=tk.X, pady=(0, T.SP_S))
+        return target
+
+    def _build_more(self, box):
+        self.more_target = self._panel_header(box, _("More"))
+
+        def action(text, icon, command, variant="default"):
+            button = Button(box, text, icon=icon, command=command, variant=variant,
+                            size=T.SIZE_SMALL, pady=T.SP_S)
+            button.pack(side=tk.TOP, fill=tk.X, pady=(0, T.SP_XS))
+            button.label.config(anchor="w")
+            return button
+
+        self.btn_fav = action(_("Add to favourites"), T.icon("star"), self._toggle_favorite)
+        action(_("Tags..."), "#", self.show_tag_editor)
+        action(_("Open the album"), T.icon("folder"), self._more_open_album)
+        seek = tk.Frame(box, bg=T.BG_SURFACE)
+        seek.pack(side=tk.TOP, fill=tk.X, pady=(0, T.SP_XS))
+        step = config.MUSIC_SEEK_STEP_SEC
+        for caption, delta in (("-%ds" % step, -step), ("+%ds" % step, step)):
+            Button(seek, caption, size=T.SIZE_SMALL, pady=T.SP_S,
+                   command=lambda delta=delta: self.engine.seek_relative(delta)).pack(
+                side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        action(_("Stop"), T.icon("stop"), self._more_stop)
+        action(_("Delete the track"), T.icon("delete"), self._delete_selected, "danger")
+
+    def _build_tag_editor(self, box):
+        self.tags_target = self._panel_header(box, _("Tags"))
+        # Album tags are what sorting a library needs ("japanese"); a
+        # single track can carry its own too.
+        scope = tk.Frame(box, bg=T.BG_SURFACE)
+        scope.pack(side=tk.TOP, fill=tk.X, pady=(0, T.SP_S))
+        scope.grid_columnconfigure(0, weight=1, uniform="scope")
+        scope.grid_columnconfigure(1, weight=1, uniform="scope")
+        self.tag_scope = "album"
+        self.btn_scope_album = Button(scope, _("Whole album"), size=T.SIZE_SMALL, pady=T.SP_XS,
+                                      command=lambda: self._set_tag_scope("album"))
+        self.btn_scope_album.grid(row=0, column=0, sticky="ew", padx=(0, 1))
+        self.btn_scope_track = Button(scope, _("This track"), size=T.SIZE_SMALL, pady=T.SP_XS,
+                                      command=lambda: self._set_tag_scope("track"))
+        self.btn_scope_track.grid(row=0, column=1, sticky="ew", padx=(1, 0))
+
+        entry_row = tk.Frame(box, bg=T.BG_SURFACE)
+        entry_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_S, 0))
+        self.tag_entry = tk.Entry(entry_row, bg=T.BG_RAISED, fg=T.TEXT, insertbackground=T.ACCENT,
+                                  bd=0, highlightthickness=0, font=T.font(T.SIZE_SMALL), width=10)
+        self.tag_entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, ipady=T.SP_XS)
+        self.tag_entry.bind("<Return>", lambda e: self._add_typed_tag())
+        Button(entry_row, _("Add"), command=self._add_typed_tag, variant="primary",
+               size=T.SIZE_SMALL, pady=T.SP_XS).pack(side=tk.LEFT, padx=(T.SP_XS, 0))
+
+        hint = tk.Label(box, text=_("Tap a tag to put it on or take it off."),
+                        bg=T.BG_SURFACE, fg=T.TEXT_DIM, font=T.font(T.SIZE_TINY),
+                        anchor="w", justify="left", wraplength=self.panel_w - 2 * T.SP_M)
+        hint.pack(side=tk.TOP, fill=tk.X, pady=(0, T.SP_XS))
+        self.tag_chips = FlowFrame(box, bg=T.BG_SURFACE)
+        self.tag_chips.pack(side=tk.TOP, fill=tk.X)
+
+    def _swap_panel(self, box):
+        for frame in (self.player_box, self.more_box, self.tags_box):
+            if frame is not box:
+                frame.pack_forget()
+        box.pack(fill=tk.BOTH, expand=True, padx=T.SP_M, pady=T.SP_M)
+
+    def show_player(self):
+        self._swap_panel(self.player_box)
+        self._paint_tags()
+
+    def _target_title(self, item):
+        if item is None:
+            return _("Pick a track first")
+        return safe_text(item.get("title") or item.get("display") or item.get("name"))
+
+    def show_more(self):
+        item = self._target()
+        text, _cut = fit_text(self._target_title(item), T.font(T.SIZE_SMALL),
+                              self.panel_w - 2 * T.SP_M)
+        self.more_target.config(text=text)
+        starred = item is not None and self.manager.is_favorite(item.get("relpath"))
+        self.btn_fav.set_text(_("Remove from favourites") if starred else _("Add to favourites"),
+                              T.icon("star"))
+        self.btn_fav.set_fg(T.GOLD)
+        self._swap_panel(self.more_box)
+
+    def _more_open_album(self):
+        item = self._target()
+        album = self.manager.album_of(item.get("relpath")) if item else None
+        self.show_player()
+        if album is not None:
+            self.open_list(album["key"])
+        elif item is not None:
+            self.open_list(PLAYLIST_UNSORTED)
+
+    def _more_stop(self):
+        self.stop()
+        self.show_player()
+
+    # -- tags -----------------------------------------------------------------
+
+    def _tag_keys(self, item):
+        """(album key, track relpath) the tag editor works on."""
+        if item is None:
+            return None, None
+        album = self.manager.album_of(item.get("relpath"))
+        return (album["key"] if album else None), item.get("relpath")
+
+    def show_tag_editor(self):
+        item = self._target()
+        if item is None:
+            return
+        album_key, _relpath = self._tag_keys(item)
+        if album_key is None:
+            self.tag_scope = "track"
+        self._swap_panel(self.tags_box)
+        self._render_tag_editor()
+
+    def _set_tag_scope(self, scope):
+        self.tag_scope = scope
+        self._render_tag_editor()
+
+    def _render_tag_editor(self):
+        item = self._target()
+        album_key, relpath = self._tag_keys(item)
+        if album_key is None:
+            self.tag_scope = "track"
+        key = album_key if self.tag_scope == "album" else relpath
+        album = self.manager.get_album(album_key) if album_key else None
+        name = album["title"] if (self.tag_scope == "album" and album) else self._target_title(item)
+        text, _cut = fit_text(name, T.font(T.SIZE_SMALL), self.panel_w - 2 * T.SP_M)
+        self.tags_target.config(text=text)
+        self.btn_scope_album.set_enabled(album_key is not None)
+        if album_key is not None:
+            self.btn_scope_album.set_fg(T.ACCENT if self.tag_scope == "album" else T.TEXT_MUTED)
+        self.btn_scope_track.set_fg(T.ACCENT if self.tag_scope == "track" else T.TEXT_MUTED)
+
+        self.tag_chips.clear()
+        store = self.manager.tags
+        known = store.all_tags()
+        if not known:
+            label = tk.Label(self.tag_chips, text=_("No tags yet: type one below."),
+                             bg=T.BG_SURFACE, fg=T.TEXT_DIM, font=T.font(T.SIZE_SMALL))
+            self.tag_chips.add(label)
+            return
+        for tag in known:
+            on = store.has(self.tag_scope, key, tag)
+            chip = tk.Label(
+                self.tag_chips, text=("✓ " if on else "") + tag,
+                bg=T.ACCENT_DIM if on else T.BG_RAISED, fg=T.TEXT if on else T.TEXT_MUTED,
+                font=self.tag_font, padx=T.SP_S, pady=T.SP_XS,
+            )
+            bind_tap(chip, lambda tag=tag, key=key: self._toggle_tag(key, tag))
+            self.tag_chips.add(chip)
+
+    def _toggle_tag(self, key, tag):
+        if key:
+            self.manager.tags.toggle(self.tag_scope, key, tag)
+        self._render_tag_editor()
+
+    def _add_typed_tag(self):
+        item = self._target()
+        album_key, relpath = self._tag_keys(item)
+        key = album_key if self.tag_scope == "album" else relpath
+        text = self.tag_entry.get()
+        if key and text.strip():
+            self.manager.tags.add(self.tag_scope, key, text)
+            self.tag_entry.delete(0, tk.END)
+        self._render_tag_editor()
+
+    def _paint_tags(self):
+        """The playing track's tags under its title; a hint when none."""
+        relpath = self.current_relpath
+        if relpath is None:
+            self.tags_label.config(text="")
+            return
+        album = self.manager.album_of(relpath)
+        tags = self.manager.tags.tags_of(relpath, album["key"] if album else None)
+        if tags:
+            text = "  ".join("# " + tag for tag in tags)
+            colour = T.TEXT_MUTED
+        else:
+            text = "# " + _("add a tag")
+            colour = T.TEXT_DIM
+        text, _cut = fit_text(text, self.tag_font, self.panel_w - 2 * T.SP_M)
+        self.tags_label.config(text=text, fg=colour)
 
     # -- covers -------------------------------------------------------------------
 
@@ -422,8 +636,9 @@ class MusicView(tk.Frame):
 
     def _show_panel_cover(self, track):
         if track is None:
-            self.cover_holder.pack_forget()
             self._panel_source = None
+            self.cover.image = None
+            self.cover.config(image="", text=T.icon("music"), bg=T.BG_RAISED)
             return
         album = self.manager.album_of(track.get("relpath"))
         if album is not None:
@@ -432,8 +647,6 @@ class MusicView(tk.Frame):
         else:
             source = track.get("path") if self.covers is not None else None
             key, title = track.get("relpath"), track.get("title") or track.get("name")
-        if not self.cover_holder.winfo_ismapped():
-            self.cover_holder.pack(before=self._now_title, pady=(0, T.SP_S))
         if source == self._panel_source and source is not None:
             return
         self._panel_source = source
@@ -688,8 +901,9 @@ class MusicView(tk.Frame):
 
     def _show_now_playing(self, row):
         title = safe_text(row.get("title") or row.get("name"))
-        text, _cut = fit_text(title, self.now_font, (self.panel_w - 2 * T.SP_M) * 2 - T.SP_L)
+        text, cut = fit_text(title, self.now_font, self.panel_w - 2 * T.SP_M)
         self.now_label.config(text=text)
+        self.now_tip.text = title if cut else ""
         album = self.manager.album_of(row.get("relpath"))
         if album is not None:
             line = album["title"]
@@ -700,6 +914,7 @@ class MusicView(tk.Frame):
         line, _cut = fit_text(line, T.font(T.SIZE_SMALL), self.panel_w - 2 * T.SP_M)
         self.album_label.config(text=line)
         self._show_panel_cover(row)
+        self._paint_tags()
 
     def _clear_now_playing(self):
         self.current_relpath = None
@@ -738,10 +953,11 @@ class MusicView(tk.Frame):
         self.btn_sort.set_text(_(SORT_CAPTIONS[self.sort]))
 
     def _paint_modes(self):
-        self.btn_shuffle.set_text(_("Shuffle on") if self.shuffle else _("Shuffle off"))
-        self.btn_shuffle.set_fg(T.SUCCESS if self.shuffle else T.TEXT_MUTED)
-        self.btn_repeat.set_text(_(REPEAT_CAPTIONS[self.repeat]))
-        self.btn_repeat.set_fg(T.TEXT_MUTED if self.repeat == "off" else T.SUCCESS)
+        self.btn_shuffle.set_fg(T.SUCCESS if self.shuffle else T.TEXT_DIM)
+        self.btn_repeat.set_text(T.icon("repeat") + ("1" if self.repeat == "one" else ""))
+        self.btn_repeat.set_fg(T.TEXT_DIM if self.repeat == "off" else T.SUCCESS)
+        self.shuffle_tip.text = _("Shuffle on") if self.shuffle else _("Shuffle off")
+        self.repeat_tip.text = _(REPEAT_CAPTIONS[self.repeat])
 
     # -- playing ------------------------------------------------------------------
 
@@ -954,6 +1170,8 @@ class MusicView(tk.Frame):
             position = self._index_of(item["relpath"])
             self.manager.toggle_favorite(item["relpath"])
             self._paint_header_counts()
+            if self.more_box.winfo_ismapped():
+                self.show_more()
             if self.mode == MODE_ALBUM:
                 self._render_page()
                 # Unstarring inside the favourites list removes the row, so
@@ -979,6 +1197,7 @@ class MusicView(tk.Frame):
                 if item.get("relpath") == self.current_relpath:
                     self.stop()
                 if self.manager.delete_file(item["relpath"]):
+                    self.show_player()
                     self.queue = [r for r in self.queue if r.get("relpath") != item["relpath"]]
                     self.page_rows = []
                     self.refresh()

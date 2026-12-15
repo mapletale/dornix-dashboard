@@ -2455,3 +2455,51 @@ msgstr "листопада"
 msgctxt "month in a date"
 msgid "December"
 msgstr "грудня"
+
+#: ui/views/music_view.py
+msgid "More"
+msgstr "Ще"
+
+#: ui/views/music_view.py
+msgid "Add to favourites"
+msgstr "До обраного"
+
+#: ui/views/music_view.py
+msgid "Remove from favourites"
+msgstr "Прибрати з обраного"
+
+#: ui/views/music_view.py
+msgid "Tags..."
+msgstr "Теги..."
+
+#: ui/views/music_view.py
+msgid "Open the album"
+msgstr "Відкрити альбом"
+
+#: ui/views/music_view.py
+msgid "Delete the track"
+msgstr "Видалити трек"
+
+#: ui/views/music_view.py
+msgid "Tags"
+msgstr "Теги"
+
+#: ui/views/music_view.py
+msgid "This track"
+msgstr "Цей трек"
+
+#: ui/views/music_view.py
+msgid "Pick a track first"
+msgstr "Спочатку виберіть трек"
+
+#: ui/views/music_view.py
+msgid "Tap a tag to put it on or take it off."
+msgstr "Натисніть на тег, щоб поставити або зняти його."
+
+#: ui/views/music_view.py
+msgid "add a tag"
+msgstr "новий тег"
+
+#: ui/views/music_view.py
+msgid "No tags yet: type one below."
+msgstr "Тегів поки немає: введіть новий нижче."

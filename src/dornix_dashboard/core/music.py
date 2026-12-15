@@ -18,6 +18,7 @@ import threading
 from dornix_dashboard import config
 from dornix_dashboard.core import albums as album_tools
 from dornix_dashboard.core import mainthread
+from dornix_dashboard.core.music_tags import TagStore
 from dornix_dashboard.core.compat import text_type, to_text
 from dornix_dashboard.core.utils import get_logger
 
@@ -114,6 +115,7 @@ class MusicManager(object):
     def __init__(self, folder=None, scan=True):
         self.path = to_text(os.path.abspath(folder or config.MUSIC_DIR))
         self.fav_file = os.path.join(config.DATA_DIR, "favorites.json")
+        self.tags = TagStore()
 
         self.files = []
         self.favorites = set()
@@ -312,6 +314,7 @@ class MusicManager(object):
         for album in albums:
             if album_tools.matches(album, query) or any(
                     query in self._by_relpath[relpath]["title"].lower()
+                    or self.tags.matches(query, relpath, album["key"])
                     for relpath in album["tracks"] if relpath in self._by_relpath):
                 found.append(album)
         return found

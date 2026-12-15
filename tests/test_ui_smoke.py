@@ -266,3 +266,26 @@ def test_music_albums_play_browse_and_continue(app):
     assert [item["key"] for item in view.grid.items] == ["B - Second"]
     view.stop()
     assert view.current_relpath is None and view.grid.playing_key is None
+
+
+def test_music_panel_more_and_tags(app):
+    touch(config.MUSIC_DIR, "Jp - Winter/01 Snow.mp3")
+    app.show_view("music")
+    settle()
+    view = app.views["music"]
+    view.reload_library()
+    settle()
+    view._on_album_tap(view.grid.items[0])
+    mainthread.drain()
+    view.show_more()
+    view._toggle_favorite()
+    assert view.manager.is_favorite("Jp - Winter/01 Snow.mp3")
+    view.show_tag_editor()
+    assert view.tag_scope == "album"
+    view.tag_entry.get = lambda: "japanese"
+    view._add_typed_tag()
+    assert view.manager.tags.album_tags("Jp - Winter") == ["japanese"]
+    view.show_player()
+    assert "japanese" in view.tags_label.cget("text")
+    view._more_stop()
+    assert view.current_relpath is None
