@@ -240,13 +240,70 @@ def test_cover_from_tags_is_extracted_once(sandbox):
     Image.new("RGB", (640, 480), "blue").save(buffer, "JPEG")
     song = write_bytes(to_text(sandbox / "song.mp3"),
                        id3(3, [(b"APIC", apic(3, buffer.getvalue()))]) + b"\xff\xfb")
-    bare = write_bytes(to_text(sandbox / "bare.mp3"), b"\xff\xfb")
+    (sandbox / "alone").mkdir()
+    bare = write_bytes(to_text(sandbox / "alone" / "bare.mp3"), b"\xff\xfb")
     cache = album_art.AlbumCoverCache(cache_dir=to_text(sandbox / "covers"))
     out = cache.ensure_cached(song, 64, 64)
     with Image.open(out) as result:
         assert result.size == (64, 64)
     assert cache.ensure_cached(bare, 64, 64) is None
-    assert os.path.exists(os.path.join(cache.embedded_dir, cache._digest(bare) + ".none"))
+    assert os.path.exists(os.path.join(cache.embedded_dir, cache._digest(bare) + ".none2"))
     # A new cache (the next start) does not read the tags again.
     again = album_art.AlbumCoverCache(cache_dir=to_text(sandbox / "covers"))
     assert again.extract(bare) is None and bare in again._no_picture
+
+
+def test_id3_quirks_old_taggers_wrote(sandbox):
+    # v2.4 tag with plain (not syncsafe) frame sizes, as old iTunes wrote.
+    picture = JPEG + b"x" * 200  # over 127 bytes, so the two encodings differ
+    data = apic(3, picture)
+    frame = b"APIC" + _be32(len(data)) + b"\x00\x00" + data
+    body = bytes(frame + b"\x00" * 10)
+    tag = bytes(b"ID3\x04\x00\x00" + _syncsafe(len(body)) + body)
+    path = write_bytes(to_text(sandbox / "itunes.mp3"), tag)
+    assert album_art.embedded_picture(path) == picture
+
+    # Two tags one after another, the picture in the second.
+    first = id3(3, [(b"TIT2", b"\x00Title")])
+    second = id3(3, [(b"APIC", apic(3, JPEG))])
+    path = write_bytes(to_text(sandbox / "twotags.mp3"), first + second + b"\xff\xfb")
+    assert album_art.embedded_picture(path) == JPEG
+
+
+@needs_pillow
+def test_cover_from_another_track_or_the_fallback(sandbox):
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (50, 50), "green").save(buffer, "JPEG")
+    folder = sandbox / "Album"
+    folder.mkdir()
+    first = write_bytes(to_text(folder / "01.mp3"), b"\xff\xfb")
+    write_bytes(to_text(folder / "02.mp3"), id3(3, [(b"APIC", apic(3, buffer.getvalue()))]))
+    cache = album_art.AlbumCoverCache(cache_dir=to_text(sandbox / "covers"))
+    assert cache.ensure_cached(first, 32, 32)
+
+    other = sandbox / "Other"
+    other.mkdir()
+    bare = write_bytes(to_text(other / "01.mp3"), b"\xff\xfb")
+    scan = to_text(other / "scan.jpg")
+    Image.new("RGB", (40, 60), "red").save(scan)
+    assert cache.ensure_cached(bare, 32, 32) is None
+    cache.set_fallback(bare, scan)
+    out = cache.ensure_cached(bare, 32, 32)
+    with Image.open(out) as result:
+        assert result.getpixel((16, 16))[0] > 200
+
+
+def test_a_random_picture_is_only_a_fallback(sandbox):
+    folder = sandbox / "Music"
+    touch(folder, "Album/01.mp3")
+    touch(folder, "Album/AlbumArtSmall.jpg")
+    touch(folder, "Named/01.mp3")
+    touch(folder, "Named/folder.jpg")
+    manager = music.MusicManager(folder=to_text(folder))
+    album = manager.get_album("Album")
+    assert album["cover"] is None and album["weak_cover"].endswith("AlbumArtSmall.jpg")
+    assert manager.get_album("Named")["cover"].endswith("folder.jpg")

@@ -19,7 +19,7 @@ import hashlib
 import io
 import os
 
-from dornix_dashboard.core.compat import text_type, to_fs
+from dornix_dashboard.core.compat import text_type, to_fs, to_text
 from dornix_dashboard.core.thumbnails import (HAS_IMAGING, Image, ThumbnailCache,
                                               resampling_filter)
 from dornix_dashboard.core.utils import get_logger
@@ -30,7 +30,9 @@ log = get_logger("AlbumArt")
 # broken size field must not make us read a whole file into memory.
 MAX_TAG_BYTES = 16 * 1024 * 1024
 EMBEDDED_EXTENSIONS = (".mp3", ".flac", ".m4a", ".m4b", ".mp4", ".aac", ".wav")
-FRONT_COVER = 3  # picture type "Cover (front)" in ID3 and FLAC
+FRONT_COVER = 3
+# Other tracks of the folder tried when the first one has no picture.
+SIBLINGS_TRIED = 4  # picture type "Cover (front)" in ID3 and FLAC
 
 _LANCZOS = resampling_filter(Image, "LANCZOS", "ANTIALIAS")
 
@@ -76,26 +78,27 @@ def _id3_tag_size(header):
     return _syncsafe(header, 6) + 10 + (10 if header[5] & 0x10 else 0)
 
 
-def _id3_pictures(handle):
-    """[(picture type, bytes)] from an ID3v2.2/2.3/2.4 tag at the start."""
-    header = bytearray(handle.read(10))
-    if len(header) < 10 or bytes(header[:3]) != b"ID3":
-        return []
-    major = header[3]
-    flags = header[5]
-    size = _syncsafe(header, 6)
-    if major not in (2, 3, 4) or size > MAX_TAG_BYTES:
-        return []
-    data = bytearray(handle.read(size))
-    if flags & 0x80 and major < 4:
-        data = _unsync(data)
+_FRAME_ID_BYTES = bytearray(b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
-    pos = 0
-    if flags & 0x40 and major >= 3 and len(data) >= 4:
-        # Extended header: v2.4 counts itself, v2.3 does not.
-        pos = _syncsafe(data, 0) if major == 4 else _u32(data, 0) + 4
 
+def _is_frame_id(frame):
+    """Frame names are capital letters and digits: "APIC", "TIT2"."""
+    return bool(frame) and all(byte in _FRAME_ID_BYTES for byte in bytearray(frame))
+
+
+def _frame_start_ok(data, pos, id_len):
+    """Whether a frame (or the padding, or the end) starts at `pos`."""
+    if pos >= len(data) - id_len:
+        return True
+    frame = bytes(data[pos:pos + id_len])
+    return _is_frame_id(frame) or not frame.strip(b"\x00")
+
+
+def _id3_frames(data, pos, major, flags, syncsafe_sizes):
+    """([(picture type, bytes)], whether every frame size made sense)
+    from the frames of one ID3v2 tag body."""
     pictures = []
+    id_len = 3 if major == 2 else 4
     head = 6 if major == 2 else 10
     while pos + head <= len(data):
         if major == 2:
@@ -104,10 +107,12 @@ def _id3_pictures(handle):
             frame_flags = 0
         else:
             frame = bytes(data[pos:pos + 4])
-            length = _syncsafe(data, pos + 4) if major == 4 else _u32(data, pos + 4)
+            length = _syncsafe(data, pos + 4) if syncsafe_sizes else _u32(data, pos + 4)
             frame_flags = data[pos + 9]
         if not frame.strip(b"\x00") or length <= 0:
             break  # padding
+        if not _is_frame_id(frame) or not _frame_start_ok(data, pos + head + length, id_len):
+            return pictures, False  # lost: the sizes are not what the version says
         body = data[pos + head:pos + head + length]
         pos += head + length
         if frame not in (b"APIC", b"PIC"):
@@ -129,8 +134,81 @@ def _id3_pictures(handle):
         kind = body[at]
         at = _skip_text(body, at + 1, encoding)
         picture = bytes(body[at:])
+        if picture and picture_extension(picture) is None:
+            # A description that was not terminated as the encoding says:
+            # look for the picture itself.
+            found = _find_picture(body)
+            picture = found or picture
         if picture:
             pictures.append((kind, picture))
+    return pictures, True
+
+
+def _find_picture(data):
+    """The first JPEG or PNG inside `data`, by its signature, or None."""
+    raw = bytes(data)
+    starts = [raw.find(magic) for magic in (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")]
+    starts = [start for start in starts if start >= 0]
+    return raw[min(starts):] if starts else None
+
+
+def _id3_tag(handle):
+    """Pictures of the ID3v2 tag at the handle's position, and whether
+    there was a tag at all."""
+    start = handle.tell()
+    header = bytearray(handle.read(10))
+    if len(header) < 10 or bytes(header[:3]) != b"ID3":
+        handle.seek(start)
+        return [], False
+    major = header[3]
+    flags = header[5]
+    size = _syncsafe(header, 6)
+    if major not in (2, 3, 4) or size > MAX_TAG_BYTES:
+        return [], True
+    data = bytearray(handle.read(size))
+    if flags & 0x10:
+        handle.read(10)  # footer
+    if flags & 0x80 and major < 4:
+        data = _unsync(data)
+
+    pos = 0
+    if flags & 0x40 and major >= 3 and len(data) >= 4:
+        # Extended header: v2.4 counts itself, v2.3 does not.
+        pos = _syncsafe(data, 0) if major == 4 else _u32(data, 0) + 4
+
+    # Frame sizes are syncsafe in v2.4 and plain in v2.3, but plenty of
+    # taggers (old iTunes among them) wrote them the other way round.
+    pictures, clean = _id3_frames(data, pos, major, flags, syncsafe_sizes=(major == 4))
+    if not clean and major >= 3:
+        other, other_clean = _id3_frames(data, pos, major, flags, syncsafe_sizes=(major != 4))
+        if other_clean or not pictures:
+            pictures = other
+    if not pictures and (b"APIC" in bytes(data) or b"PIC" in bytes(data)):
+        # Still nothing, yet a picture frame is in there: take the picture
+        # by its signature, as a last resort.
+        found = _find_picture(data)
+        if found:
+            pictures = [(FRONT_COVER, found)]
+    return pictures, True
+
+
+def _id3_pictures(handle):
+    """[(picture type, bytes)] from ID3v2 tags at the start of a file.
+
+    Some files carry two tags one after another (a tagger added its own
+    instead of updating the old one), so up to three are read.
+    """
+    pictures = []
+    for _attempt in range(3):
+        found, was_tag = _id3_tag(handle)
+        pictures.extend(found)
+        if not was_tag or pictures:
+            break
+        # Padding may sit between two tags.
+        position = handle.tell()
+        chunk = handle.read(4096)
+        skip = len(chunk) - len(chunk.lstrip(b"\x00"))
+        handle.seek(position + skip)
     return pictures
 
 
@@ -307,6 +385,7 @@ class AlbumCoverCache(ThumbnailCache):
         self.background = background
         self.embedded_dir = os.path.join(root, "embedded")
         self._no_picture = set()
+        self.fallbacks = {}
 
     @staticmethod
     def is_audio(src):
@@ -322,30 +401,49 @@ class AlbumCoverCache(ThumbnailCache):
         return ThumbnailCache.get(self, src, width, height, dimmed, on_ready)
 
     def ensure_cached(self, src, width, height, dimmed=False):
+        src = to_text(src) if src else src
         if not HAS_IMAGING or not src or src in self._no_picture:
             return None
         if self.is_audio(src) and self.extract(src) is None:
             return None
         return ThumbnailCache.ensure_cached(self, src, width, height, dimmed)
 
+    def set_fallback(self, track, picture):
+        """Use `picture` for `track` when no cover is found in the tags."""
+        if picture:
+            self.fallbacks[track] = picture
+            self._no_picture.discard(track)
+
     def extract(self, src):
-        """The cached picture taken out of `src`, extracting it if needed."""
+        """The picture to build `src`'s cover from: the one stored inside
+        it (taken out to the cache once), inside another track of the same
+        folder, or the fallback picture. None if there is none at all."""
+        src = to_text(src)
         native = to_fs(src)
         digest = self._digest(src)
+        fallback = self.fallbacks.get(src)
         try:
             source_time = os.path.getmtime(native)
         except EnvironmentError:
-            return None
-        marker = os.path.join(self.embedded_dir, digest + ".none")
+            return fallback
+        # ".none2": markers of the first version only looked at one track.
+        marker = os.path.join(self.embedded_dir, digest + ".none2")
         for extension in (".jpg", ".png", ".gif", ".bmp"):
             candidate = os.path.join(self.embedded_dir, digest + extension)
             if os.path.exists(candidate) and os.path.getmtime(candidate) >= source_time:
                 return candidate
         if os.path.exists(marker) and os.path.getmtime(marker) >= source_time:
-            self._no_picture.add(src)
-            return None
+            if fallback is None:
+                self._no_picture.add(src)
+            return fallback
 
-        data = embedded_picture(src)
+        data = None
+        # Often only some tracks of an album carry the picture.
+        for track in [src] + self._siblings(src):
+            data = embedded_picture(track)
+            if data and picture_extension(data):
+                break
+            data = None
         extension = picture_extension(data) if data else None
         try:
             if not os.path.isdir(self.embedded_dir):
@@ -353,8 +451,9 @@ class AlbumCoverCache(ThumbnailCache):
             if extension is None:
                 with io.open(marker, "wb"):
                     pass
-                self._no_picture.add(src)
-                return None
+                if fallback is None:
+                    self._no_picture.add(src)
+                return fallback
             target = os.path.join(self.embedded_dir, digest + extension)
             temporary = "%s.%d.tmp" % (target, os.getpid())
             with io.open(temporary, "wb") as handle:
@@ -363,16 +462,32 @@ class AlbumCoverCache(ThumbnailCache):
             return target
         except EnvironmentError:
             log.exception("Could not store the cover of %s", src)
-            self._no_picture.add(src)
-            return None
+            return fallback
+
+    def _siblings(self, src, limit=SIBLINGS_TRIED):
+        folder = os.path.dirname(src)
+        try:
+            names = sorted(os.listdir(to_fs(folder)))
+        except EnvironmentError:
+            return []
+        own = os.path.basename(to_fs(src))
+        found = []
+        for name in names:
+            if name == own or not self.is_audio(to_text(name)):
+                continue
+            found.append(os.path.join(folder, to_text(name)))
+            if len(found) >= limit:
+                break
+        return found
 
     def _build(self, src, cache_file, width, height, dimmed):
+        src = to_text(src)
         if self.is_audio(src):
             picture = self.extract(src)
             if picture is None:
                 raise ValueError("no picture in %r" % src)
             src = picture
-        image = Image.open(src)
+        image = Image.open(to_fs(src))
         try:
             image.draft("RGB", (width * 2, height * 2))
         except Exception:

@@ -415,7 +415,12 @@ class MusicView(tk.Frame):
         its first track. None for the virtual lists."""
         if album is None or album.get("virtual") or self.covers is None:
             return None
-        return album.get("cover") or album.get("art_track")
+        if album.get("cover"):
+            return album["cover"]
+        track = album.get("art_track")
+        if track and album.get("weak_cover"):
+            self.covers.set_fallback(track, album["weak_cover"])
+        return track
 
     def _paint_placeholder(self, label, key, title, glyph=None, colour=None):
         label.image = None

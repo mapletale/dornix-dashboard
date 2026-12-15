@@ -48,6 +48,10 @@ NOT_FRONT = ("back", "inlay", "inside", "booklet", "tray", "matrix",
              "label", "disc", "cd", "rear", "зад", "диск")
 
 
+# A picture ranked this or worse is not named like a cover.
+WEAK_RANK = 40
+
+
 def is_disc_folder(name):
     return bool(DISC_RE.match(to_text(name)))
 
@@ -218,8 +222,16 @@ def build_albums(tracks, top, images=None, mtimes=None):
         album = albums[key]
         pictures = album.pop("_pictures", None)
         chosen = pick_cover(pictures) if pictures else None
+        album["weak_cover"] = None
         if chosen is not None:
-            album["cover"] = os.path.join(top, *chosen.split(u"/"))
+            path = os.path.join(top, *chosen.split(u"/"))
+            if _cover_rank(chosen.rsplit(u"/", 1)[-1]) >= WEAK_RANK:
+                # Just some picture (a scan, a photo, AlbumArtSmall.jpg):
+                # the cover inside the tracks is usually the better one,
+                # so that is tried first and this one is the fallback.
+                album["weak_cover"] = path
+            else:
+                album["cover"] = path
         album["count"] = len(album["tracks"])
         result.append(album)
     return result
