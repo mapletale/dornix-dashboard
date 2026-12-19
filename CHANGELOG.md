@@ -1,13 +1,53 @@
 # Changelog
 
-All notable changes. The detailed history before 3.0 is in Russian in
-[CHANGELOG_RU.md](CHANGELOG_RU.md).
+All notable changes.
 
 ## Unreleased
 
+### Music: larger album wall
+- The album wall shows 4 albums a page by default (`MUSIC_ALBUMS_PER_PAGE`,
+  also in Settings > Music; 0 = as many small tiles as fit). On a
+  1024x600 screen that is a 2 x 2 page with covers about 190 px wide
+  instead of 130; the title and artist sit on a dark strip across the
+  foot of each cover. The page buttons are larger.
+
+### Music: compact player panel, tags
+- While a song plays, the right-hand panel shows only the main controls:
+  a larger cover, title, album (tap to open it), tags, a seek bar (tap
+  to jump), previous / pause / next and a small row with shuffle, repeat,
+  sleep and "More".
+- "More": add to or remove from favourites, tags, open the album,
+  -15 / +15 seconds, stop, delete the track.
+- Manual tags on a whole album or on one track (tap a tag to put it on
+  or take it off, type a new one). Search on the music screen also finds
+  albums by tag. Kept in `music_tags.json` in the data folder; music
+  files are never changed.
+
+### Timers: minute tiles and interval timers
+- The timers screen has two parts. At the top, **minute tiles** (1, 2, 3,
+  5 ... 120 min, `TIMERS`): a tap beeps and the tile turns into a
+  countdown with Stop; at the end the signal sounds and the tile goes
+  back. No pause, restart or "Done" card.
+- Below, **interval timers**, by default Waffles 6:00 + 0:30 and Cutlets
+  20:00 + 10:00 (`TIMER_INTERVALS`, in Settings as `6 | Waffles | 30`, the
+  break in seconds). They loop until stopped, with a two-step bar and the
+  round number; a beep on every step change. A fourth number limits the
+  rounds: `5 | Cutlets | 10 | 2`.
+- Timers from recipe steps appear as extra minute tiles while they run.
+- Vanishing beeps fixed: every sound now goes through one worker thread,
+  one sox process at a time, and a hung sox is killed after a few seconds
+  (log line "Sound stuck ... stopped it").
+- Running timers are restored after a restart only if they ended less
+  than 10 minutes ago.
+- The version and build are shown on the System screen, in the log at
+  start and in `--version`.
+- Removed: the custom time screen, pause, restart and "+1 min", and the
+  `TIMER_ALARM_REPEATS` and `TIMER_QUICK_LABELS` settings (harmless if
+  still in an old settings file).
+
 ### Music: albums with covers
 - The music screen is now a wall of album covers instead of a plain list.
-  Every folder with tracks is an album; CD1/CD2 (Disc 1, Диск 1) folders
+  Every folder with tracks is an album; CD1/CD2 (Disc 1, also the Russian word for disc) folders
   are joined to their album. The artist and year come from the folder
   names ("Artist/1979 - Album", "Artist - Album (1979) [FLAC]"), and
   track numbers and underscores are taken off the track titles.
@@ -95,5 +135,4 @@ First release as an installable project (Python 2.7 edition).
 The versions that were unpacked into a folder and started with
 `python run.py`: video library, music, radio, recipes, timers, alarms,
 sleep timer, shopping list, weather, news, idle and night screens,
-network streams, 9 languages, Settings screen, plugins. See
-[CHANGELOG_RU.md](CHANGELOG_RU.md).
+network streams, 9 languages, Settings screen, plugins.

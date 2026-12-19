@@ -32,7 +32,7 @@ NUMBER = "(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?)"
 # "300 g flour", "2 tbsp oil", "1/2 cup sugar", "3 eggs"
 LEADING = re.compile("^\\s*" + NUMBER + "\\s*(.*)$", re.UNICODE)
 
-# "Мука - 300 г", "Соль, 1 щепотка", "Яйца 3"
+# "Flour - 300 g", "Salt, 1 pinch", "Eggs 3" (and the same in Russian)
 TRAILING = re.compile("^(.*?)[\\s,:\u2014\u2013-]+" + NUMBER + "\\s*(\\S{0,12})\\s*$", re.UNICODE)
 
 # Words that are units. Anything else after a leading number is the start
@@ -90,7 +90,8 @@ UNITS = set(
         "чл",
     ]
 )
-# Two-word units, compared after dots are dropped: "ст. л.", "ч. л."
+# Two-word units, compared after dots are dropped: the Russian short
+# forms of "tablespoon" and "teaspoon".
 UNIT_PAIRS = {
     ("\u0441\u0442", "\u043b"): "\u0441\u0442. \u043b.",
     ("\u0447", "\u043b"): "\u0447. \u043b.",

@@ -61,7 +61,7 @@ def track_language(name):
     """The language part of a libvlc track description, lowercased.
 
     libvlc describes tracks as "Track 1 - [English]" or
-    "Commentary - [Русский]": the bracketed tail is the language.
+    "Commentary - [Russian]": the bracketed tail is the language.
     """
     name = (name or "").strip()
     if name.endswith("]") and "[" in name:

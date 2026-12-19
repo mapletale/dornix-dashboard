@@ -1,6 +1,5 @@
 # Installing, updating and removing Dornix Dashboard (Python 2.7 edition)
 
-[Русская версия](INSTALL_RU.md)
 
 Everything here installs into your home folder and needs no sudo. Only
 the system packages in step 1 come from your distribution.

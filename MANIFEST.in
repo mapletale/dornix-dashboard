@@ -1,4 +1,4 @@
-include README.md README_RU.md INSTALL.md INSTALL_RU.md CHANGELOG.md CHANGELOG_RU.md
+include README.md INSTALL.md CHANGELOG.md
 include LICENSE CONTRIBUTING.md setup.cfg requirements.txt requirements-dev.txt
 include install.sh uninstall.sh run.py
 recursive-include scripts dornix-dashboard*

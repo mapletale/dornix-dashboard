@@ -20,14 +20,14 @@ log = get_logger("Recipes")
 # written in. English-only keywords meant a recipe written in Russian
 # silently lost its time, servings and section headings.
 HEADER_KEYS = {
-    "\u0432\u0440\u0435\u043c\u044f": "time",  # время
-    "\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c": "time",  # готовить
-    "\u043f\u043e\u0440\u0446\u0438\u0439": "serves",  # порций
-    "\u043f\u043e\u0440\u0446\u0438\u0438": "serves",  # порции
+    "\u0432\u0440\u0435\u043c\u044f": "time",  # "time"
+    "\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c": "time",  # "to cook"
+    "\u043f\u043e\u0440\u0446\u0438\u0439": "serves",  # "servings"
+    "\u043f\u043e\u0440\u0446\u0438\u0438": "serves",  # "servings"
     "\u043f\u043e\u0440\u0446\u0438\u0439\u043d\u043e\u0441\u0442\u044c": "serves",
-    "\u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a": "source",  # источник
-    "\u0430\u0432\u0442\u043e\u0440": "source",  # автор
-    "\u0442\u0435\u0433\u0438": "tags",  # теги
+    "\u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a": "source",  # "source"
+    "\u0430\u0432\u0442\u043e\u0440": "source",  # "author"
+    "\u0442\u0435\u0433\u0438": "tags",  # "tags"
     "\u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044f": "tags",
     "\u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430": "prep",
     "time": "time",
@@ -63,7 +63,7 @@ SECTION_ALIASES = {
 
 HEADER_RE = re.compile(r"^([^\d:]{2,20}?)\s*:\s*(.+)$", re.UNICODE)
 
-# "Ingredients:" or "Ингредиенты:" on a line of its own, with no value
+# "Ingredients:" (in English or Russian) on a line of its own, with no value
 # after it, is a section heading rather than a key and value.
 BARE_SECTION_RE = re.compile(r"^([^\d:]{3,20}?)\s*:?\s*$", re.UNICODE)
 SECTION_RE = re.compile(r"^#{1,3}\s*(.+?)\s*#*$")
@@ -145,7 +145,7 @@ def parse_text(text, filename=""):
             section = SECTION_ALIASES.get(heading.group(1).strip().lower())
             continue
 
-        # A bare "Ingredients:" or "Ингредиенты:" on its own line is a
+        # A bare "Ingredients:" (English or Russian) on its own line is a
         # heading too. Writing the hashes is a markdown habit, not
         # something to demand of someone typing out a recipe.
         bare = BARE_SECTION_RE.match(line)
@@ -380,7 +380,7 @@ def scale_quantity(text, factor):
     return _scale_embedded(text, factor)
 
 
-# A quantity that is not at the start of the line: "Мука - 300 г" and
+# A quantity that is not at the start of the line: "Flour - 300 g" and
 # "Flour, 300 g" are how people actually write ingredients, and scaling
 # only leading numbers left those untouched with no explanation.
 _EMBEDDED_RE = re.compile(r"(?<![\d.,/])(\d+(?:[.,]\d+)?)(?![\d.,/])", re.UNICODE)
@@ -396,7 +396,7 @@ def _scale_embedded(text, factor):
     be mangled by touching everything. Numbers that look like temperatures
     or times are left alone by the unit check below.
     """
-    # A fraction anywhere in the line, e.g. "Мука 1/2 стакана".
+    # A fraction anywhere in the line, e.g. "Flour 1/2 cup".
     fraction = _EMBEDDED_FRACTION_RE.search(text)
     if fraction:
         numerator, denominator = int(fraction.group(1)), int(fraction.group(2))

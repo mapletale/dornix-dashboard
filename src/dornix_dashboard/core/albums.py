@@ -7,7 +7,7 @@ understood without any tagging:
     Music/Pink Floyd - The Wall (1979)/01 In the Flesh.mp3
     Music/Pink Floyd/1979 - The Wall/CD1/01 In the Flesh.mp3
 
-A folder called CD1, Disc 2 or "Диск 1" is a disc of the album around it,
+A folder called CD1, Disc 2 (or the same in Russian) is a disc of the album around it,
 not an album of its own. The artist comes from the parent folder or from
 an "Artist - Album" folder name, the year from "(1979)" or "1979 - ".
 
@@ -21,7 +21,8 @@ import re
 
 from dornix_dashboard.core.compat import to_text
 
-# "CD1", "CD 2", "Disc 1", "disk-2", "Диск 1": a disc of the parent album.
+# "CD1", "CD 2", "Disc 1", "disk-2" and the Russian word: a disc of the
+# parent album.
 DISC_RE = re.compile(r"^\s*(?:cd|disc|disk|диск)\s*[-_.#]?\s*\d{1,2}\b", re.I | re.U)
 # Folders that only hold artwork.
 ART_FOLDERS = ("covers", "cover", "artwork", "art", "scans", "images",

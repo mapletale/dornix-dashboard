@@ -190,7 +190,7 @@ def parse_episode(filename):
     return result
 
 
-# "Season 2", "S02", "Series 2", "Сезон 2".
+# "Season 2", "S02", "Series 2" and the Russian word for season.
 SEASON_FOLDER = re.compile(
     "(?:^|[\\s._\\-\\[(])"
     "(?:season|series|saison|staffel|\u0441\u0435\u0437\u043e\u043d|s)"

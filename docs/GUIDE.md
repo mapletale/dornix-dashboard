@@ -165,7 +165,7 @@ Videos/                     VIDEO_DIR
 ```
 
 Each folder under `Series/` is one series. Seasons and episodes are read
-from folder and file names (`Season 2`, `Сезон 2`, `S02E05`, `2x05`).
+from folder and file names (`Season 2` or its Russian form, `S02E05`, `2x05`).
 Files without a season are shown under "Other".
 
 In `MUSIC_DIR`, every folder with tracks in it is an album, shown as a
