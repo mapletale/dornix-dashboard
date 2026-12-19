@@ -2607,3 +2607,11 @@ msgstr "Noch keine Tags: unten eines eingeben."
 #: core/settings_store.py
 msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
 msgstr "Eine pro Zeile: Minuten, oder Minuten | Name, z. B. 4 | Weiche Eier."
+
+#: core/settings_store.py
+msgid "Albums on a page"
+msgstr "Alben pro Seite"
+
+#: core/settings_store.py
+msgid "0 = as many as fit."
+msgstr "0 = so viele wie passen."

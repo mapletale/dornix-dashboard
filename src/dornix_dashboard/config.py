@@ -815,6 +815,10 @@ MUSIC_ALBUM_TAP = "play"
 # Album order: "name" (artist, year, title) or "recent" (newest folders
 # first). The button on the music screen switches it as well.
 MUSIC_ALBUM_SORT = "name"
+# Albums on one page of the wall. With 4, a 1024x600 screen shows a 2 x 2
+# page of large covers with the title on a strip across each cover.
+# 0 = as many small tiles as fit, with the title under each cover.
+MUSIC_ALBUMS_PER_PAGE = 4
 
 # Start the next episode when one plays to its very end. Stopping by hand,
 # even during the credits, never starts the next one.

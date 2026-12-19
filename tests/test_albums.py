@@ -333,3 +333,14 @@ def test_search_finds_albums_by_tag(library):
     manager.tags.add("track", "Кино - Группа крови (1988)/01 Группа крови.mp3", "Japanese city")
     found = [a["key"] for a in manager.get_albums(query="japan")]
     assert found == ["Evening Jazz", "Кино - Группа крови (1988)"]
+
+
+def test_four_albums_a_page_get_much_larger_covers():
+    from dornix_dashboard.ui.widgets.album_grid import page_layout, tile_layout
+
+    columns, rows, cover, style = page_layout(590, 400, 4, 12, 400)
+    assert (columns, rows, style) == (2, 2, "overlay")
+    old_cover = tile_layout(590, 400, 50, 12, 75, 150)[2]
+    assert cover > old_cover * 1.3
+    assert page_layout(1200, 300, 4, 12, 400)[:2] == (4, 1)
+    assert page_layout(300, 300, 7, 12, 400)[:2] in ((7, 1), (1, 7))

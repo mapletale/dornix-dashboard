@@ -2610,3 +2610,11 @@ msgstr "Тегов пока нет: введите новый ниже."
 #: core/settings_store.py
 msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
 msgstr "По одной в строке: минуты или минуты | название, например 4 | Яйца всмятку."
+
+#: core/settings_store.py
+msgid "Albums on a page"
+msgstr "Альбомов на странице"
+
+#: core/settings_store.py
+msgid "0 = as many as fit."
+msgstr "0 = сколько поместится."

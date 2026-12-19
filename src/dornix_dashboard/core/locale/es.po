@@ -2602,3 +2602,11 @@ msgstr "Aún no hay etiquetas: escribe una abajo."
 #: core/settings_store.py
 msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
 msgstr "Uno por línea: minutos, o minutos | nombre, p. ej. 4 | Huevos pasados por agua."
+
+#: core/settings_store.py
+msgid "Albums on a page"
+msgstr "Álbumes por página"
+
+#: core/settings_store.py
+msgid "0 = as many as fit."
+msgstr "0 = tantos como quepan."

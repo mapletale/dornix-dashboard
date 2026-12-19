@@ -80,6 +80,7 @@ FULLSCREEN = True
 # MUSIC_REPEAT = "all"              # "off", "all" or "one"
 # MUSIC_ALBUM_TAP = "open"          # a tap on a cover only opens the album
 # MUSIC_ALBUM_SORT = "recent"       # newest albums first ("name" = A-Z)
+# MUSIC_ALBUMS_PER_PAGE = 6         # albums on a page (0 = as many as fit)
 
 # --- Network streams (Video > STREAM) ----------------------------------------
 # STREAM_URLS = [

@@ -652,6 +652,14 @@ def _sections():
                 Field("MUSIC_RESUME", "bool", N_("Offer to continue the last track")),
                 Field("MUSIC_SHOW_COVERS", "bool", N_("Album covers")),
                 Field(
+                    "MUSIC_ALBUMS_PER_PAGE",
+                    "int",
+                    N_("Albums on a page"),
+                    N_("0 = as many as fit."),
+                    minimum=0,
+                    maximum=24,
+                ),
+                Field(
                     "MUSIC_ALBUM_TAP",
                     "choice",
                     N_("Tap on an album"),

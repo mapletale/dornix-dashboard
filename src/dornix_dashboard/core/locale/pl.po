@@ -2610,3 +2610,11 @@ msgstr "Brak tagów: wpisz nowy poniżej."
 #: core/settings_store.py
 msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
 msgstr "Jeden w wierszu: minuty lub minuty | nazwa, np. 4 | Jajka na miękko."
+
+#: core/settings_store.py
+msgid "Albums on a page"
+msgstr "Albumów na stronie"
+
+#: core/settings_store.py
+msgid "0 = as many as fit."
+msgstr "0 = tyle, ile się zmieści."
