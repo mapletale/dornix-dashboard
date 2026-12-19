@@ -479,8 +479,8 @@ class RecipeManager:
         return len(self.files)
 
     def get_titles(self):
-        """Names for the list, from the file names: "гречка_с_грибами.json"
-        is shown as "Гречка с грибами" (no file has to be read for it)."""
+        """Names for the list, from the file names: "buckwheat_with_mushrooms.json"
+        is shown as "Buckwheat with mushrooms" (no file has to be read for it)."""
         return [_title_from_filename(name) for name in self.files]
 
     def get_recipe(self, index):

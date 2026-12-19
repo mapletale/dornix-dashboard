@@ -363,7 +363,7 @@ class RailButton(tk.Frame):
     def _fit(icon, text):
         """(label text, font size) that fit the rail's width.
 
-        A translated caption ("НАСТРОЙКИ") can be wider than the rail:
+        A translated caption (the Russian "SETTINGS") can be wider than the rail:
         the icon then goes above it, and if that is not enough the
         caption gets a size smaller - never a word broken in two.
         """

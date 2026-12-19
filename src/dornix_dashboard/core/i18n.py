@@ -392,7 +392,7 @@ def month_in_date(index: int) -> str:
     """Month name as it reads inside a date (1 = January).
 
     A separate context, because many languages decline it there:
-    Russian "May" is "май" alone but "5 мая" in a date.
+    In Russian the name of May alone and in "5 May" are different words.
     """
     return pgettext("month in a date", MONTHS[(index - 1) % 12])
 

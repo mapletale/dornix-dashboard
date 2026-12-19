@@ -1,7 +1,6 @@
 # Changelog
 
-All notable changes. The detailed history before 3.0 is in Russian in
-[CHANGELOG_RU.md](CHANGELOG_RU.md).
+All notable changes.
 
 ## 3.0.0 - 2026-12-06
 
@@ -66,5 +65,4 @@ First release as an installable project (Python 3.9 or newer).
 The versions that were unpacked into a folder and started with
 `python run.py`: video library, music, radio, recipes, timers, alarms,
 sleep timer, shopping list, weather, news, idle and night screens,
-network streams, 9 languages, Settings screen, plugins. See
-[CHANGELOG_RU.md](CHANGELOG_RU.md).
+network streams, 9 languages, Settings screen, plugins.

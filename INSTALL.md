@@ -1,6 +1,5 @@
 # Installing, updating and removing Dornix Dashboard
 
-[Русская версия](INSTALL_RU.md)
 
 Dornix Dashboard installs like any other command-line program: into your
 home folder, without sudo. Only the system parts it uses (Tk and the VLC

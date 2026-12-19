@@ -12,7 +12,7 @@ browser, no server, no account, no cloud.
 
 ![News, films, a recipe and kitchen timers on a 1024x600 screen](docs/screenshots/overview_en.png)
 
-[Русская версия](README_RU.md) · [Install, update, uninstall](INSTALL.md) ·
+[Install, update, uninstall](INSTALL.md) ·
 [Guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md) ·
 [Python 2.7 edition for very old systems](https://github.com/mapletale/dornix-dashboard/tree/py27)
 
