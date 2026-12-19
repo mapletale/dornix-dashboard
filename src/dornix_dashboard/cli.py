@@ -28,7 +28,7 @@ import argparse
 import os
 import sys
 
-from dornix_dashboard import __version__
+from dornix_dashboard import BUILD, __version__
 from dornix_dashboard.core.compat import PY2, ensure_utf8_locale, string_types, to_native
 
 
@@ -37,7 +37,7 @@ def parse_args(argv=None):
         prog="dornix-dashboard",
         description="Fullscreen touch-friendly home dashboard.",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    parser.add_argument("--version", action="version", version="%(prog)s " + __version__ + " (build " + BUILD + ")")
     parser.add_argument("--config", metavar="PATH", help="personal settings file to load")
     parser.add_argument(
         "--windowed", action="store_true", help="run in a window instead of fullscreen"
@@ -255,7 +255,13 @@ def main(argv=None):
     if config.LOG_FILE:
         enable_file_logging(config.LOG_FILE)
     log = get_logger("Run")
-    log.info("dornix-dashboard %s, Python %s", __version__, sys.version.split()[0])
+    log.info(
+        "dornix-dashboard %s (build %s), Python %s, from %s",
+        __version__,
+        BUILD,
+        sys.version.split()[0],
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    )
     for old, new in moved:
         log.info("Moved %s -> %s", old, new)
     prepare_settings(config, log, upgrade=not args.no_config_upgrade)

@@ -18,7 +18,8 @@ try:
 except ImportError:
     from tkinter import messagebox
 
-from dornix_dashboard import config
+import dornix_dashboard
+from dornix_dashboard import BUILD, __version__, config
 from dornix_dashboard.core import mixer, plugins
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, current_language
@@ -172,13 +173,25 @@ class SystemView(tk.Frame):
         for name, ok, purpose, hint in checks:
             self._component_row(name, ok, purpose, hint)
 
+        # The version and build, so it is easy to check that an update
+        # arrived, and the folder the program runs from.
         tk.Label(
             self.components,
-            text='Python {}'.format(sys.version.split()[0]),
+            text=_("Version {version}, build {build}").format(version=__version__, build=BUILD),
+            bg=T.BG_SURFACE,
+            fg=T.TEXT,
+            font=T.font(T.SIZE_SMALL, "bold"),
+        ).pack(anchor="w", pady=(T.SP_M, 0))
+        tk.Label(
+            self.components,
+            text="Python {} \u00b7 {}".format(
+                sys.version.split()[0],
+                to_text(os.path.dirname(os.path.dirname(os.path.abspath(dornix_dashboard.__file__)))),
+            ),
             bg=T.BG_SURFACE,
             fg=T.TEXT_DIM,
             font=T.font(T.SIZE_TINY),
-        ).pack(anchor="w", pady=(T.SP_M, 0))
+        ).pack(anchor="w")
         if self.log_path:
             tk.Label(
                 self.components,

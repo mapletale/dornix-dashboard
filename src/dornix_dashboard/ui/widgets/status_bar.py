@@ -266,6 +266,8 @@ class StatusBar(tk.Frame):
         parts = [T.icon("clock")]
         if name:
             parts.append(name)
+        if timer.get("phase") == "rest":
+            parts.append(T.icon("repeat"))
         parts.append(format_duration(timer["remaining"]))
         if timer.get("paused"):
             parts.append(T.icon("pause"))
@@ -280,6 +282,9 @@ class StatusBar(tk.Frame):
             return T.DANGER
         if timer.get("paused"):
             return T.TEXT_MUTED
+        if timer.get("phase") == "rest":
+            # The break between rounds of a cycle.
+            return T.ACCENT
         return T.DANGER if timer["remaining"] <= 10 else T.WARNING
 
     def _measure(self, text):

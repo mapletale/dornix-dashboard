@@ -48,7 +48,7 @@ from dornix_dashboard.core.sfx import SoundEffects
 from dornix_dashboard.core.shopping import ShoppingList
 from dornix_dashboard.core.sleep_timer import SleepTimer
 from dornix_dashboard.core.thumbnails import ThumbnailCache
-from dornix_dashboard.core.timers import TimerService, finished_message
+from dornix_dashboard.core.timers import TimerService
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.core.video import VideoManager
 from dornix_dashboard.core.videoplayer import VideoController
@@ -578,14 +578,12 @@ class Dashboard(tk.Tk):
     # -- timers ------------------------------------------------------------
 
     def _on_timer_finished(self, timer):
+        # Only wake the screen: the end signal says it all, and a finished
+        # timer simply goes back to its tile (no message, no "done" card).
         self.ambient.poke()
-        if timer:
-            self._flash_status("%s %s" % (T.icon("clock"), finished_message(timer)), 6000)
 
     def _on_timer_chip(self, timer):
         """A tap on a timer chip: silence a ringing one, show the timers."""
-        if timer.get("finished"):
-            self.timers.cancel(timer["id"])
         if not self.video_player.is_active():
             self.show_view("timers")
 

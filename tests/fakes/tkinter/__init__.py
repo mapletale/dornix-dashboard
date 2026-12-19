@@ -98,6 +98,11 @@ class Misc(object):
     def winfo_ismapped(self):
         return self.__dict__.get("_mapped", True)
 
+    def pack_slaves(self):
+        return [w for w in self.children_ if w.__dict__.get("_mapped")]
+
+    grid_slaves = place_slaves = pack_slaves
+
     def winfo_screenwidth(self):
         return 1024
 

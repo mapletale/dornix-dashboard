@@ -100,13 +100,11 @@ def test_broken_recipe_shows_warning(app):
     assert "not valid JSON" in view.warning_label._cfg.get("text", "")
 
 
-def test_timer_finishes_and_chip_dismisses(app):
-    timer_id = app.timers.start_preset(0)
+def test_timer_finishes_and_disappears(app):
+    timer_id = app.timers.start_minute(0)
+    assert app.timers.get_running()
     app.timers.tick(app.timers.timers[timer_id].deadline + 1)
     mainthread.drain()
-    running = app.timers.get_running()
-    assert running and running[0]["finished"]
-    app._on_timer_chip(running[0])
     assert not app.timers.get_running()
 
 
@@ -194,17 +192,18 @@ def test_stream_tab_plays_remembers_and_reports_errors(app, monkeypatch):
     assert not panel.winfo_ismapped() and view.grid.winfo_ismapped()
 
 
-def test_timer_band_disappears_when_the_last_timer_closes(app):
-    """Regression: an empty black band stayed above the tiles."""
+def test_timer_tile_turns_into_a_countdown_and_back(app):
     app.show_view("timers")
     settle()
     view = app.views["timers"]
     view.refresh()
-    assert not view.active_area.winfo_ismapped()
-    view._start_preset(0)
-    assert view.active_area.winfo_ismapped() and view.active_area.winfo_children()
-    view._stop_all()
-    assert not view.active_area.winfo_ismapped()
+    tile = view.minute_tiles[0]
+    assert tile._running_id is None
+    view._start(app.timers.start_minute, 0)
+    assert tile._running_id is not None
+    view._stop(tile._running_id)
+    assert tile._running_id is None
+    assert len(view.interval_tiles) >= 2
 
 
 def test_close_and_exit_buttons_are_in_the_system_header(app):

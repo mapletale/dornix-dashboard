@@ -682,14 +682,16 @@ def _sections():
                     N_("One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."),
                 ),
                 Field(
-                    "TIMER_QUICK_LABELS",
-                    "lines",
-                    N_("Names for custom timers"),
-                    N_("One per line. Empty = the built-in list."),
+                    "TIMER_INTERVALS",
+                    "presets",
+                    N_("Interval timers"),
+                    N_(
+                        "One per line: minutes | name | break, s, e.g. 6 | Waffles | 30. "
+                        "A fourth number limits the rounds. Empty = the built-in list."
+                    ),
                     optional=True,
                 ),
                 Field("TIMER_MAX_ACTIVE", "int", N_("Timers at once"), minimum=1, maximum=20),
-                Field("TIMER_ALARM_REPEATS", "int", N_("Alarm repeats"), minimum=1, maximum=20),
                 Field(
                     "TIMER_CLICK_SOUND",
                     "bool",
@@ -870,6 +872,14 @@ def format_value(field, value):
 
 
 def _preset_text(item):
+    if isinstance(item, (list, tuple)) and len(item) > 2:
+        rounds = item[3] if len(item) > 3 else 0
+        return "%s | %s | %s | %s" % (
+            _number_text(item[0]),
+            to_text(item[1] or ""),
+            _number_text(item[2] or 0),
+            _number_text(rounds) if rounds else "\u221e",
+        )
     if isinstance(item, (list, tuple)):
         if len(item) > 1 and item[1]:
             return "%s | %s" % (_number_text(item[0]), to_text(item[1]))
@@ -961,12 +971,30 @@ def _parse_hotkeys(text):
 
 def _parse_presets(field, text):
     """ "10" or "4 | Soft eggs" per line; a line of bare numbers may hold
-    several ("3, 5, 10"), as the setting used to be written."""
+    several ("3, 5, 10"), as the setting used to be written. A cycle adds
+    the break in seconds and the rounds: "6 | Waffles | 30 | \u221e"."""
+    from dornix_dashboard.core.timers import MAX_REST_SEC, parse_rounds
+
     result = []
     for number, line in enumerate(_lines(text), 1):
+        cycle = None
         if "|" in line:
-            minutes_text, _bar, label = line.partition("|")
-            entries = [(minutes_text, label.strip())]
+            parts = [part.strip() for part in line.split("|")]
+            minutes_text, label = parts[0], parts[1]
+            if len(parts) > 2:
+                try:
+                    rest = float(parts[2] or 0)
+                    rounds = parse_rounds(parts[3] if len(parts) > 3 else "")
+                except ValueError:
+                    rest = -1
+                if not 0 <= rest <= MAX_REST_SEC or len(parts) > 4:
+                    raise Invalid(
+                        _("Line {n}: minutes | name | break, s | rounds (empty = until stopped)").format(
+                            n=number
+                        )
+                    )
+                cycle = (int(rest), rounds)
+            entries = [(minutes_text, label)]
         else:
             entries = [(part, "") for part in re.split(r"[;,\s]+", line) if part]
         for minutes_text, label in entries:
@@ -977,7 +1005,10 @@ def _parse_presets(field, text):
             if not 0 < minutes <= 1440:
                 raise Invalid(_("Line {n}: from 0.1 to 1440 minutes").format(n=number))
             minutes = int(minutes) if minutes == int(minutes) else minutes
-            result.append((minutes, label) if label else minutes)
+            if cycle:
+                result.append((minutes, label) + cycle)
+            else:
+                result.append((minutes, label) if label else minutes)
     if not result:
         raise Invalid(_("At least one timer"))
     return result

@@ -814,8 +814,8 @@ msgid "Timer tiles"
 msgstr "Kafelki minutników"
 
 #: core/settings_store.py:682
-msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
-msgstr "Jeden w wierszu: minuty lub minuty | nazwa, np. 4 | Jajka na miękko."
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs. A cycle: minutes | name | break, s | rounds, e.g. 6 | Waffles | 30."
+msgstr "Jeden w wierszu: minuty lub minuty | nazwa, np. 4 | Jajka na miękko. Cykl: minuty | nazwa | przerwa, s | rundy, np. 6 | Gofry | 30."
 
 #: core/settings_store.py:687
 msgid "Names for custom timers"
@@ -2456,6 +2456,109 @@ msgctxt "month in a date"
 msgid "December"
 msgstr "grudnia"
 
+# Timer cycles and restart (2026-12-15)
+msgid "Waffles"
+msgstr "Gofry"
+
+msgid "Pancakes"
+msgstr "Naleśniki"
+
+msgid "Cutlets"
+msgstr "Kotlety"
+
+msgid "Syrniki"
+msgstr "Serniczki"
+
+msgid "Stir"
+msgstr "Zamieszać"
+
+msgid "{title}: round {n} is ready"
+msgstr "{title}: runda {n} gotowa"
+
+msgid "Repeat"
+msgstr "Powtarzaj"
+
+msgid "Break"
+msgstr "Przerwa"
+
+msgid "Ready-made"
+msgstr "Gotowe"
+
+msgid "none"
+msgstr "brak"
+
+msgid "+{n} s"
+msgstr "+{n} s"
+
+msgid "Go now"
+msgstr "Dalej"
+
+msgid "Restart"
+msgstr "Restart"
+
+msgid "until stopped"
+msgstr "do zatrzymania"
+
+msgid "{time} break between rounds"
+msgstr "{time} przerwy między rundami"
+
+msgid "no break"
+msgstr "bez przerwy"
+
+msgid "{time} in all"
+msgstr "{time} łącznie"
+
+msgid "Break · next {n}/{total}"
+msgstr "Przerwa · potem {n}/{total}"
+
+msgid "Break · next {n}"
+msgstr "Przerwa · potem {n}"
+
+msgid "Round {n} of {total}"
+msgstr "Runda {n} z {total}"
+
+msgid "Round {n}"
+msgstr "Runda {n}"
+
+msgid "Ready-made cycles"
+msgstr "Gotowe cykle"
+
+msgid "Offered under Custom. minutes | name | break, s | rounds (empty = until stopped), e.g. 5 | Cutlets | 10 | 2."
+msgstr "Dostępne w „Własny”. minuty | nazwa | przerwa, s | rundy (puste = do zatrzymania), np. 5 | Kotlety | 10 | 2."
+
+msgid "Line {n}: minutes | name | break, s | rounds (empty = until stopped)"
+msgstr "Wiersz {n}: minuty | nazwa | przerwa, s | rundy (puste = do zatrzymania)"
+
+msgid "{n} round"
+msgid_plural "{n} rounds"
+msgstr[0] "{n} runda"
+msgstr[1] "{n} rundy"
+msgstr[2] "{n} rund"
+
+msgid "Close finished timers after, min"
+msgstr "Zamykaj zakończone minutniki po, min"
+
+msgid "A finished timer nobody closed goes away by itself. 0 = keep until closed."
+msgstr "Zakończony minutnik, którego nikt nie zamknie, znika sam. 0 = do zamknięcia."
+
+msgid "build {build}"
+msgstr "wersja {build}"
+
+msgid "Minute timers"
+msgstr "Minutniki"
+
+msgid "Interval timers"
+msgstr "Minutniki interwałowe"
+
+msgid "on repeat"
+msgstr "w kółko"
+
+msgid "One per line: minutes | name | break, s, e.g. 6 | Waffles | 30. A fourth number limits the rounds. Empty = the built-in list."
+msgstr "Jeden w wierszu: minuty | nazwa | przerwa, s, np. 6 | Gofry | 30. Czwarta liczba ogranicza rundy. Puste = wbudowana lista."
+
+msgid "Version {version}, build {build}"
+msgstr "Wersja {version}, kompilacja {build}"
+
 #: ui/views/music_view.py
 msgid "More"
 msgstr "Więcej"
@@ -2503,3 +2606,7 @@ msgstr "nowy tag"
 #: ui/views/music_view.py
 msgid "No tags yet: type one below."
 msgstr "Brak tagów: wpisz nowy poniżej."
+
+#: core/settings_store.py
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
+msgstr "Jeden w wierszu: minuty lub minuty | nazwa, np. 4 | Jajka na miękko."

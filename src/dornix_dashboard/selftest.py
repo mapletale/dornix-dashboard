@@ -168,6 +168,9 @@ def test_timers():
         def play_alarm(self, **kwargs):
             self.calls.append("alarm")
 
+        def beep(self, kind="start"):
+            self.calls.append(kind)
+
     class Bus(object):
         def emit(self, *args, **kwargs):
             pass
@@ -177,29 +180,32 @@ def test_timers():
     service = TimerService(
         sounds,
         Bus(),
-        [(1, "Tea")],
+        [(60, "Tea", 0, 1)],
         countdown_sound="/none.wav",
         on_finished=finished.append,
         start_thread=False,
         persist=False,
+        intervals=[(60, "Waffles", 30, 0)],
     )
-    timer_id = service.start_preset(0)
-    deadline = service.timers[timer_id].deadline
-    service.tick(deadline + 0.1)
+    timer_id = service.start_minute(0)
+    check("start beeps", sounds.calls[-1] == "start")
+    check("a second tap does not start it twice", service.start_minute(0) == timer_id)
+    service.tick(service.timers[timer_id].deadline + 0.1)
     check(
-        "timer finishes and beeps",
+        "timer finishes with the end signal",
         [t["label"] for t in finished] == ["Tea"] and "alarm" in sounds.calls,
     )
-    check("finished timer stays visible", service.get_running()[0]["finished"])
-    service.cancel(timer_id)
-    check("tap silences it", not service.get_running())
+    check("and is simply gone", not service.get_running())
     first = service.start(60, "Pasta")
-    second = service.start(120)
-    service.pause(first)
-    check("two timers run at once", len(service.get_running()) == 2)
+    service.cancel(first)
+    check("stop beeps", sounds.calls[-1] == "stop" and not service.get_running())
+    cycle = service.start_interval(0)
+    service.tick(service.timers[cycle].deadline + 0.1)
+    check("an interval timer goes on to its break", service.get(cycle)["phase"] == "rest")
+    service.tick(service.timers[cycle].deadline + 0.1)
     check(
-        "pause holds one of them",
-        service.get(first)["paused"] and not service.get(second)["paused"],
+        "and starts the next round by itself",
+        service.get(cycle)["phase"] == "work" and service.get(cycle)["round"] == 2,
     )
 
 

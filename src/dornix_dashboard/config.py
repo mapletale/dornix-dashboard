@@ -492,19 +492,25 @@ TICK_PROGRESS_MS = 1000
 # ---------------------------------------------------------------------------
 # TIMERS
 # ---------------------------------------------------------------------------
-# Preset tiles on the Timers screen. Each entry is minutes (decimals are
-# fine: 0.5 = 30 s) or (minutes, "label"), e.g. (4, "Soft eggs").
+# The Timers screen has two parts.
+#
+# Minute timers, on top: one tile per entry, in minutes (decimals are fine:
+# 0.5 = 30 s) or (minutes, "label"), e.g. (4, "Soft eggs"). Tap to start;
+# at the end the signal sounds and the tile is back as it was.
 TIMERS = [1, 2, 3, 5, 10, 15, 25, 45, 60, 90, 120]
 
-# Name buttons offered when setting a custom timer. None = a translated
-# default list (Pasta, Eggs, Rice, Oven, Tea, Laundry).
-TIMER_QUICK_LABELS = None
+# Interval timers, below: (minutes, "label", break_seconds), e.g.
+# (6, "Waffles", 30) - 6 min baking, 30 s to pour the next one, round after
+# round until stopped, with a beep at every change of step. A fourth number
+# limits the rounds: (5, "Steak", 10, 2). None = a translated default list:
+# Waffles 6 min + 30 s and Cutlets 20 min + 10 min.
+TIMER_INTERVALS = None
 
 # How many timers may run at once.
 TIMER_MAX_ACTIVE = 8
 
-# A short beep when a timer button is pressed: higher for start, lower for
-# stop or pause (needs sox, like the other timer sounds).
+# A beep when a timer is started (higher) or stopped (lower); needs sox,
+# like the other timer sounds.
 TIMER_CLICK_SOUND = True
 
 # ---------------------------------------------------------------------------

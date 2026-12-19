@@ -1,11 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Timers screen. The countdowns themselves live in core.timers.
+"""Timers screen, in two parts. The countdowns themselves live in core.timers.
 
-Top: the timers that are running, each with its time left and the three
-things you do to a kitchen timer - one more minute, pause, stop. Below:
-one tile per preset (tap to start; tap again to start a second one) and a
-"Custom" tile that opens a duration picker with big +/- buttons, which
-works with a finger or a trackpad and needs no keyboard.
+Top, MINUTE timers: one small tile per preset (config.TIMERS). Tap - a beep
+- the tile becomes its own countdown with a Stop button; at the end the
+signal sounds and the tile is back as it was. Nothing to pause, restart or
+close.
+
+Below, INTERVAL timers: one card per interval (config.TIMER_INTERVALS),
+showing its steps (6:00 then 0:30) on a timeline. Tap to start; it then
+runs round after round, the timeline filling step by step and starting
+empty again each round, with a beep at every change of step, until Stop.
+
+Timers started elsewhere (a recipe step) get a tile of their own at the end
+of the minute row while they run.
 """
 
 from __future__ import absolute_import, division, print_function, unicode_literals
@@ -15,26 +22,30 @@ try:
 except ImportError:  # Python 3, for development checks
     import tkinter as tk
 
-from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.timers import quick_labels
+from dornix_dashboard.core.timers import REST
 from dornix_dashboard.core.utils import format_duration
-from dornix_dashboard.ui.components import Button, Card, FlowFrame, ProgressBar, truncate
+from dornix_dashboard.ui.components import Button, truncate
 
-CARD_MIN_W = 230  # at scale 1.0
-TILE_MIN_W = 150
-CUSTOM_MAX_SEC = 12 * 3600
+MINUTE_TILE_MIN_W = 112  # at scale 1.0
+INTERVAL_CARD_MIN_W = 168
+
+
+def _minutes_text(seconds):
+    """ "5 min" for whole minutes, else "1:30"."""
+    if seconds % 60 == 0 and seconds < 3600 * 10:
+        return _("{n} min").format(n=seconds // 60)
+    return format_duration(seconds)
 
 
 class TimersView(tk.Frame):
     def __init__(self, parent, timer_service, **kwargs):
         tk.Frame.__init__(self, parent, bg=T.BG_DEEP, **kwargs)
         self.service = timer_service
-        self.cards = {}
-        self._layout = None
-        self.custom_seconds = 5 * 60
-        self.custom_label = ""
+        self.minute_tiles = []
+        self.interval_tiles = []
+        self._extra_ids = None
         self._build()
         self._tick()
 
@@ -47,404 +58,137 @@ class TimersView(tk.Frame):
             header, text=_("TIMERS"), bg=T.BG_DEEP, fg=T.TEXT, font=T.font(T.SIZE_H1, "bold")
         ).pack(side=tk.LEFT)
         self.hint = tk.Label(
-            header,
-            text=_("tap a tile to start a timer"),
-            bg=T.BG_DEEP,
-            fg=T.TEXT_DIM,
-            font=T.font(T.SIZE_SMALL),
+            header, text="", bg=T.BG_DEEP, fg=T.WARNING, font=T.font(T.SIZE_SMALL)
         )
         self.hint.pack(side=tk.LEFT, padx=(T.SP_M, 0))
-        self.btn_stop_all = Button(
-            header, _("Stop all"), command=self._stop_all, variant="ghost", size=T.SIZE_SMALL
-        )
-        self.btn_stop_all.pack(side=tk.RIGHT)
 
-        # Packed only while timers run (see _render_active).
-        self.active_area = tk.Frame(self, bg=T.BG_DEEP)
+        body = tk.Frame(self, bg=T.BG_DEEP)
+        body.pack(fill=tk.BOTH, expand=True, padx=T.SP_L, pady=(0, T.SP_L))
+        self._section_title(body, _("Minute timers")).pack(fill=tk.X, padx=T.SP_XS)
+        self.minute_grid = tk.Frame(body, bg=T.BG_DEEP)
+        self.minute_grid.pack(fill=tk.BOTH, expand=True, pady=(T.SP_XS, T.SP_M))
+        self._section_title(body, _("Interval timers")).pack(fill=tk.X, padx=T.SP_XS)
+        self.interval_grid = tk.Frame(body, bg=T.BG_DEEP)
+        self.interval_grid.pack(fill=tk.BOTH, expand=True, pady=(T.SP_XS, 0))
+        self._build_minutes([])
+        self._build_intervals()
 
-        self.lower = tk.Frame(self, bg=T.BG_DEEP)
-        self.lower.pack(fill=tk.BOTH, expand=True, padx=T.SP_L, pady=(T.SP_S, T.SP_L))
-
-        self.presets_frame = tk.Frame(self.lower, bg=T.BG_DEEP)
-        self.custom_frame = tk.Frame(self.lower, bg=T.BG_DEEP)
-        self._build_presets()
-        self._build_custom()
-        self.presets_frame.pack(fill=tk.BOTH, expand=True)
-
-    def _columns(self, minimum):
-        width = T.CONTENT_W - 2 * T.SP_L
-        return max(2, min(6, int(width // max(1, int(minimum * T.SCALE) + T.SP_XS * 2))))
-
-    def _build_presets(self):
-        grid = self.presets_frame
-        columns = self._columns(TILE_MIN_W)
-        tiles = [(seconds, label) for seconds, label in self.service.presets]
-        count = len(tiles) + 1  # and the custom tile
-        rows = (count + columns - 1) // columns
-        for column in range(columns):
-            grid.grid_columnconfigure(column, weight=1, uniform="preset")
-        for row in range(rows):
-            grid.grid_rowconfigure(row, weight=1, uniform="presetrow")
-        self._preset_shape = (rows, columns)
-        self._tiles_capped = None
-        grid.bind("<Configure>", self._fit_tiles)
-
-        for index, (seconds, label) in enumerate(tiles):
-            row, column = divmod(index, columns)
-            self._preset_tile(grid, seconds, label, index).grid(
-                row=row, column=column, sticky="nsew", padx=T.SP_XS, pady=T.SP_XS
-            )
-        row, column = divmod(len(tiles), columns)
-        self._custom_tile(grid).grid(
-            row=row, column=column, sticky="nsew", padx=T.SP_XS, pady=T.SP_XS
-        )
-
-    def _fit_tiles(self, event):
-        """Tiles fill the space, but no taller than they are wide.
-
-        On a landscape screen the rows share the height; on a portrait one
-        that would make each tile a tall narrow slab, so they keep a tile's
-        proportions and the spare space stays below them.
-        """
-        rows, columns = self._preset_shape
-        cap = int(event.width / max(1, columns) * 0.75)
-        capped = event.height / max(1, rows) > cap
-        if capped == self._tiles_capped:
-            return
-        self._tiles_capped = capped
-        for row in range(rows):
-            if capped:
-                self.presets_frame.grid_rowconfigure(row, weight=0, minsize=cap, uniform="")
-            else:
-                self.presets_frame.grid_rowconfigure(row, weight=1, minsize=0, uniform="presetrow")
-
-    def _tile(self, parent, big, small, command, colour=None):
-        card = Card(parent, padding=T.SP_S)
-        holder = card.inner
-        centre = tk.Frame(holder, bg=T.BG_SURFACE)
-        centre.pack(expand=True)
-        value = tk.Label(
-            centre,
-            text=big,
-            bg=T.BG_SURFACE,
-            fg=colour or T.TEXT,
-            font=T.font(T.SIZE_H1, "bold", T.FAMILY_MONO),
-        )
-        value.pack()
-        caption = tk.Label(
-            centre,
-            text=small,
-            bg=T.BG_SURFACE,
-            fg=T.TEXT_MUTED,
-            font=T.font(T.SIZE_SMALL, "bold"),
-        )
-        caption.pack()
-        widgets = (card, holder, centre, value, caption)
-
-        def paint(colour):
-            for widget in widgets:
-                widget.config(bg=colour)
-
-        for widget in widgets:
-            widget.bind("<Button-1>", lambda e: command())
-            widget.bind("<Enter>", lambda e: paint(T.BG_HOVER))
-            widget.bind("<Leave>", lambda e: paint(T.BG_SURFACE))
-        return card
-
-    def _preset_tile(self, parent, seconds, label, index):
-        if seconds % 60 == 0 and seconds < 3600 * 10:
-            big = _("{n} min").format(n=seconds // 60)
-        else:
-            big = format_duration(seconds)
-        return self._tile(
-            parent, big, truncate(label, 16) if label else " ", lambda: self._start_preset(index)
-        )
-
-    def _custom_tile(self, parent):
-        return self._tile(parent, "+", _("Custom"), self.open_custom, colour=T.ACCENT)
-
-    def _build_custom(self):
-        frame = self.custom_frame
-        card = Card(frame)
-        card.pack(fill=tk.BOTH, expand=True)
-        inner = card.inner
-
-        top = tk.Frame(inner, bg=T.BG_SURFACE)
-        top.pack(fill=tk.X)
-        tk.Label(
-            top,
-            text=_("New timer"),
-            bg=T.BG_SURFACE,
-            fg=T.TEXT_MUTED,
-            font=T.font(T.SIZE_SMALL, "bold"),
-        ).pack(side=tk.LEFT)
-
-        self.custom_value = tk.Label(
-            inner,
-            text="",
-            bg=T.BG_SURFACE,
-            fg=T.ACCENT,
-            font=T.font(T.SIZE_DISPLAY + 6, "bold", T.FAMILY_MONO),
-        )
-        self.custom_value.pack(pady=(0, T.SP_S))
-
-        steps = tk.Frame(inner, bg=T.BG_SURFACE)
-        steps.pack(fill=tk.X)
-        deltas = [
-            (-600, "-10"),
-            (-60, "-1"),
-            (-10, _("-10 s")),
-            (10, _("+10 s")),
-            (60, "+1"),
-            (600, "+10"),
-        ]
-        for column, (delta, caption) in enumerate(deltas):
-            steps.grid_columnconfigure(column, weight=1, uniform="step")
-            if delta in (-600, -60, 60, 600):
-                caption = _("{delta} min").format(delta=caption)
-            Button(steps, caption, command=lambda d=delta: self._adjust(d), size=T.SIZE_BODY).grid(
-                row=0, column=column, sticky="ew", padx=1
-            )
-
-        tk.Label(
-            inner,
-            text=_("Name (optional)"),
-            bg=T.BG_SURFACE,
+    def _section_title(self, parent, text):
+        return tk.Label(
+            parent,
+            text=text.upper(),
+            bg=T.BG_DEEP,
             fg=T.TEXT_DIM,
             font=T.font(T.SIZE_TINY, "bold"),
             anchor="w",
-        ).pack(fill=tk.X, pady=(T.SP_M, T.SP_XS))
+        )
 
-        self.labels_flow = FlowFrame(inner, bg=T.BG_SURFACE)
-        self.labels_flow.pack(fill=tk.X)
-        self.label_buttons = {}
-        for text in quick_labels():
-            button = Button(
-                self.labels_flow,
-                text,
-                variant="ghost",
-                size=T.SIZE_SMALL,
-                command=lambda t=text: self._pick_label(t),
+    def _columns(self, minimum, count):
+        width = T.CONTENT_W - 2 * T.SP_L
+        fit = max(2, int(width // max(1, int(minimum * T.SCALE) + T.SP_XS * 2)))
+        return max(1, min(fit, max(count, 1)))
+
+    def _place(self, grid, tiles, minimum, shape_count):
+        for child in grid.grid_slaves():
+            child.grid_forget()
+        columns = self._columns(minimum, shape_count)
+        rows = (len(tiles) + columns - 1) // columns
+        for column in range(columns):
+            grid.grid_columnconfigure(column, weight=1, uniform="col")
+        for row in range(max(rows, 1)):
+            grid.grid_rowconfigure(row, weight=1, uniform="row")
+        for index, tile in enumerate(tiles):
+            row, column = divmod(index, columns)
+            tile.grid(row=row, column=column, sticky="nsew", padx=T.SP_XS, pady=T.SP_XS)
+
+    def _build_minutes(self, extras):
+        """The preset tiles, then one tile per running timer that did not
+        come from a tile (a recipe step)."""
+        for tile in self.minute_tiles:
+            tile.destroy()
+        self.minute_tiles = []
+        for index, (seconds, label, _rest, _rounds) in enumerate(self.service.presets):
+            tile = TimerTile(
+                self.minute_grid,
+                _minutes_text(seconds),
+                truncate(label, 14) if label else "",
+                [],
+                start=lambda i=index: self._start(self.service.start_minute, i),
+                stop=self._stop,
             )
-            self.labels_flow.add(button)
-            self.label_buttons[text] = button
+            tile.slot = "m%d" % index
+            self.minute_tiles.append(tile)
+        for timer in extras:
+            tile = TimerTile(
+                self.minute_grid,
+                _minutes_text(timer["base"]),
+                truncate(timer["title"], 14),
+                [],
+                start=None,
+                stop=self._stop,
+            )
+            tile.timer_id = timer["id"]
+            self.minute_tiles.append(tile)
+        self._extra_ids = tuple(t["id"] for t in extras)
+        self._place(self.minute_grid, self.minute_tiles, MINUTE_TILE_MIN_W, 99)
 
-        # The name field and the buttons share the bottom row. It goes first
-        # in the packing order (before=top), so on a short screen with running
-        # timers above it the quick names give way, never Start.
-        bottom = tk.Frame(inner, bg=T.BG_SURFACE)
-        bottom.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_S, 0), before=top)
-        Button(bottom, _("Start"), command=self._start_custom, variant="primary").pack(
-            side=tk.RIGHT
+    def _build_intervals(self):
+        for index, (seconds, label, rest, rounds) in enumerate(self.service.intervals):
+            steps = [(seconds, T.WARNING, format_duration(seconds))]
+            if rest:
+                steps.append((rest, T.ACCENT, format_duration(rest)))
+            # The steps themselves are on the timeline below.
+            if rounds:
+                caption = "%s \u00d7%d" % (T.icon("repeat"), rounds)
+            else:
+                caption = "%s %s" % (T.icon("repeat"), _("on repeat"))
+            tile = TimerTile(
+                self.interval_grid,
+                truncate(label or _minutes_text(seconds), 14),
+                caption,
+                steps,
+                start=lambda i=index: self._start(self.service.start_interval, i),
+                stop=self._stop,
+                interval=True,
+            )
+            tile.slot = "i%d" % index
+            self.interval_tiles.append(tile)
+        self._place(
+            self.interval_grid,
+            self.interval_tiles,
+            INTERVAL_CARD_MIN_W,
+            len(self.interval_tiles),
         )
-        Button(bottom, _("Cancel"), command=self.close_custom, variant="ghost").pack(
-            side=tk.RIGHT, padx=(T.SP_S, T.SP_S)
-        )
-        self.name_var = tk.StringVar(value="")
-        entry = tk.Entry(
-            bottom,
-            textvariable=self.name_var,
-            bg=T.BG_RAISED,
-            fg=T.TEXT,
-            insertbackground=T.TEXT,
-            relief="flat",
-            font=T.font(T.SIZE_BODY),
-        )
-        entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        entry.bind("<KeyRelease>", lambda e: self._paint_labels())
-        entry.bind("<Return>", lambda e: self._start_custom())
-        self._paint_custom()
-
-    # -- custom timer ------------------------------------------------------
-
-    def open_custom(self):
-        self.presets_frame.pack_forget()
-        self.custom_frame.pack(fill=tk.BOTH, expand=True)
-        self.name_var.set("")
-        self._paint_custom()
-
-    def close_custom(self):
-        self.custom_frame.pack_forget()
-        self.presets_frame.pack(fill=tk.BOTH, expand=True)
-
-    def _adjust(self, delta):
-        self.custom_seconds = max(10, min(CUSTOM_MAX_SEC, self.custom_seconds + delta))
-        self._paint_custom()
-
-    def _pick_label(self, text):
-        self.name_var.set("" if self.name_var.get() == text else text)
-        self._paint_labels()
-
-    def _paint_custom(self):
-        self.custom_value.config(text=format_duration(self.custom_seconds))
-        self._paint_labels()
-
-    def _paint_labels(self):
-        chosen = self.name_var.get().strip()
-        for text, button in self.label_buttons.items():
-            button.set_fg(T.ACCENT if text == chosen else T.TEXT_MUTED)
-
-    def _start_custom(self):
-        if self.service.start(self.custom_seconds, self.name_var.get().strip()) is None:
-            self._flash_hint(_("Too many timers - stop one first"))
-            return
-        self._click(True)
-        self.close_custom()
-        self.refresh()
 
     # -- actions -----------------------------------------------------------
 
-    def _click(self, high=True):
-        """Audible feedback for a timer button (TIMER_CLICK_SOUND)."""
-        sfx = getattr(self.service, "sfx", None)
-        if sfx is not None and getattr(config, "TIMER_CLICK_SOUND", True):
-            try:
-                sfx.click(high)
-            except Exception:
-                pass
-
-    def _start_preset(self, index):
-        if self.service.start_preset(index) is None:
+    def _start(self, starter, index):
+        if starter(index) is None:
             self._flash_hint(_("Too many timers - stop one first"))
-        else:
-            self._click(True)
+        self.refresh()
+
+    def _stop(self, timer_id):
+        self.service.cancel(timer_id)
         self.refresh()
 
     def _flash_hint(self, text):
-        self.hint.config(text=text, fg=T.WARNING)
-        self.after(
-            3000, lambda: self.hint.config(text=_("tap a tile to start a timer"), fg=T.TEXT_DIM)
-        )
+        self.hint.config(text=text)
+        self.after(3000, lambda: self.hint.config(text=""))
 
-    def _stop_all(self):
-        self.service.stop_all()
-        self._click(False)
-        self.refresh()
-
-    def _act(self, action, timer_id):
-        action(timer_id)
-        # Stopping and pausing sound lower; +1 min and resuming higher.
-        timer = self.service.get(timer_id)
-        off = action == self.service.cancel or bool(timer and timer.get("paused"))
-        self._click(not off)
-        self.refresh()
-
-    # -- active timers -----------------------------------------------------
-
-    def _render_active(self, timers):
-        for widget in self.active_area.winfo_children():
-            widget.destroy()
-        self.cards = {}
-        if not timers:
-            # Taken off the screen, not just emptied: Tk keeps a frame at
-            # the size of its last children after they are destroyed,
-            # which left a black band above the tiles.
-            self.active_area.pack_forget()
-            return
-        if not self.active_area.winfo_manager():
-            self.active_area.pack(fill=tk.X, padx=T.SP_L, pady=(0, T.SP_S), before=self.lower)
-        columns = self._columns(CARD_MIN_W)
-        for column in range(columns):
-            self.active_area.grid_columnconfigure(column, weight=1, uniform="active")
-        for index, timer in enumerate(timers):
-            row, column = divmod(index, columns)
-            self._active_card(timer).grid(
-                row=row, column=column, sticky="nsew", padx=T.SP_XS, pady=T.SP_XS
-            )
-
-    def _active_card(self, timer):
-        card = Card(self.active_area, padding=T.SP_S)
-        inner = card.inner
-        title = tk.Label(
-            inner,
-            text="",
-            bg=T.BG_SURFACE,
-            fg=T.TEXT,
-            font=T.font(T.SIZE_SMALL, "bold"),
-            anchor="w",
-        )
-        title.pack(fill=tk.X)
-        value = tk.Label(
-            inner,
-            text="",
-            bg=T.BG_SURFACE,
-            fg=T.WARNING,
-            font=T.font(T.SIZE_DISPLAY, "bold", T.FAMILY_MONO),
-        )
-        value.pack(pady=(0, T.SP_XS))
-        bar = ProgressBar(inner)
-        bar.pack(fill=tk.X, pady=(0, T.SP_S))
-
-        buttons = tk.Frame(inner, bg=T.BG_SURFACE)
-        buttons.pack(fill=tk.X)
-        for column in range(3):
-            buttons.grid_columnconfigure(column, weight=1, uniform="tbtn")
-        timer_id = timer["id"]
-        plus = Button(
-            buttons,
-            _("+1 min"),
-            size=T.SIZE_SMALL,
-            command=lambda: self._act(self.service.add_time, timer_id),
-        )
-        plus.grid(row=0, column=0, sticky="ew", padx=1)
-        pause = Button(
-            buttons,
-            "",
-            size=T.SIZE_SMALL,
-            command=lambda: self._act(self.service.pause, timer_id),
-        )
-        pause.grid(row=0, column=1, sticky="ew", padx=1)
-        stop = Button(
-            buttons,
-            "",
-            variant="danger",
-            size=T.SIZE_SMALL,
-            command=lambda: self._act(self.service.cancel, timer_id),
-        )
-        stop.grid(row=0, column=2, sticky="ew", padx=1)
-        self.cards[timer_id] = {
-            "title": title,
-            "value": value,
-            "bar": bar,
-            "pause": pause,
-            "stop": stop,
-        }
-        return card
-
-    def _paint_card(self, timer):
-        card = self.cards.get(timer["id"])
-        if not card:
-            return
-        card["title"].config(text=truncate(timer["title"], 28))
-        if timer["finished"]:
-            card["value"].config(text=_("DONE"), fg=T.DANGER)
-            card["bar"].colour = T.DANGER
-            card["bar"].set_fraction(1)
-            card["pause"].set_enabled(False)
-            card["pause"].set_text(_("Pause"))
-            card["stop"].set_text(_("Close"))
-            return
-        if timer["paused"]:
-            colour = T.TEXT_MUTED
-        else:
-            colour = T.DANGER if timer["remaining"] <= 10 else T.WARNING
-        card["value"].config(text=format_duration(timer["remaining"]), fg=colour)
-        total = timer["total"] or 1
-        card["bar"].colour = colour
-        card["bar"].set_fraction(1.0 - float(timer["remaining"]) / total)
-        card["pause"].set_enabled(True)
-        card["pause"].set_text(_("Resume") if timer["paused"] else _("Pause"))
-        card["stop"].set_text(_("Stop"))
+    # -- showing -----------------------------------------------------------
 
     def refresh(self):
         timers = self.service.get_all()
-        layout = tuple((t["id"], t["finished"]) for t in timers)
-        if layout != self._layout:
-            self._layout = layout
-            self._render_active(timers)
-        for timer in timers:
-            self._paint_card(timer)
-        self.btn_stop_all.set_enabled(bool(timers))
+        by_slot = dict((t["slot"], t) for t in timers if t["slot"])
+        extras = [t for t in timers if not t["slot"]]
+        if tuple(t["id"] for t in extras) != self._extra_ids:
+            self._build_minutes(extras)
+        by_id = dict((t["id"], t) for t in extras)
+        for tile in self.minute_tiles + self.interval_tiles:
+            if tile.slot:
+                tile.show(by_slot.get(tile.slot))
+            else:
+                tile.show(by_id.get(tile.timer_id))
 
     def _tick(self):
         try:
@@ -453,3 +197,224 @@ class TimersView(tk.Frame):
         except Exception:
             pass
         self.after(T.TICK_CLOCK_MS, self._tick)
+
+
+class TimerTile(tk.Frame):
+    """One timer's tile. Idle: what it is, tap to start. Running: the time
+    left, the progress (a timeline of steps for an interval timer) and
+    Stop."""
+
+    def __init__(self, parent, name, caption, steps, start, stop, interval=False):
+        tk.Frame.__init__(self, parent, bg=T.BG_SURFACE, highlightthickness=0)
+        self.slot = None
+        self.timer_id = None
+        self.start_command = start
+        self.stop_command = stop
+        self.steps = steps
+        self.interval = interval
+        self._running_id = None
+
+        inner = tk.Frame(self, bg=T.BG_SURFACE)
+        inner.pack(fill=tk.BOTH, expand=True, padx=T.SP_S, pady=T.SP_S)
+        self.inner = inner
+        # The stop row first in the packing order, so it never gets
+        # squeezed off a short tile.
+        self.stop_button = Button(
+            inner,
+            "%s %s" % (T.icon("stop"), _("Stop")),
+            variant="danger",
+            size=T.SIZE_SMALL,
+            pady=max(2, T.SP_XS),
+            command=self._stop,
+        )
+        self.timeline = Timeline(inner)
+        if interval:
+            self.name = tk.Label(
+                inner,
+                text=name,
+                bg=T.BG_SURFACE,
+                fg=T.TEXT,
+                font=T.font(T.SIZE_H2, "bold"),
+                anchor="w",
+            )
+            self.round = tk.Label(
+                inner, text="", bg=T.BG_SURFACE, fg=T.ACCENT, font=T.font(T.SIZE_TINY, "bold")
+            )
+        self.value = tk.Label(
+            inner,
+            text="" if interval else name,
+            bg=T.BG_SURFACE,
+            fg=T.TEXT,
+            font=T.font(T.SIZE_DISPLAY if interval else T.SIZE_H2, "bold", T.FAMILY_MONO),
+        )
+        self.caption = tk.Label(
+            inner,
+            text=caption,
+            bg=T.BG_SURFACE,
+            fg=T.TEXT_MUTED,
+            font=T.font(T.SIZE_SMALL, "bold"),
+        )
+        self.idle_name = name
+        self.idle_caption = caption
+        self._layout(False)
+        for widget in (self, inner, self.value, self.caption, self.timeline) + (
+            (self.name, self.round) if interval else ()
+        ):
+            widget.bind("<Button-1>", self._tap)
+
+    def _layout(self, running):
+        for widget in self.inner.pack_slaves():
+            widget.pack_forget()
+        if self.interval:
+            self.name.pack(side=tk.TOP, fill=tk.X)
+            if running:
+                self.stop_button.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_XS, 0))
+            self.timeline.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_XS, 0))
+            if running:
+                self.value.pack(side=tk.TOP, expand=True)
+                self.round.place(relx=1.0, x=0, y=0, anchor="ne", in_=self.name)
+            else:
+                self.round.place_forget()
+                self.caption.pack(side=tk.TOP, expand=True)
+        else:
+            if running:
+                self.stop_button.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_XS, 0))
+                self.timeline.pack(side=tk.BOTTOM, fill=tk.X, pady=(T.SP_XS, 0))
+            centre = (self.value, self.caption) if self.caption.cget("text") else (self.value,)
+            for number, widget in enumerate(centre):
+                widget.pack(side=tk.TOP, expand=number == 0, anchor="s" if len(centre) > 1 else "center")
+            if len(centre) > 1:
+                self.caption.pack_configure(expand=True, anchor="n")
+
+    def _tap(self, _event=None):
+        if self._running_id is None and self.start_command:
+            self.start_command()
+
+    def _stop(self):
+        if self._running_id is not None:
+            self.stop_command(self._running_id)
+
+    def show(self, timer):
+        running = timer is not None
+        if running != (self._running_id is not None):
+            self._running_id = timer["id"] if running else None
+            if not self.interval:
+                self.caption.config(
+                    text=(self.idle_caption or self.idle_name) if running else self.idle_caption
+                )
+                if not running:
+                    self.value.config(text=self.idle_name, fg=T.TEXT)
+            self._layout(running)
+        if not running:
+            if self.interval:
+                self.timeline.show(self.steps, 0, 0.0)
+            return
+        self._running_id = timer["id"]
+        resting = timer.get("phase") == REST
+        left = timer["remaining"]
+        if resting:
+            colour = T.ACCENT
+        else:
+            colour = T.DANGER if left <= 10 else T.WARNING
+        self.value.config(text=format_duration(left), fg=colour)
+        total = timer["total"] or 1
+        done = 1.0 - float(left) / total
+        if self.interval:
+            steps = [(timer["base"], T.WARNING, format_duration(timer["base"]))]
+            if timer["rest"]:
+                steps.append((timer["rest"], T.ACCENT, format_duration(timer["rest"])))
+            self.timeline.show(steps, 1 if resting else 0, done)
+            rounds = timer.get("rounds") or 0
+            number = timer.get("round") or 1
+            self.round.config(
+                text="%s %d" % (T.icon("repeat"), number)
+                if not rounds
+                else "%s %d/%d" % (T.icon("repeat"), number, rounds)
+            )
+        else:
+            self.timeline.show([(total, colour, "")], 0, done)
+
+
+class Timeline(tk.Canvas):
+    """A timer's progress as a row of steps, each filling up in turn.
+
+    A plain timer is one thin step. A cycle's round is two: the cooking
+    time and the break, each labelled with its length; the one under way
+    fills, the finished one stays full, the next one waits dimmed, and a
+    new round starts empty again. A short break still gets a readable
+    share of the width.
+    """
+
+    MIN_SHARE = 0.22
+
+    def __init__(self, parent):
+        self.thin = max(4, int(5 * T.SCALE))
+        self.thick = max(12, int(16 * T.SCALE))
+        tk.Canvas.__init__(
+            self, parent, bg=T.BG_SURFACE, height=self.thin, highlightthickness=0, bd=0
+        )
+        self._state = None
+        self.bind("<Configure>", lambda e: self._draw())
+
+    def show(self, steps, index, fraction):
+        """steps: [(seconds, colour, label)]; index: the step under way;
+        fraction: how much of it is done."""
+        state = (tuple(steps), index, round(max(0.0, min(1.0, fraction)), 3))
+        if state == self._state:
+            return
+        self._state = state
+        height = self.thick if any(label for _s, _c, label in steps) else self.thin
+        if int(self.cget("height")) != height:
+            self.config(height=height)
+        self._draw()
+
+    def _shares(self, steps):
+        total = float(sum(max(1, seconds) for seconds, _c, _l in steps))
+        shares = [max(1, seconds) / total for seconds, _c, _l in steps]
+        if len(shares) > 1:
+            small = [i for i, share in enumerate(shares) if share < self.MIN_SHARE]
+            if small and len(small) < len(shares):
+                spare = 1.0 - self.MIN_SHARE * len(small)
+                rest_total = sum(share for i, share in enumerate(shares) if i not in small)
+                shares = [
+                    self.MIN_SHARE if i in small else share / rest_total * spare
+                    for i, share in enumerate(shares)
+                ]
+        return shares
+
+    def _draw(self):
+        self.delete("all")
+        if not self._state:
+            return
+        steps, index, fraction = self._state
+        width = self.winfo_width()
+        height = int(self.cget("height"))
+        if width <= 1:
+            return
+        gap = max(2, int(3 * T.SCALE)) if len(steps) > 1 else 0
+        usable = width - gap * (len(steps) - 1)
+        x = 0
+        font = T.font(T.SIZE_TINY, "bold", T.FAMILY_MONO)
+        for number, (share, (seconds, colour, label)) in enumerate(zip(self._shares(steps), steps)):
+            right = x + int(round(usable * share))
+            if number == len(steps) - 1:
+                right = width
+            # The whole step, dimmed; then the part that is done, solid.
+            self.create_rectangle(x, 0, right, height, fill=T.BG_RAISED, outline="")
+            if number < index:
+                filled = right
+            elif number == index:
+                filled = x + int((right - x) * fraction)
+            else:
+                filled = x
+            if filled > x:
+                self.create_rectangle(x, 0, filled, height, fill=colour, outline="")
+            if label and right - x > 8 * len(label):
+                # Light text with a dark shadow reads on the dimmed and the
+                # filled part alike, also where the fill edge crosses it.
+                centre_x, centre_y = (x + right) // 2, height // 2
+                self.create_text(
+                    centre_x + 1, centre_y + 1, text=label, fill=T.BG_DEEP, font=font
+                )
+                self.create_text(centre_x, centre_y, text=label, fill=T.TEXT, font=font)
+            x = right + gap

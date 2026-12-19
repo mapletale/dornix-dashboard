@@ -814,8 +814,8 @@ msgid "Timer tiles"
 msgstr "Pulsanti dei timer"
 
 #: core/settings_store.py:682
-msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
-msgstr "Uno per riga: minuti, oppure minuti | nome, es. 4 | Uova alla coque."
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs. A cycle: minutes | name | break, s | rounds, e.g. 6 | Waffles | 30."
+msgstr "Uno per riga: minuti, oppure minuti | nome, es. 4 | Uova alla coque. Un ciclo: minuti | nome | pausa, s | giri, es. 6 | Waffle | 30."
 
 #: core/settings_store.py:687
 msgid "Names for custom timers"
@@ -2454,6 +2454,108 @@ msgctxt "month in a date"
 msgid "December"
 msgstr "dicembre"
 
+# Timer cycles and restart (2026-12-15)
+msgid "Waffles"
+msgstr "Waffle"
+
+msgid "Pancakes"
+msgstr "Pancake"
+
+msgid "Cutlets"
+msgstr "Polpette"
+
+msgid "Syrniki"
+msgstr "Syrniki"
+
+msgid "Stir"
+msgstr "Mescolare"
+
+msgid "{title}: round {n} is ready"
+msgstr "{title}: giro {n} pronto"
+
+msgid "Repeat"
+msgstr "Ripeti"
+
+msgid "Break"
+msgstr "Pausa"
+
+msgid "Ready-made"
+msgstr "Pronti"
+
+msgid "none"
+msgstr "nessuna"
+
+msgid "+{n} s"
+msgstr "+{n} s"
+
+msgid "Go now"
+msgstr "Avanti"
+
+msgid "Restart"
+msgstr "Riavvia"
+
+msgid "until stopped"
+msgstr "fino allo stop"
+
+msgid "{time} break between rounds"
+msgstr "{time} di pausa tra i giri"
+
+msgid "no break"
+msgstr "senza pausa"
+
+msgid "{time} in all"
+msgstr "{time} in tutto"
+
+msgid "Break · next {n}/{total}"
+msgstr "Pausa · poi {n}/{total}"
+
+msgid "Break · next {n}"
+msgstr "Pausa · poi {n}"
+
+msgid "Round {n} of {total}"
+msgstr "Giro {n} di {total}"
+
+msgid "Round {n}"
+msgstr "Giro {n}"
+
+msgid "Ready-made cycles"
+msgstr "Cicli pronti"
+
+msgid "Offered under Custom. minutes | name | break, s | rounds (empty = until stopped), e.g. 5 | Cutlets | 10 | 2."
+msgstr "Proposti in Personalizzato. minuti | nome | pausa, s | giri (vuoto = fino allo stop), es. 5 | Polpette | 10 | 2."
+
+msgid "Line {n}: minutes | name | break, s | rounds (empty = until stopped)"
+msgstr "Riga {n}: minuti | nome | pausa, s | giri (vuoto = fino allo stop)"
+
+msgid "{n} round"
+msgid_plural "{n} rounds"
+msgstr[0] "{n} giro"
+msgstr[1] "{n} giri"
+
+msgid "Close finished timers after, min"
+msgstr "Chiudi i timer finiti dopo, min"
+
+msgid "A finished timer nobody closed goes away by itself. 0 = keep until closed."
+msgstr "Un timer finito che nessuno chiude sparisce da solo. 0 = finché non lo chiudi."
+
+msgid "build {build}"
+msgstr "build {build}"
+
+msgid "Minute timers"
+msgstr "Timer"
+
+msgid "Interval timers"
+msgstr "Timer a intervalli"
+
+msgid "on repeat"
+msgstr "a ciclo continuo"
+
+msgid "One per line: minutes | name | break, s, e.g. 6 | Waffles | 30. A fourth number limits the rounds. Empty = the built-in list."
+msgstr "Uno per riga: minuti | nome | pausa, s, es. 6 | Waffle | 30. Un quarto numero limita i giri. Vuoto = l'elenco incluso."
+
+msgid "Version {version}, build {build}"
+msgstr "Versione {version}, build {build}"
+
 #: ui/views/music_view.py
 msgid "More"
 msgstr "Altro"
@@ -2501,3 +2603,7 @@ msgstr "nuovo tag"
 #: ui/views/music_view.py
 msgid "No tags yet: type one below."
 msgstr "Ancora nessun tag: scrivine uno qui sotto."
+
+#: core/settings_store.py
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
+msgstr "Uno per riga: minuti, oppure minuti | nome, es. 4 | Uova alla coque."

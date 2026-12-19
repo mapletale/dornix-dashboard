@@ -70,7 +70,8 @@ FULLSCREEN = True
 
 # --- Timers ---------------------------------------------------------------
 # TIMERS = [3, 5, (4, "Soft eggs"), 10, 20, 45]
-# TIMER_QUICK_LABELS = ["Pasta", "Eggs", "Oven", "Tea"]
+# Interval timers: (minutes, "name", break seconds), round after round until stopped.
+# TIMER_INTERVALS = [(6, "Waffles", 30), (20, "Cutlets", 600), (5, "Stir", 0)]
 
 # --- Playback -------------------------------------------------------------
 # VIDEO_AUDIO_LANGUAGE = "ru"       # preferred audio track, when a file has several

@@ -1,23 +1,26 @@
 # -*- coding: utf-8 -*-
-"""Kitchen timers.
+"""Kitchen timers, of two kinds.
 
-Lives outside the widgets so countdowns keep running when you switch
-screens, and so the status bar can show remaining time from anywhere.
+Minute timers: one duration. Tap - a beep - the countdown runs; when it is
+over the end signal sounds and the timer is simply gone, back where it
+started. No pause, no restart, no "done" card to close; Stop (with its own
+beep) is the only thing to do to a running one.
 
-A timer is started from a preset (config.TIMERS), from a custom duration or
-from a recipe step, and any number can run at once - two pans of ten
-minutes are two timers. Each one can be paused, given an extra minute or
-stopped, and may carry a label ("Pasta") so a ringing timer says what it
-is for.
+Interval timers: the same, but a round is a working step followed by an
+optional break - waffles: 6 min baking, 30 s to pour the next one - and
+round follows round by itself until stopped. Every change of step is
+heard: the end of the working step sounds like the end of a minute timer,
+the end of the break (the next round has begun) is two short high beeps.
 
-Remaining time is computed from a deadline on the wall clock rather than by
-counting down, so it never drifts, and the running timers are written to
-DATA_DIR/timers.json on every change: a restart or a crash in the middle of
-cooking does not lose them. A timer that ran out while the program was not
-running rings as soon as it is back.
+Timers live outside the widgets so countdowns keep running when you switch
+screens, and so the status bar can show remaining time from anywhere. Time
+left is computed from a deadline on the wall clock, never by counting down,
+and running timers are written to DATA_DIR/timers.json on every change: a
+restart in the middle of cooking does not lose them.
 
-A finished timer stays "done" (and visible) until it is dismissed, so an
-alarm that went off while nobody was in the kitchen is not lost.
+A timer started from a tile remembers the tile (its "slot"), so the tile
+can show the countdown and a tap cannot start the same one twice. Timers
+started elsewhere (a recipe step) have no slot.
 """
 
 from __future__ import absolute_import, division, print_function, unicode_literals
@@ -28,44 +31,77 @@ import time
 
 from dornix_dashboard import config
 from dornix_dashboard.core import state
-from dornix_dashboard.core.i18n import N_, _, ngettext
-from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.i18n import N_, _
+from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Timers")
 
 STATE_FILE = "timers.json"
 COUNTDOWN_LEAD_SEC = 3
-ALARM_REPEAT_GAP_SEC = 20
 # A timer that ran out this long before the program came back is dropped
-# rather than restored: nobody is waiting for last night's pasta.
-RESTORE_MAX_OVERDUE_SEC = 12 * 3600
+# rather than restored; one that ran out more recently sounds its end once.
+RESTORE_MAX_OVERDUE_SEC = 10 * 60
 MAX_DURATION_SEC = 24 * 3600
+MAX_REST_SEC = 3600
+MAX_ROUNDS = 99
+# A step that ended more than this long ago means the program was not
+# running: the next step starts from now rather than from when it ended.
+LATE_PHASE_SEC = 5
 
-# Offered when a custom timer is started without typing a name.
-DEFAULT_QUICK_LABELS = (
-    N_("Pasta"),
-    N_("Eggs"),
-    N_("Rice"),
-    N_("Oven"),
-    N_("Potatoes"),
-    N_("Tea"),
-    N_("Laundry"),
+WORK = "work"
+REST = "rest"
+
+# Interval tiles when config.TIMER_INTERVALS is None:
+# (minutes, name, break seconds, rounds); rounds 0 = until stopped.
+DEFAULT_INTERVALS = (
+    (6, N_("Waffles"), 30, 0),  # baking, then pour the next one
+    (20, N_("Cutlets"), 10 * 60, 0),  # one side 20 min, then 10 min more
 )
 
 
-def parse_preset(entry):
-    """A config.TIMERS entry -> (seconds, label), or None if unusable.
+# -- presets ---------------------------------------------------------------------
 
-    Accepted: 10 (minutes), 1.5, (10, "Pasta"), [10, "Pasta"].
+
+def parse_rounds(value):
+    """ "8" -> 8; "", "inf", "0" and the infinity sign -> 0 (until stopped).
+
+    Raises ValueError for anything else.
+    """
+    text = to_text(value if value is not None else "").strip().lower()
+    if text in ("", "0", "inf", "infinite", "endless", "∞", "*"):
+        return 0
+    rounds = int(float(text))
+    if not 0 <= rounds <= MAX_ROUNDS:
+        raise ValueError(text)
+    return rounds
+
+
+def parse_preset(entry):
+    """A config entry -> (seconds, label, rest, rounds), or None if unusable.
+
+    Accepted: 10 (minutes), 1.5, (10, "Pasta"), and as an interval timer
+    (6, "Waffles", 30) - a 30 s break, until stopped - or
+    (5, "Cutlets", 10, 2) for two rounds only. rounds is 1 for a minute
+    timer and 0 for "until stopped".
     """
     label = ""
+    rest = 0
+    rounds = 1
     if isinstance(entry, (list, tuple)):
         if not entry:
             return None
         minutes = entry[0]
         if len(entry) > 1 and entry[1]:
             label = to_text(entry[1])
+        if len(entry) > 2:
+            try:
+                rest = int(round(float(entry[2] or 0)))
+                rounds = parse_rounds(entry[3]) if len(entry) > 3 else 0
+            except (TypeError, ValueError):
+                return None
+            if not 0 <= rest <= MAX_REST_SEC:
+                return None
     else:
         minutes = entry
     try:
@@ -74,12 +110,12 @@ def parse_preset(entry):
         return None
     if not 1 <= seconds <= MAX_DURATION_SEC:
         return None
-    return seconds, label
+    return seconds, label, rest, rounds
 
 
-def presets_from_config():
+def _parse_all(entries):
     presets = []
-    for entry in getattr(config, "TIMERS", None) or []:
+    for entry in entries or []:
         parsed = parse_preset(entry)
         if parsed:
             presets.append(parsed)
@@ -88,16 +124,29 @@ def presets_from_config():
     return presets
 
 
-def quick_labels():
-    labels = getattr(config, "TIMER_QUICK_LABELS", None)
-    if labels is None:
-        return [_(label) for label in DEFAULT_QUICK_LABELS]
-    result = []
-    for label in labels:
-        text = to_text(label).strip()
-        if text and text not in result:
-            result.append(text)
-    return result
+def is_interval(preset):
+    return bool(preset[2]) or preset[3] != 1
+
+
+def minute_presets():
+    """The minute tiles (config.TIMERS): (seconds, label, 0, 1) each."""
+    return [p for p in _parse_all(getattr(config, "TIMERS", None)) if not is_interval(p)]
+
+
+def interval_presets():
+    """The interval tiles: config.TIMER_INTERVALS (None = the built-in
+    list), plus any interval written into config.TIMERS."""
+    entries = getattr(config, "TIMER_INTERVALS", None)
+    if entries is None:
+        presets = [
+            (int(round(minutes * 60)), _(label), rest, rounds)
+            for minutes, label, rest, rounds in DEFAULT_INTERVALS
+        ]
+    else:
+        presets = _parse_all(entries)
+    presets = [p if is_interval(p) else (p[0], p[1], 0, 0) for p in presets]
+    extra = [p for p in _parse_all(getattr(config, "TIMERS", None)) if is_interval(p)]
+    return presets + extra
 
 
 def describe_duration(seconds):
@@ -115,73 +164,93 @@ def describe_duration(seconds):
     return " ".join(parts)
 
 
+# -- one timer -------------------------------------------------------------------
+
+
 class Timer(object):
-    def __init__(self, timer_id, duration, label=""):
+    def __init__(self, timer_id, duration, label="", rest=0, rounds=1, slot=None):
         self.id = timer_id
         self.label = label or ""
-        self.duration = int(duration)  # including any minutes added
-        self.deadline = None  # while running
-        self.paused_left = None  # while paused
-        self.finished = False
-        self.finished_at = None
-        self.alarms_played = 0
+        self.base = int(duration)  # the working step
+        self.rest = int(rest or 0)  # the break after it (interval timers)
+        self.rounds = int(rounds)  # 1 = a minute timer, 0 = until stopped
+        self.slot = slot  # the tile it was started from, if any
+        self.round = 1
+        self.phase = WORK
+        self.duration = int(duration)  # the step under way
+        self.deadline = None
 
     @property
-    def running(self):
-        return self.deadline is not None
+    def interval(self):
+        return self.rounds != 1
 
     @property
-    def paused(self):
-        return self.paused_left is not None
+    def last_round(self):
+        return self.rounds != 0 and self.round >= self.rounds
 
     def remaining(self, now=None):
-        if self.finished:
-            return 0
-        if self.paused_left is not None:
-            return max(0, int(round(self.paused_left)))
-        if self.deadline is not None:
-            return max(0, int(round(self.deadline - (now or time.time()))))
-        return self.duration
+        if self.deadline is None:
+            return self.duration
+        return max(0, int(round(self.deadline - (now or time.time()))))
 
     def title(self):
-        return self.label or describe_duration(self.duration)
+        return self.label or describe_duration(self.base)
 
-    # -- persistence ------------------------------------------------------
+    def begin(self, phase, seconds, at):
+        self.phase = phase
+        self.duration = int(seconds)
+        self.deadline = at + seconds
 
     def to_dict(self):
         return {
             "id": self.id,
             "label": self.label,
+            "base": self.base,
+            "rest": self.rest,
+            "rounds": self.rounds,
+            "slot": self.slot,
+            "round": self.round,
+            "phase": self.phase,
             "duration": self.duration,
             "deadline": self.deadline,
-            "paused_left": self.paused_left,
-            "finished": self.finished,
-            "finished_at": self.finished_at,
         }
 
     @classmethod
     def from_dict(cls, data):
+        """A saved timer, or None. Paused and finished timers of older
+        versions are not brought back: those states are gone."""
         try:
-            timer = cls(int(data["id"]), int(data["duration"]), to_text(data.get("label") or ""))
             deadline = data.get("deadline")
-            paused = data.get("paused_left")
-            timer.deadline = float(deadline) if deadline is not None else None
-            timer.paused_left = float(paused) if paused is not None else None
-            timer.finished = bool(data.get("finished"))
-            finished_at = data.get("finished_at")
-            timer.finished_at = float(finished_at) if finished_at is not None else None
+            if deadline is None:
+                return None
+            duration = int(data["duration"])
+            timer = cls(
+                int(data["id"]),
+                int(data.get("base") or duration),
+                to_text(data.get("label") or ""),
+                max(0, int(data.get("rest") or 0)),
+                max(0, int(data.get("rounds", 1))),
+                to_text(data["slot"]) if data.get("slot") else None,
+            )
+            timer.round = max(1, int(data.get("round") or 1))
+            timer.phase = REST if data.get("phase") == REST and timer.interval else WORK
+            timer.duration = duration
+            timer.deadline = float(deadline)
         except (KeyError, TypeError, ValueError):
             return None
-        if timer.duration <= 0 or not (timer.running or timer.paused or timer.finished):
+        if timer.base <= 0 or timer.duration <= 0:
             return None
         return timer
+
+
+# -- the service -----------------------------------------------------------------
 
 
 class TimerService(object):
     """Every timer, driven by one background thread.
 
     on_finished(snapshot) is called on the service's own thread when a
-    timer runs out; the receiver marshals to Tk itself.
+    timer ends for good; the receiver marshals to Tk itself.
     """
 
     def __init__(
@@ -193,15 +262,16 @@ class TimerService(object):
         on_finished=None,
         start_thread=True,
         persist=True,
+        intervals=None,
     ):
         self.sfx = sfx
         self.bus = bus
-        self.presets = list(presets) if presets is not None else presets_from_config()
+        self.presets = list(presets) if presets is not None else minute_presets()
+        self.intervals = list(intervals) if intervals is not None else interval_presets()
         self.countdown_sound = countdown_sound or config.COUNTDOWN_SOUND
         self.on_finished = on_finished
         self.persist = persist
         self.max_active = max(1, int(getattr(config, "TIMER_MAX_ACTIVE", 8)))
-        self.alarm_repeats = max(1, int(getattr(config, "TIMER_ALARM_REPEATS", 3)))
 
         self.timers = {}
         self._next_id = 1
@@ -217,90 +287,73 @@ class TimerService(object):
             thread.daemon = True
             thread.start()
 
-    # -- starting and controlling ----------------------------------------
+    # -- starting and stopping ---------------------------------------------------
 
-    def start(self, seconds, label=""):
-        """Start a new timer. Returns its id, or None when none can start
-        (too many running, or a duration out of range)."""
+    def start(self, seconds, label="", rest=0, rounds=1, slot=None):
+        """Start a timer, with its start beep. Returns its id, or None when
+        none can start (too many running, or a duration out of range).
+
+        rest and rounds make it an interval timer: rounds of `seconds` with
+        a break of `rest` seconds after each; rounds 0 = until stopped.
+        """
         seconds = int(seconds)
+        rest = int(rest or 0)
+        rounds = int(rounds)
         if not 1 <= seconds <= MAX_DURATION_SEC:
             return None
+        if not (0 <= rest <= MAX_REST_SEC and 0 <= rounds <= MAX_ROUNDS):
+            return None
         with self._lock:
+            if slot is not None:
+                for timer in self.timers.values():
+                    if timer.slot == slot:
+                        return timer.id
             if len(self.timers) >= self.max_active:
-                log.warning("Not starting a timer: %d already active", len(self.timers))
+                log.warning("Not starting a timer: %d already running", len(self.timers))
                 return None
-            timer = Timer(self._next_id, seconds, (label or "").strip())
+            timer = Timer(self._next_id, seconds, (label or "").strip(), rest, rounds, slot)
             self._next_id += 1
-            timer.deadline = time.time() + seconds
+            timer.begin(WORK, seconds, time.time())
             self.timers[timer.id] = timer
             log.info("Timer %d started: %s", timer.id, timer.title())
         self._save()
+        self._beep("start")
         return timer.id
 
-    def start_preset(self, index):
+    def start_minute(self, index):
+        """Start minute tile `index` (or return the one already running)."""
         try:
-            seconds, label = self.presets[index]
-        except IndexError:
+            seconds, label, _rest, _rounds = self.presets[index]
+        except (IndexError, ValueError):
             return None
-        return self.start(seconds, label)
+        return self.start(seconds, label, slot="m%d" % index)
 
-    def pause(self, timer_id):
-        """Pause a running timer, or resume a paused one."""
-        with self._lock:
-            timer = self.timers.get(timer_id)
-            if timer is None or timer.finished:
-                return
-            now = time.time()
-            if timer.paused:
-                timer.deadline = now + timer.paused_left
-                timer.paused_left = None
-            elif timer.running:
-                timer.paused_left = max(0.0, timer.deadline - now)
-                timer.deadline = None
-            self._countdown_fired.discard(timer_id)
-        self._save()
-
-    def add_time(self, timer_id, seconds=60):
-        """More time: on a running timer, or a finished one (restarts it)."""
-        with self._lock:
-            timer = self.timers.get(timer_id)
-            if timer is None:
-                return
-            now = time.time()
-            if timer.finished:
-                timer.finished = False
-                timer.finished_at = None
-                timer.alarms_played = 0
-                timer.deadline = now + seconds
-            elif timer.paused:
-                timer.paused_left += seconds
-            else:
-                timer.deadline = max(timer.deadline, now) + seconds
-            timer.duration = min(MAX_DURATION_SEC, timer.duration + seconds)
-            self._countdown_fired.discard(timer_id)
-        self._save()
+    def start_interval(self, index):
+        try:
+            seconds, label, rest, rounds = self.intervals[index]
+        except (IndexError, ValueError):
+            return None
+        return self.start(seconds, label, rest, rounds, slot="i%d" % index)
 
     def cancel(self, timer_id):
-        """Stop a timer, or dismiss a finished one."""
+        """Stop a timer, with the stop beep."""
         with self._lock:
             if self.timers.pop(timer_id, None) is None:
                 return
             self._countdown_fired.discard(timer_id)
         self._save()
-
-    def dismiss_finished(self):
-        with self._lock:
-            for timer_id in [t.id for t in self.timers.values() if t.finished]:
-                del self.timers[timer_id]
-        self._save()
+        self._beep("stop")
 
     def stop_all(self):
         with self._lock:
+            had = bool(self.timers)
             self.timers.clear()
             self._countdown_fired.clear()
         self._save()
+        if had:
+            self._beep("stop")
 
-    # -- reading -----------------------------------------------------------
+    # -- reading -----------------------------------------------------------------
 
     def get(self, timer_id):
         with self._lock:
@@ -316,36 +369,41 @@ class TimerService(object):
             ]
 
     def get_running(self):
-        """Finished ones first (they need attention), then soonest first."""
-        active = self.get_all()
-        active.sort(key=lambda x: (not x["finished"], x["paused"], x["remaining"]))
-        return active
+        """Soonest first."""
+        timers = self.get_all()
+        timers.sort(key=lambda x: x["remaining"])
+        return timers
+
+    def by_slot(self):
+        """{slot: snapshot} for the timers started from a tile."""
+        return dict((t["slot"], t) for t in self.get_all() if t["slot"])
 
     def can_start(self):
         with self._lock:
             return len(self.timers) < self.max_active
 
     def _snapshot(self, timer, now):
-        # "ringing" is the short spell after a timer ends while its alarm
-        # and reminders still sound. A finished timer nobody dismissed stays
-        # on screen, but it should not keep the idle screen away forever.
-        ringing = timer.finished and now - (timer.finished_at or now) < (
-            ALARM_REPEAT_GAP_SEC * self.alarm_repeats
-        )
         return {
             "id": timer.id,
             "label": timer.label,
             "title": timer.title(),
             "remaining": timer.remaining(now),
             "total": timer.duration,
-            "running": timer.running,
-            "paused": timer.paused,
-            "finished": timer.finished,
-            "finished_at": timer.finished_at,
-            "ringing": ringing,
+            "base": timer.base,
+            "rest": timer.rest,
+            "rounds": timer.rounds,
+            "round": timer.round,
+            "phase": timer.phase,
+            "interval": timer.interval,
+            "slot": timer.slot,
+            # Kept for the status bar and the idle screen.
+            "running": True,
+            "paused": False,
+            "finished": False,
+            "ringing": False,
         }
 
-    # -- the clock ----------------------------------------------------------
+    # -- the clock ---------------------------------------------------------------
 
     def shutdown(self):
         self._stop_event.set()
@@ -358,40 +416,46 @@ class TimerService(object):
         """Advance every timer. Returns the events produced (for tests)."""
         now = now or time.time()
         events = []
+        snapshots = {}
         changed = False
         with self._lock:
-            for timer in self.timers.values():
-                if timer.running:
-                    left = timer.remaining(now)
-                    if (
-                        left <= COUNTDOWN_LEAD_SEC
-                        and timer.id not in self._countdown_fired
-                        and timer.duration > COUNTDOWN_LEAD_SEC
-                    ):
-                        self._countdown_fired.add(timer.id)
-                        events.append(("countdown", timer.id))
-                    if left <= 0:
-                        timer.deadline = None
-                        timer.finished = True
-                        timer.finished_at = now
-                        timer.alarms_played = 1
-                        self._countdown_fired.discard(timer.id)
-                        events.append(("finished", timer.id))
-                        changed = True
-                elif (
-                    timer.finished
-                    and timer.alarms_played < self.alarm_repeats
-                    and now - (timer.finished_at or now)
-                    >= ALARM_REPEAT_GAP_SEC * timer.alarms_played
+            for timer in list(self.timers.values()):
+                left = timer.remaining(now)
+                if (
+                    left <= COUNTDOWN_LEAD_SEC
+                    and timer.phase == WORK
+                    and timer.id not in self._countdown_fired
+                    and timer.duration > COUNTDOWN_LEAD_SEC
                 ):
-                    # Nobody dismissed it: remind a couple of times.
-                    timer.alarms_played += 1
-                    events.append(("reminder", timer.id))
-            snapshots = {
-                timer_id: self._snapshot(self.timers[timer_id], now)
-                for _kind, timer_id in events
-                if timer_id in self.timers
-            }
+                    self._countdown_fired.add(timer.id)
+                    events.append(("countdown", timer.id))
+                if left > 0:
+                    continue
+                changed = True
+                self._countdown_fired.discard(timer.id)
+                if timer.phase == WORK and timer.last_round:
+                    # Over: the end signal, and the timer is simply gone.
+                    snapshots[timer.id] = self._snapshot(timer, now)
+                    del self.timers[timer.id]
+                    events.append(("finished", timer.id))
+                    continue
+                # The next step starts when this one ended, not at this
+                # tick, so rounds do not drift - unless the program was
+                # not running.
+                start = timer.deadline if now - timer.deadline < LATE_PHASE_SEC else now
+                if timer.phase == WORK and timer.rest:
+                    timer.begin(REST, timer.rest, start)
+                    events.append(("step_done", timer.id))
+                else:
+                    if timer.phase == REST:
+                        events.append(("next_round", timer.id))
+                    else:
+                        events.append(("step_done", timer.id))
+                    timer.round += 1
+                    timer.begin(WORK, timer.base, start)
+            for _kind, timer_id in events:
+                if timer_id in self.timers:
+                    snapshots[timer_id] = self._snapshot(self.timers[timer_id], now)
 
         if changed:
             self._save()
@@ -404,20 +468,31 @@ class TimerService(object):
             if kind == "countdown":
                 if self.has_countdown_sound():
                     self.sfx.play_file(self.countdown_sound)
-            elif kind == "finished":
-                log.info("Timer finished: %s", snapshot and snapshot["title"])
+            elif kind in ("finished", "step_done"):
+                if kind == "finished":
+                    log.info("Timer finished: %s", snapshot and snapshot["title"])
                 # The countdown file already ends with the final beep;
                 # without it, synthesise one so the end is never silent.
                 if not self.has_countdown_sound():
                     self.sfx.play_alarm()
                 if self.bus:
-                    self.bus.emit("timer.finished", timer=snapshot)
+                    self.bus.emit("timer.finished" if kind == "finished" else "timer.step",
+                                  timer=snapshot)
                 if self.on_finished:
                     self.on_finished(snapshot)
-            elif kind == "reminder":
-                self.sfx.play_alarm(beeps=2)
+            elif kind == "next_round":
+                # The break is over: two short high beeps, unlike the end.
+                self.sfx.play_alarm(beeps=2, freq=1568, length=0.1, gap=0.06)
         except Exception:
             log.exception("Timer event %s failed", kind)
+
+    def _beep(self, kind):
+        if not getattr(config, "TIMER_CLICK_SOUND", True):
+            return
+        try:
+            self.sfx.beep(kind)
+        except Exception:
+            log.exception("Timer beep failed")
 
     def _loop(self):
         """One thread drives every timer; cheaper than a thread each."""
@@ -426,7 +501,7 @@ class TimerService(object):
             # wait() rather than sleep() so shutdown is immediate.
             self._stop_event.wait(0.5)
 
-    # -- persistence ----------------------------------------------------------
+    # -- persistence -------------------------------------------------------------
 
     def _save(self):
         if not self.persist:
@@ -443,15 +518,8 @@ class TimerService(object):
         restored = 0
         for entry in data.get("timers") or []:
             timer = Timer.from_dict(entry) if isinstance(entry, dict) else None
-            if timer is None:
+            if timer is None or timer.deadline < now - RESTORE_MAX_OVERDUE_SEC:
                 continue
-            if timer.running and timer.deadline < now - RESTORE_MAX_OVERDUE_SEC:
-                continue
-            if timer.finished and (timer.finished_at or 0) < now - RESTORE_MAX_OVERDUE_SEC:
-                continue
-            if timer.finished:
-                # It already rang before the restart: show it, quietly.
-                timer.alarms_played = self.alarm_repeats
             if len(self.timers) < self.max_active:
                 self.timers[timer.id] = timer
                 restored += 1
@@ -460,19 +528,6 @@ class TimerService(object):
             next_id = int(data.get("next_id") or 1)
         except (TypeError, ValueError):
             next_id = 1
-        self._next_id = max([next_id] + list([i + 1 for i in ids]))
+        self._next_id = max([next_id] + [i + 1 for i in ids])
         if restored:
             log.info("Restored %d timer(s) from the last run", restored)
-
-
-def finished_message(snapshot):
-    """What the status bar says when a timer ends."""
-    if snapshot.get("label"):
-        return _("{label} is ready").format(label=snapshot["label"])
-    total = snapshot.get("total") or 0
-    minutes = max(1, total // 60)
-    if total % 60 == 0:
-        return ngettext("{n} minute timer is done", "{n} minute timer is done", minutes).format(
-            n=minutes
-        )
-    return _("{duration} timer is done").format(duration=describe_duration(total))

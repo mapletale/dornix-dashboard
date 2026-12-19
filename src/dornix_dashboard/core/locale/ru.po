@@ -814,8 +814,8 @@ msgid "Timer tiles"
 msgstr "Плитки таймеров"
 
 #: core/settings_store.py:682
-msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
-msgstr "По одной в строке: минуты или минуты | название, например 4 | Яйца всмятку."
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs. A cycle: minutes | name | break, s | rounds, e.g. 6 | Waffles | 30."
+msgstr "По одной в строке: минуты или минуты | название, например 4 | Яйца всмятку. Цикл: минуты | название | перерыв, с | круги, например 6 | Вафли | 30."
 
 #: core/settings_store.py:687
 msgid "Names for custom timers"
@@ -2456,6 +2456,109 @@ msgctxt "month in a date"
 msgid "December"
 msgstr "декабря"
 
+# Timer cycles and restart (2026-12-15)
+msgid "Waffles"
+msgstr "Вафли"
+
+msgid "Pancakes"
+msgstr "Блины"
+
+msgid "Cutlets"
+msgstr "Котлеты"
+
+msgid "Syrniki"
+msgstr "Сырники"
+
+msgid "Stir"
+msgstr "Помешать"
+
+msgid "{title}: round {n} is ready"
+msgstr "{title}: круг {n} готов"
+
+msgid "Repeat"
+msgstr "Повтор"
+
+msgid "Break"
+msgstr "Перерыв"
+
+msgid "Ready-made"
+msgstr "Готовые"
+
+msgid "none"
+msgstr "нет"
+
+msgid "+{n} s"
+msgstr "+{n} с"
+
+msgid "Go now"
+msgstr "Дальше"
+
+msgid "Restart"
+msgstr "Рестарт"
+
+msgid "until stopped"
+msgstr "пока не остановишь"
+
+msgid "{time} break between rounds"
+msgstr "перерыв {time}"
+
+msgid "no break"
+msgstr "без перерыва"
+
+msgid "{time} in all"
+msgstr "всего {time}"
+
+msgid "Break · next {n}/{total}"
+msgstr "Перерыв · дальше {n}/{total}"
+
+msgid "Break · next {n}"
+msgstr "Перерыв · дальше {n}"
+
+msgid "Round {n} of {total}"
+msgstr "Круг {n} из {total}"
+
+msgid "Round {n}"
+msgstr "Круг {n}"
+
+msgid "Ready-made cycles"
+msgstr "Готовые циклы"
+
+msgid "Offered under Custom. minutes | name | break, s | rounds (empty = until stopped), e.g. 5 | Cutlets | 10 | 2."
+msgstr "Показываются в «Своё время». минуты | название | перерыв, с | круги (пусто = пока не остановишь), например 5 | Котлеты | 10 | 2."
+
+msgid "Line {n}: minutes | name | break, s | rounds (empty = until stopped)"
+msgstr "Строка {n}: минуты | название | перерыв, с | круги (пусто = пока не остановишь)"
+
+msgid "{n} round"
+msgid_plural "{n} rounds"
+msgstr[0] "{n} круг"
+msgstr[1] "{n} круга"
+msgstr[2] "{n} кругов"
+
+msgid "Close finished timers after, min"
+msgstr "Закрывать сработавшие через, мин"
+
+msgid "A finished timer nobody closed goes away by itself. 0 = keep until closed."
+msgstr "Сработавший таймер, который никто не закрыл, исчезает сам. 0 = пока не закроешь."
+
+msgid "build {build}"
+msgstr "сборка {build}"
+
+msgid "Minute timers"
+msgstr "Минутные"
+
+msgid "Interval timers"
+msgstr "Интервальные"
+
+msgid "on repeat"
+msgstr "по кругу"
+
+msgid "One per line: minutes | name | break, s, e.g. 6 | Waffles | 30. A fourth number limits the rounds. Empty = the built-in list."
+msgstr "По одному в строке: минуты | название | перерыв, с, например 6 | Вафли | 30. Четвёртое число ограничивает круги. Пусто = встроенный список."
+
+msgid "Version {version}, build {build}"
+msgstr "Версия {version}, сборка {build}"
+
 #: ui/views/music_view.py
 msgid "More"
 msgstr "Ещё"
@@ -2503,3 +2606,7 @@ msgstr "новый тег"
 #: ui/views/music_view.py
 msgid "No tags yet: type one below."
 msgstr "Тегов пока нет: введите новый ниже."
+
+#: core/settings_store.py
+msgid "One per line: minutes, or minutes | name, e.g. 4 | Soft eggs."
+msgstr "По одной в строке: минуты или минуты | название, например 4 | Яйца всмятку."
