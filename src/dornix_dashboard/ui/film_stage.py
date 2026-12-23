@@ -9,7 +9,8 @@ sound, behind a dashboard that seems to ignore the button.
 
 Nothing tells a program about that directly, but it shows: the dashboard
 is still uncovered and still has the keyboard. Then it gives up fullscreen
-for as long as a film runs, and from then on before each film starts.
+for as long as a film runs, and from then on before each film starts. After
+every film the dashboard makes sure that it fills the screen again.
 """
 
 from __future__ import absolute_import, division, print_function, unicode_literals
@@ -32,6 +33,7 @@ class FilmStage(object):
         saved = state.load(STATE_FILE, {})
         self.needed = bool(saved.get("step_aside")) if isinstance(saved, dict) else False
         self._visible = True
+        self._round = 0  # tells the end of one film from the next
         try:
             window.bind("<Visibility>", self._on_visibility, add="+")
         except Exception:
@@ -55,6 +57,7 @@ class FilmStage(object):
             return False
 
     def film_starts(self):
+        self._round += 1
         if self.needed and not self.aside:
             self._leave()
 
@@ -71,17 +74,25 @@ class FilmStage(object):
         self.window.update_idletasks()
 
     def come_back(self):
-        if self.aside:
-            self.aside = False
-            self._fill_screen(COME_BACK_TRIES)
+        """The film is over: fill the screen again. Also when nothing was
+        given up here: newer versions of i3 take fullscreen from the
+        dashboard when a film gets it, and do not give it back."""
+        self.aside = False
+        self._round += 1
+        self._fill_screen(self._round, COME_BACK_TRIES)
 
-    def _fill_screen(self, tries):
+    def _fill_screen(self, number, tries):
         """The film's window may take a moment to go, and until then the
-        window manager refuses: ask until it agrees."""
-        if self.aside or tries <= 0 or self._is_fullscreen():
+        window manager refuses: ask until it agrees. The next film ends
+        the asking."""
+        if number != self._round or tries <= 0:
             return
-        self.window.attributes("-fullscreen", True)
-        self.window.after(COME_BACK_POLL_MS, self._fill_screen, tries - 1)
+        try:
+            if not self._is_fullscreen():
+                self.window.attributes("-fullscreen", True)
+            self.window.after(COME_BACK_POLL_MS, self._fill_screen, number, tries - 1)
+        except Exception:
+            log.debug("The window is gone", exc_info=True)
 
     def _is_fullscreen(self):
         # What the window manager granted, not what was asked for.

@@ -18,6 +18,8 @@ Films
 - Window managers that allow one fullscreen window (i3 before 4.2) kept
   the film behind the dashboard. The dashboard now notices and steps out
   of fullscreen while films run.
+- Newer versions of i3 take fullscreen away from the dashboard when a film
+  starts: it now fills the screen again after every film.
 - Stopping a film could hang the program under such window managers.
 - Durations are read with the ffprobe of 2012 (0.8) as well.
 

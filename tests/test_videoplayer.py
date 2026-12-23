@@ -227,3 +227,19 @@ def test_fullscreen_is_asked_for_until_granted(staged):
         fn, args = window.jobs.pop(0)
         fn(*args)
     assert window.fullscreen and window.refusals == 0
+
+
+def test_fullscreen_taken_by_the_window_manager_is_taken_back(staged):
+    # i3 4.2 and newer: the film gets fullscreen, the dashboard loses it.
+    window = staged.stage.window
+    staged.play("/v/a.mkv")
+    window.fullscreen = False
+    staged.stop()
+    assert window.fullscreen
+    # The next film is not disturbed by what is still asked for the last.
+    staged.play("/v/b.mkv")
+    window.fullscreen = False
+    while window.jobs:
+        fn, args = window.jobs.pop(0)
+        fn(*args)
+    assert not window.fullscreen
