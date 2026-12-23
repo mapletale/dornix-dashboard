@@ -36,7 +36,7 @@ import os
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger
-from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.compat import list_names, to_fs, to_native, to_text
 
 log = get_logger("Plugins")
 
@@ -131,17 +131,22 @@ def load_user_plugins(folder=None):
     folder = folder or plugins_dir()
     if not folder or not os.path.isdir(folder):
         return []
-    if any(name.endswith(".py") for name in os.listdir(folder)):
+    try:
+        found = list_names(folder)
+    except EnvironmentError:
+        log.exception("Could not read the plugins folder %s", folder)
+        return []
+    if any(name.endswith(".py") for name in found):
         _legacy_aliases()
     loaded = []
-    for name in sorted(os.listdir(folder)):
+    for name in found:
         path = os.path.join(folder, name)
         if not name.endswith(".py") or name.startswith("_") or path in _loaded_files:
             continue
         module_name = "dashboard_plugin_" + os.path.splitext(name)[0]
         try:
-            # The module name must be a native string on Python 2.
-            imp.load_source(str(module_name), path)
+            # Python 2 wants bytes for both: any other file name failed.
+            imp.load_source(to_native(module_name), to_fs(path))
         except Exception as exc:
             log.exception("Plugin %s failed to load", path)
             _failed_files.append((path, to_text(exc)))

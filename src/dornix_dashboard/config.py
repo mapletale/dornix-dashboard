@@ -43,19 +43,21 @@ import os
 import sys
 import tempfile
 
+from dornix_dashboard.core.compat import env_text, expanduser, python_source, to_native, to_text
+
 APP_NAME = "dornix-dashboard"
 
 # ---------------------------------------------------------------------------
 # PATHS
 # ---------------------------------------------------------------------------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-HOME_DIR = os.path.expanduser("~")
+BASE_DIR = to_text(os.path.dirname(os.path.abspath(__file__)))
+HOME_DIR = expanduser("~")
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 AUDIO_DIR = os.path.join(ASSETS_DIR, "audio")
 # The folder of a source checkout started with "python run.py" (set by
 # that script), else None. Only used to find a pre-3.0 config_local.py
 # and data/ folder there.
-LEGACY_ROOT = os.environ.get("DASHBOARD_LEGACY_ROOT") or None
+LEGACY_ROOT = env_text("DASHBOARD_LEGACY_ROOT") or None
 
 from dornix_dashboard.core import paths as _paths  # noqa: E402
 
@@ -852,13 +854,13 @@ RADIO_TILE_COLOURS = [
 # ---------------------------------------------------------------------------
 def _personal_config_path():
     candidates = [
-        os.environ.get("DASHBOARD_CONFIG"),
+        env_text("DASHBOARD_CONFIG"),
         os.path.join(CONFIG_DIR, "config.py"),
         os.path.join(LEGACY_ROOT, "config_local.py") if LEGACY_ROOT else None,
     ]
     for candidate in candidates:
-        if candidate and os.path.isfile(os.path.expanduser(candidate)):
-            return os.path.abspath(os.path.expanduser(candidate))
+        if candidate and os.path.isfile(expanduser(candidate)):
+            return os.path.abspath(expanduser(candidate))
     return None
 
 
@@ -869,10 +871,11 @@ def _load_personal_config(path):
     namespace["os"] = os
     try:
         with open(path, "rb") as handle:
-            code = compile(handle.read(), path, "exec")
+            code = compile(python_source(handle.read()), path, "exec")
         exec(code, namespace)
     except Exception as exc:
-        sys.stderr.write('Error in settings file {}: {}\nContinuing with the defaults.\n'.format(path, exc))
+        message = "Error in settings file %s: %s\nContinuing with the defaults.\n"
+        sys.stderr.write(to_native(message % (to_text(path), to_text(exc))))
         return False
     for key, value in namespace.items():
         if key.isupper():
@@ -892,7 +895,7 @@ def _path(value):
     file's folder (the project folder for a pre-3.0 config_local.py)."""
     if not value:
         return value
-    value = os.path.expanduser(value)
+    value = expanduser(value)
     if not os.path.isabs(value):
         base = os.path.dirname(PERSONAL_CONFIG) if PERSONAL_CONFIG else CONFIG_DIR
         value = os.path.join(base, value)
@@ -954,11 +957,13 @@ def _finish():
     if LOG_FILE == "auto":
         LOG_FILE = os.path.join(STATE_DIR, "dashboard.log")
     if FLAG_DIR is None:
-        runtime = os.environ.get("XDG_RUNTIME_DIR")
+        runtime = env_text("XDG_RUNTIME_DIR")
         FLAG_DIR = (
             os.path.join(runtime, APP_NAME)
             if runtime
-            else os.path.join(tempfile.gettempdir(), "%s-%s" % (APP_NAME, _user_name()))
+            else os.path.join(
+                to_text(tempfile.gettempdir()), "%s-%s" % (APP_NAME, to_text(_user_name()))
+            )
         )
     if VLC_DIR is None:
         for candidate in (
@@ -969,8 +974,9 @@ def _finish():
                 VLC_DIR = candidate
                 break
 
-    VIDEO_DIR = _path(VIDEO_DIR)
-    MUSIC_DIR = _path(MUSIC_DIR)
+    # None or "" in a hand-written file must not stop the program.
+    VIDEO_DIR = _path(VIDEO_DIR or _defaults_snapshot["VIDEO_DIR"])
+    MUSIC_DIR = _path(MUSIC_DIR or _defaults_snapshot["MUSIC_DIR"])
     MOVIES_DIR = _path(MOVIES_DIR) or os.path.join(VIDEO_DIR, MOVIES_SUBDIR)
     SERIES_DIR = _path(SERIES_DIR) or os.path.join(VIDEO_DIR, SERIES_SUBDIR)
     for name in (

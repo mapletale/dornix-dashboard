@@ -44,7 +44,11 @@ def path_for(name):
 
 def load(name, default=None):
     """The stored value, or ``default`` when there is none or it is broken."""
-    path = path_for(name)
+    return load_file(path_for(name), default)
+
+
+def load_file(path, default=None):
+    """load() for a file elsewhere than the usual folders."""
     if not os.path.isfile(path):
         return default
     try:
@@ -61,7 +65,11 @@ def load(name, default=None):
 
 def save(name, value):
     """Store ``value`` (anything JSON can hold). Returns False on failure."""
-    path = path_for(name)
+    return save_file(path_for(name), value)
+
+
+def save_file(path, value):
+    """save() for a file elsewhere than the usual folders."""
     temporary = path + ".tmp"
     with _lock:
         try:

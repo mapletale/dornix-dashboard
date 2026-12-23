@@ -5,8 +5,11 @@ The target is Python 2.7. Python 3 is only used for running the logic
 checks on a development machine, so everything here is the smallest shim
 that keeps one source working on both.
 """
+import codecs
 import os
+import re
 import sys
+import time
 
 PY2 = sys.version_info[0] == 2
 
@@ -82,6 +85,17 @@ def to_utf8(value):
     return str(value)
 
 
+def expanduser(path):
+    """os.path.expanduser() as text; "~" may be a folder named in Cyrillic."""
+    return to_text(os.path.expanduser(to_fs(path)))
+
+
+def env_text(name, default=u""):
+    """An environment variable as text (bytes on Python 2)."""
+    value = os.environ.get(to_native(name))
+    return to_text(value) if value else default
+
+
 def is_displayable(name):
     """False for a file name that could not be decoded.
 
@@ -102,12 +116,95 @@ def is_displayable(name):
     return True
 
 
+def list_names(folder):
+    """os.listdir() as text, sorted, without names that are not valid text.
+
+    One file named in an old code page (cp1251 from a Windows disk) must
+    not hide every other file of the folder: on Python 2 joining such a
+    name to a unicode path raises UnicodeDecodeError.
+    """
+    return sorted(to_text(name) for name in os.listdir(folder) if is_displayable(name))
+
+
+def walk(top, followlinks=False, onerror=None):
+    """os.walk(top) for text paths; see list_names() for what is skipped.
+
+    onerror(folder, exception) is told about folders that could not be
+    listed, so a caller can tell "empty" from "unreadable".
+    """
+    try:
+        names = list_names(top)
+    except EnvironmentError as exc:
+        if onerror is not None:
+            onerror(top, exc)
+        return
+    dirs, files = [], []
+    for name in names:
+        (dirs if os.path.isdir(os.path.join(top, name)) else files).append(name)
+    yield top, dirs, files
+    for name in dirs:
+        path = os.path.join(top, name)
+        if followlinks or not os.path.islink(path):
+            for entry in walk(path, followlinks, onerror):
+                yield entry
+
+
+def python_source(data):
+    """Python source bytes ready for compile(), read as UTF-8.
+
+    A settings file without a "coding" line is UTF-8 all the same (that is
+    what every editor writes); Python 2 would take each byte of a Cyrillic
+    folder name for a character of its own.
+    """
+    if not PY2 or data.startswith(codecs.BOM_UTF8):
+        return data
+    for line in data.splitlines()[:2]:
+        if re.match(b"^[ \\t\\f]*#.*?coding[:=][ \\t]*[-\\w.]+", line):
+            return data
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    return codecs.BOM_UTF8 + data
+
+
+def keep_from_children():
+    """Mark every open file and socket close-on-exec, before the program
+    replaces itself: Python 2 leaves them open, and the new copy would hold
+    the old one's sound server and display connections for good."""
+    try:
+        import fcntl
+
+        numbers = [int(name) for name in os.listdir("/proc/self/fd")]
+    except (ImportError, EnvironmentError, ValueError):
+        return
+    for number in numbers:
+        if number > 2:
+            try:
+                flags = fcntl.fcntl(number, fcntl.F_GETFD)
+                fcntl.fcntl(number, fcntl.F_SETFD, flags | fcntl.FD_CLOEXEC)
+            except EnvironmentError:
+                pass  # the listing's own handle, closed by now
+
+
 if PY2:
     # The same object Python 3 offers as subprocess.DEVNULL: opened once,
     # never closed, shared by every child process.
     DEVNULL = open(os.devnull, "r+b")
 else:
     from subprocess import DEVNULL  # noqa: F401
+
+
+# Long-lived children (xbindkeys, caffeinate) must not inherit our open
+# files and sockets; Windows cannot combine this with redirected output.
+CLOSE_FDS = os.name == "posix"
+
+
+def monotonic():
+    """Seconds that only go forward, whatever is done to the clock."""
+    if hasattr(time, "monotonic"):
+        return time.monotonic()
+    return os.times()[4]  # times(2): since boot, on Linux
 
 
 def replace_file(source, target):

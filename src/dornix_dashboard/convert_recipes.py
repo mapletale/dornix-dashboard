@@ -23,9 +23,8 @@ import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core.recipes_legacy import parse_text
-from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.compat import list_names, replace_file, to_text
 import io
-from dornix_dashboard.core.compat import replace_file, string_types
 
 NUMBER = "(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?)"
 
@@ -162,11 +161,7 @@ def convert(folder):
 
     converted = 0
     skipped = 0
-    for name in sorted(os.listdir(folder)):
-        if not isinstance(name, string_types):
-            say("  skipping a file whose name is not UTF-8")
-            skipped += 1
-            continue
+    for name in list_names(folder):
         if not name.lower().endswith((".txt", ".md")):
             continue
 
@@ -176,8 +171,14 @@ def convert(folder):
             skipped += 1
             continue
 
-        with io.open(os.path.join(folder, name), encoding="utf-8") as handle:
-            recipe = parse_text(handle.read(), filename=name)
+        try:
+            with io.open(os.path.join(folder, name), encoding="utf-8-sig") as handle:
+                recipe = parse_text(handle.read(), filename=name)
+        except (EnvironmentError, ValueError) as exc:
+            # One file in an old code page must not stop the others.
+            say("  skipping {}: {}".format(name, to_text(exc)))
+            skipped += 1
+            continue
 
         ingredients = []
         for entry in recipe["ingredients"]:

@@ -33,7 +33,7 @@ from dornix_dashboard.core.i18n import format_long_date
 from dornix_dashboard.core.thumbnails import HAS_PIL, Image, ImageOps, ImageTk
 from dornix_dashboard.core.utils import format_duration, get_logger
 from dornix_dashboard.ui.widgets.forecast import hour_label, hour_text
-from dornix_dashboard.core.compat import start_daemon
+from dornix_dashboard.core.compat import start_daemon, walk
 
 log = get_logger("Ambient")
 
@@ -47,7 +47,7 @@ def list_photos(folder):
     found = []
     if not folder or not os.path.isdir(folder):
         return found
-    for root, dirs, files in os.walk(folder):
+    for root, dirs, files in walk(folder):
         dirs[:] = sorted(d for d in dirs if not d.startswith("."))
         for name in sorted(files):
             if name.lower().endswith(PHOTO_EXTENSIONS) and not name.startswith("."):

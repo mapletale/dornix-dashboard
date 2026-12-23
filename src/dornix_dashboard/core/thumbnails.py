@@ -13,7 +13,7 @@ import time
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread
-from dornix_dashboard.core.compat import queue, text_type, to_fs
+from dornix_dashboard.core.compat import queue, replace_file, text_type, to_fs
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Thumbs")
@@ -61,7 +61,8 @@ except ImportError:
     HAS_IMAGETK = False
     if HAS_IMAGING:
         log.warning("Pillow is present but ImageTk is missing; install "
-                    "python-pil.imagetk to see posters")
+                    "python-imaging-tk (python-pil.imagetk on newer "
+                    "systems) to see posters")
 
 HAS_PIL = HAS_IMAGING and HAS_IMAGETK
 
@@ -96,6 +97,8 @@ class ThumbnailCache(object):
         # three file-system calls per poster per page add up on a network
         # share. Forgotten with clear_memory() (after a library scan).
         self._fresh = set()
+        # Pictures that could not be read: not tried again on every redraw.
+        self._failed = set()
         if HAS_IMAGING and not os.path.exists(self.cache_dir):
             try:
                 os.makedirs(self.cache_dir)
@@ -133,6 +136,7 @@ class ThumbnailCache(object):
     def clear_memory(self):
         self._memory.clear()
         self._fresh.clear()
+        self._failed.clear()
 
     # -- Tk thread ---------------------------------------------------------
 
@@ -162,6 +166,8 @@ class ThumbnailCache(object):
             if not os.path.exists(to_fs(src)):
                 return None
             if not self._is_fresh(to_fs(src), cache_file):
+                if cache_file in self._failed:
+                    return None
                 if on_ready is not None:
                     self._enqueue(src, width, height, dimmed, on_ready)
                     return None
@@ -174,6 +180,13 @@ class ThumbnailCache(object):
         except Exception:
             self._fresh.discard(cache_file)
             log.exception("Could not load thumbnail for %s", src)
+            # Damaged (a full disk, a power cut)? Then the next redraw
+            # builds it again; kept, it would stay broken for good.
+            try:
+                if cache_file and os.path.exists(cache_file):
+                    os.remove(cache_file)
+            except EnvironmentError:
+                pass
             return None
 
     # -- building ----------------------------------------------------------
@@ -215,7 +228,7 @@ class ThumbnailCache(object):
         temporary = "%s.%d.tmp" % (cache_file, os.getpid())
         try:
             img.save(temporary, "PNG")
-            os.rename(temporary, cache_file)
+            replace_file(temporary, cache_file)
         finally:
             if os.path.exists(temporary):
                 try:
@@ -258,6 +271,8 @@ class ThumbnailCache(object):
                 built = self.ensure_cached(src, width, height, dimmed)
             except Exception:
                 log.debug("Could not build thumbnail for %s", src)
+            if not built:
+                self._failed.add(self._cache_path(src, width, height, dimmed))
             with self._lock:
                 self._pending.discard(key)
             if on_ready is not None and built:

@@ -27,6 +27,7 @@ except ImportError:  # Python 3, for development checks
     import queue
 
 from dornix_dashboard.core.utils import get_logger, which
+from dornix_dashboard.core.compat import to_fs
 
 log = get_logger("Sfx")
 
@@ -152,7 +153,7 @@ class SoundEffects(object):
 
     def _run(self, command, seconds):
         process = subprocess.Popen(
-            command, stdout=self.devnull, stderr=self.devnull, close_fds=True)
+            [to_fs(part) for part in command], stdout=self.devnull, stderr=self.devnull, close_fds=True)
         # Opening the audio device takes a moment, on top of the sound.
         deadline = time.time() + seconds + HANG_GRACE_SEC
         while process.poll() is None:
@@ -164,7 +165,7 @@ class SoundEffects(object):
                 try:
                     process.kill()
                     process.wait()
-                except OSError:
+                except EnvironmentError:
                     pass
                 return
             time.sleep(0.02)

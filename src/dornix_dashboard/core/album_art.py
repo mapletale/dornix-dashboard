@@ -19,7 +19,7 @@ import hashlib
 import io
 import os
 
-from dornix_dashboard.core.compat import text_type, to_fs, to_text
+from dornix_dashboard.core.compat import list_names, replace_file, text_type, to_fs, to_text
 from dornix_dashboard.core.thumbnails import (HAS_IMAGING, Image, ThumbnailCache,
                                               resampling_filter)
 from dornix_dashboard.core.utils import get_logger
@@ -310,7 +310,7 @@ def embedded_picture(path):
                 pictures = _flac_pictures(handle)
             elif bytes(start[4:8]) == b"ftyp":
                 pictures = _mp4_pictures(handle)
-    except (EnvironmentError, ValueError, IndexError):
+    except (EnvironmentError, ValueError, IndexError, MemoryError):
         log.debug("Could not read the tags of %s", path)
         return None
     if not pictures:
@@ -458,7 +458,7 @@ class AlbumCoverCache(ThumbnailCache):
             temporary = "%s.%d.tmp" % (target, os.getpid())
             with io.open(temporary, "wb") as handle:
                 handle.write(data)
-            os.rename(temporary, target)
+            replace_file(temporary, target)
             return target
         except EnvironmentError:
             log.exception("Could not store the cover of %s", src)
@@ -467,15 +467,15 @@ class AlbumCoverCache(ThumbnailCache):
     def _siblings(self, src, limit=SIBLINGS_TRIED):
         folder = os.path.dirname(src)
         try:
-            names = sorted(os.listdir(to_fs(folder)))
+            names = list_names(folder)
         except EnvironmentError:
             return []
-        own = os.path.basename(to_fs(src))
+        own = os.path.basename(src)
         found = []
         for name in names:
-            if name == own or not self.is_audio(to_text(name)):
+            if name == own or not self.is_audio(name):
                 continue
-            found.append(os.path.join(folder, to_text(name)))
+            found.append(os.path.join(folder, name))
             if len(found) >= limit:
                 break
         return found
@@ -499,7 +499,7 @@ class AlbumCoverCache(ThumbnailCache):
         temporary = "%s.%d.tmp" % (cache_file, os.getpid())
         try:
             image.save(temporary, "PNG")
-            os.rename(temporary, cache_file)
+            replace_file(temporary, cache_file)
         finally:
             if os.path.exists(temporary):
                 try:

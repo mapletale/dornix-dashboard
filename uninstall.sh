@@ -26,6 +26,8 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+case "$PREFIX" in /*) ;; *) PREFIX="$(pwd)/$PREFIX" ;; esac
+
 xdg() {
     # $1 = variable value, $2 = default; relative values are ignored (XDG spec)
     case "$1" in /*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac

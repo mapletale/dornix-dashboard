@@ -31,7 +31,7 @@ import time
 
 from dornix_dashboard import config
 from dornix_dashboard.core import state
-from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.compat import monotonic, to_text
 from dornix_dashboard.core.i18n import N_, _
 from dornix_dashboard.core.utils import get_logger
 
@@ -48,6 +48,8 @@ MAX_ROUNDS = 99
 # A step that ended more than this long ago means the program was not
 # running: the next step starts from now rather than from when it ended.
 LATE_PHASE_SEC = 5
+# The clock going back by more than this was set, not adjusted.
+CLOCK_JUMP_SEC = 2
 
 WORK = "work"
 REST = "rest"
@@ -98,7 +100,7 @@ def parse_preset(entry):
             try:
                 rest = int(round(float(entry[2] or 0)))
                 rounds = parse_rounds(entry[3]) if len(entry) > 3 else 0
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return None
             if not 0 <= rest <= MAX_REST_SEC:
                 return None
@@ -106,7 +108,7 @@ def parse_preset(entry):
         minutes = entry
     try:
         seconds = int(round(float(minutes) * 60))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     if not 1 <= seconds <= MAX_DURATION_SEC:
         return None
@@ -236,10 +238,13 @@ class Timer(object):
             timer.phase = REST if data.get("phase") == REST and timer.interval else WORK
             timer.duration = duration
             timer.deadline = float(deadline)
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             return None
-        if timer.base <= 0 or timer.duration <= 0:
+        if timer.base <= 0 or timer.duration <= 0 or timer.deadline != timer.deadline:
             return None
+        # Further away than the whole step: the clock was wrong when it was
+        # saved. Never leave a timer that would run for years.
+        timer.deadline = min(timer.deadline, time.time() + timer.duration)
         return timer
 
 
@@ -276,6 +281,8 @@ class TimerService(object):
         self.timers = {}
         self._next_id = 1
         self._lock = threading.RLock()
+        self._save_lock = threading.Lock()
+        self._clock_offset = None
         self._stop_event = threading.Event()
         self._countdown_fired = set()
 
@@ -417,6 +424,7 @@ class TimerService(object):
         now = now or time.time()
         events = []
         snapshots = {}
+        silent = set()  # ended without the countdown sound before it
         changed = False
         with self._lock:
             for timer in list(self.timers.values()):
@@ -432,6 +440,8 @@ class TimerService(object):
                 if left > 0:
                     continue
                 changed = True
+                if timer.id not in self._countdown_fired:
+                    silent.add(timer.id)
                 self._countdown_fired.discard(timer.id)
                 if timer.phase == WORK and timer.last_round:
                     # Over: the end signal, and the timer is simply gone.
@@ -460,10 +470,10 @@ class TimerService(object):
         if changed:
             self._save()
         for kind, timer_id in events:
-            self._handle_event(kind, snapshots.get(timer_id))
+            self._handle_event(kind, snapshots.get(timer_id), timer_id in silent)
         return events
 
-    def _handle_event(self, kind, snapshot):
+    def _handle_event(self, kind, snapshot, silent=False):
         try:
             if kind == "countdown":
                 if self.has_countdown_sound():
@@ -472,8 +482,9 @@ class TimerService(object):
                 if kind == "finished":
                     log.info("Timer finished: %s", snapshot and snapshot["title"])
                 # The countdown file already ends with the final beep;
-                # without it, synthesise one so the end is never silent.
-                if not self.has_countdown_sound():
+                # without it, or in a step too short for it, synthesise
+                # one so the end is never silent.
+                if silent or not self.has_countdown_sound():
                     self.sfx.play_alarm()
                 if self.bus:
                     self.bus.emit("timer.finished" if kind == "finished" else "timer.step",
@@ -497,18 +508,51 @@ class TimerService(object):
     def _loop(self):
         """One thread drives every timer; cheaper than a thread each."""
         while not self._stop_event.is_set():
-            self.tick()
+            try:
+                self._follow_clock()
+                self.tick()
+            except Exception:
+                # Losing this thread would stop every timer without a word.
+                log.exception("Timer tick failed")
             # wait() rather than sleep() so shutdown is immediate.
             self._stop_event.wait(0.5)
+
+    def _follow_clock(self):
+        """Move the deadlines along when the clock is set.
+
+        A computer with an empty clock battery starts in the past and is
+        put right by the network a minute later: timers started before that
+        would all end at once, or, the other way round, run for hours more.
+        A jump ahead of less than a day is taken for the computer having
+        slept, and that time does count.
+        """
+        offset = time.time() - monotonic()
+        previous, self._clock_offset = self._clock_offset, offset
+        if previous is None:
+            return
+        jump = offset - previous
+        if -CLOCK_JUMP_SEC < jump < MAX_DURATION_SEC:
+            return
+        log.warning("The clock moved by %.0f s; timers follow", jump)
+        with self._lock:
+            for timer in self.timers.values():
+                timer.deadline += jump
+        self._save()
 
     # -- persistence -------------------------------------------------------------
 
     def _save(self):
         if not self.persist:
             return
-        with self._lock:
-            data = {"next_id": self._next_id, "timers": [t.to_dict() for t in self.timers.values()]}
-        state.save(STATE_FILE, data)
+        # One writer at a time, each with the state as it is when its turn
+        # comes: otherwise an older list could be written last.
+        with self._save_lock:
+            with self._lock:
+                data = {
+                    "next_id": self._next_id,
+                    "timers": [t.to_dict() for t in self.timers.values()],
+                }
+            state.save(STATE_FILE, data)
 
     def _restore(self):
         data = state.load(STATE_FILE, {}) or {}

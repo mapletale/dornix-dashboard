@@ -17,7 +17,7 @@ import shutil
 
 from dornix_dashboard import config
 from dornix_dashboard.core import config_upgrade
-from dornix_dashboard.core.compat import string_types
+from dornix_dashboard.core.compat import expanduser, python_source, string_types, walk
 
 PATH_SUFFIXES = ("_DIR", "_FILE", "_SOUND")
 
@@ -30,7 +30,7 @@ def _relative_paths(path):
     before = dict(namespace)
     try:
         with open(path, "rb") as handle:
-            exec(compile(handle.read(), path, "exec"), namespace)
+            exec(compile(python_source(handle.read()), path, "exec"), namespace)
     except Exception:
         return {}
     found = {}
@@ -39,14 +39,14 @@ def _relative_paths(path):
             continue
         if value == before.get(name) or not isinstance(value, string_types) or not value:
             continue
-        if not os.path.isabs(os.path.expanduser(value)):
+        if not os.path.isabs(expanduser(value)):
             found[name] = value
     return found
 
 
 def _copy_tree_missing(source, target, copied):
     """Copy files from source into target, skipping files that exist."""
-    for root, _dirs, files in os.walk(source):
+    for root, _dirs, files in walk(source):
         relative = os.path.relpath(root, source)
         destination = os.path.normpath(os.path.join(target, relative))
         for name in files:
@@ -64,7 +64,7 @@ def import_from(old, force=False, report=print):
     Returns 0 on success, 1 when there was nothing to import or the
     settings file exists already (use force to replace it; a backup is
     kept)."""
-    old = os.path.abspath(os.path.expanduser(old))
+    old = os.path.abspath(expanduser(old))
     if os.path.isdir(old):
         folder = old
         settings = os.path.join(old, "config_local.py")

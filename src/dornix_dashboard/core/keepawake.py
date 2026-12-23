@@ -20,7 +20,7 @@ import sys
 import time
 
 from dornix_dashboard.core.utils import get_logger, run_with_timeout, which
-from dornix_dashboard.core.compat import DEVNULL, to_text
+from dornix_dashboard.core.compat import CLOSE_FDS, DEVNULL, to_text
 
 log = get_logger("KeepAwake")
 
@@ -31,7 +31,7 @@ def _spawn(cmd):
     try:
         _children.append(
             subprocess.Popen(
-                cmd, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL
+                cmd, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL, close_fds=CLOSE_FDS
             )
         )
         return True
@@ -60,8 +60,9 @@ def start():
     if os.environ.get("DISPLAY") and which("xset"):
         for args in (["s", "off"], ["-dpms"], ["s", "noblank"]):
             try:
-                run_with_timeout(['xset'] + list(args), 5, capture=False)
-                method = "xset"
+                code, _out = run_with_timeout(['xset'] + list(args), 5, capture=False)
+                if code == 0:
+                    method = "xset"
             except EnvironmentError:
                 pass
     if os.environ.get("WAYLAND_DISPLAY") and which("systemd-inhibit"):

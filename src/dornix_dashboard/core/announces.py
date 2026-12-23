@@ -8,6 +8,7 @@ import os
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.compat import list_names
 
 log = get_logger("Announces")
 
@@ -41,7 +42,7 @@ class AnnouncePlayer(object):
         if not os.path.exists(self.folder):
             return []
         try:
-            names = sorted(os.listdir(self.folder))
+            names = sorted(list_names(self.folder))
         except EnvironmentError:
             log.exception("Cannot read announcements folder: %s", self.folder)
             return []

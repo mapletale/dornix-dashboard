@@ -116,3 +116,74 @@ def test_default_intervals_are_waffles_and_cutlets(monkeypatch):
 def test_describe_duration():
     assert timers_module.describe_duration(5400) == "1 h 30 min"
     assert timers_module.describe_duration(45) == "45 s"
+
+
+def test_a_step_too_short_for_the_countdown_still_beeps(tmp_path):
+    sound = tmp_path / "countdown.wav"
+    sound.write_bytes(b"RIFF")
+    service, sfx, _done = make()
+    service.countdown_sound = str(sound)
+    short = service.start(2)
+    service.tick(service.timers[short].deadline + 0.1)
+    assert any(call[0] == "alarm" for call in sfx.calls)
+    # A longer one ends with the countdown file alone.
+    del sfx.calls[:]
+    long_one = service.start(60)
+    deadline = service.timers[long_one].deadline
+    service.tick(deadline - 2)
+    service.tick(deadline + 0.1)
+    assert [call[0] for call in sfx.calls] == ["beep", "file"]
+
+
+def test_timers_follow_the_clock_when_it_is_set(monkeypatch):
+    service, _sfx, _done = make()
+    clock = {"wall": 1000.0, "steady": 50.0}
+
+    class FakeTime(object):
+        time = staticmethod(lambda: clock["wall"])
+
+    monkeypatch.setattr(timers_module, "time", FakeTime)
+    monkeypatch.setattr(timers_module, "monotonic", lambda: clock["steady"])
+    timer_id = service.start(300)
+    service._follow_clock()
+    for jump in (1700000000.0, -5000.0):  # the network time arrives; set back by hand
+        clock["wall"] += jump + 1
+        clock["steady"] += 1
+        service._follow_clock()
+    assert 295 <= service.get(timer_id)["remaining"] <= 300
+    # An hour asleep is an hour gone.
+    clock["wall"] += 3600
+    service._follow_clock()
+    assert service.get(timer_id)["remaining"] == 0
+
+
+def test_the_clock_thread_survives_an_error(monkeypatch):
+    service, _sfx, _done = make()
+    calls = []
+
+    def tick():
+        calls.append(1)
+        if len(calls) == 2:
+            service._stop_event.set()
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(service, "tick", tick)
+    monkeypatch.setattr(service._stop_event, "wait", lambda _seconds: None)
+    service._loop()
+    assert len(calls) == 2
+
+
+def test_absurd_saved_deadlines_are_cut(sandbox):
+    from dornix_dashboard.core import state
+
+    state.save("timers.json", {"timers": [
+        {"id": 1, "duration": 60, "base": 60, "deadline": 9e12},
+        {"id": 2, "duration": 60, "base": 60, "deadline": float("inf")},
+        {"id": 3, "duration": 60, "base": 60, "deadline": float("nan")},
+    ]})
+    service, _sfx, _done = make(persist=True)
+    assert [t["remaining"] for t in service.get_all()] == [60, 60]
+
+
+def test_infinite_presets_are_ignored():
+    assert parse_preset("inf") is None and parse_preset((float("inf"), "x")) is None

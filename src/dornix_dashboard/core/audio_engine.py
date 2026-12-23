@@ -19,7 +19,7 @@ from dornix_dashboard import config
 from dornix_dashboard.core import mainthread
 from dornix_dashboard.core.i18n import _
 from dornix_dashboard.core.utils import get_logger
-from dornix_dashboard.core.vlc_support import HAS_VLC, vlc
+from dornix_dashboard.core.vlc_support import HAS_VLC, release_media, vlc
 from dornix_dashboard.core.volume import VolumeGuard, clamp
 
 log = get_logger("AudioEngine")
@@ -50,6 +50,12 @@ class AudioEngine(object):
         self.status = ""  # e.g. "Reconnecting..." for the radio
         # What the station says is on air ("Artist - Song"), if it says.
         self.stream_title = ""
+        # Why playback last ended by itself: a file that would not play,
+        # a station lost for good. A stop asked for sets neither.
+        self.last_failed = False
+        self.stream_lost = False
+        # (elapsed, total) seconds of the file that ended last.
+        self.last_end = (0.0, 0.0)
 
         self._on_finished = None
         self._generation = 0
@@ -125,6 +131,8 @@ class AudioEngine(object):
         self.status = ""
         self.stream_title = ""
         self._paused = False
+        self.last_failed = False
+        self.stream_lost = False
         try:
             media = self.instance.media_new(path)
             if start_time and start_time > 0:
@@ -132,6 +140,7 @@ class AudioEngine(object):
                 # right after play() is ignored until the file is open.
                 media.add_option(":start-time=%.1f" % float(start_time))
             self.player.set_media(media)
+            release_media(media)
             if volume is not None:
                 self.volume.target = clamp(volume)
             self.player.play()
@@ -211,7 +220,8 @@ class AudioEngine(object):
         try:
             if self.source == self.SOURCE_RADIO:
                 # Pausing a live stream only buffers it; stop/start is what
-                # a listener expects.
+                # a listener expects. It also ends a pending reconnect.
+                self.status = ""
                 if self._paused:
                     self.player.play()
                     self.volume.started()
@@ -294,6 +304,7 @@ class AudioEngine(object):
             meta = getattr(getattr(vlc, "Meta", None), "NowPlaying", None)
             if media is not None and meta is not None:
                 title = media.get_meta(meta) or ""
+            release_media(media)
         except Exception:
             title = ""
         if isinstance(title, bytes):
@@ -337,7 +348,11 @@ class AudioEngine(object):
             self._stream_lost(error)
             return
 
-        if error:
+        # libVLC reports "end reached", not an error, for a file it could
+        # not open or understand; such a file has neither time nor length.
+        self.last_end = self.get_position()
+        self.last_failed = bool(error) or self.last_end == (0.0, 0.0)
+        if self.last_failed:
             log.error("Could not play %r", self.current_path)
         callback = self._on_finished
         self._on_finished = None
@@ -379,14 +394,18 @@ class AudioEngine(object):
             return
 
         log.error("Radio stream lost; giving up after %d attempts", RADIO_RECONNECT_ATTEMPTS)
+        self.stream_lost = True
         self.stop()
 
     def _reconnect(self, generation):
         if generation != self._generation or self.source != self.SOURCE_RADIO:
             return
+        if self._paused or not self.status:
+            return  # paused, or paused and started again, in the meantime
         try:
             media = self.instance.media_new(self.current_path)
             self.player.set_media(media)
+            release_media(media)
             self.player.play()
             self.volume.started()
             self.status = ""

@@ -13,11 +13,10 @@ without case, and the spelling used first is kept.
 """
 from __future__ import absolute_import, division, print_function, unicode_literals
 
-import io
-import json
 import os
 
 from dornix_dashboard import config
+from dornix_dashboard.core import state
 from dornix_dashboard.core.compat import to_text
 from dornix_dashboard.core.utils import get_logger
 
@@ -44,36 +43,22 @@ class TagStore(object):
 
     def load(self):
         self.albums, self.tracks = {}, {}
-        if not os.path.exists(self.path):
-            return
-        try:
-            with io.open(self.path, "r", encoding="utf-8") as handle:
-                data = json.load(handle)
-        except Exception:
-            log.exception("Could not read %s", self.path)
+        # A damaged file is set aside, not overwritten by the next save.
+        data = state.load_file(self.path)
+        if not isinstance(data, dict):
             return
         for name, target in (("albums", self.albums), ("tracks", self.tracks)):
-            for key, tags in (data.get(name) or {}).items():
-                cleaned = self._unique(tags or [])
+            entries = data.get(name)
+            for key, tags in (entries if isinstance(entries, dict) else {}).items():
+                cleaned = self._unique(tags if isinstance(tags, list) else [])
                 if cleaned:
                     target[to_text(key)] = cleaned
 
     def save(self):
         """Through a temporary file, so a power cut cannot leave half a file."""
-        folder = os.path.dirname(self.path)
-        try:
-            if folder and not os.path.isdir(folder):
-                os.makedirs(folder)
-            payload = {"version": 1, "albums": self.albums, "tracks": self.tracks}
-            temporary = self.path + ".tmp"
-            with io.open(temporary, "w", encoding="utf-8") as handle:
-                handle.write(to_text(json.dumps(payload, ensure_ascii=False, indent=1,
-                                                sort_keys=True)))
-            os.rename(temporary, self.path)
-            return True
-        except Exception:
-            log.exception("Could not save %s", self.path)
-            return False
+        return state.save_file(
+            self.path, {"version": 1, "albums": self.albums, "tracks": self.tracks}
+        )
 
     @staticmethod
     def _unique(tags):

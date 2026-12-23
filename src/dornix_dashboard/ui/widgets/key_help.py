@@ -99,7 +99,7 @@ def notes():
         lines.append(
             _(
                 "Over a playing film these keys need the xbindkeys program "
-                "(sudo apt install xbindkeys), then a restart. Without it they "
+                "(sudo apt-get install xbindkeys), then a restart. Without it they "
                 "work only while the dashboard has the focus."
             )
         )

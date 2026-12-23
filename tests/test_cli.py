@@ -96,3 +96,42 @@ def test_console_scripts_point_at_real_functions():
     from dornix_dashboard import cli, convert_recipes, selftest
 
     assert callable(cli.main) and callable(convert_recipes.main) and callable(selftest.main)
+
+
+@linux_only
+def test_check_sound_runs(tmp_path):
+    result = run(tmp_path, "--check-sound", PATH="")
+    assert "Traceback" not in result.stderr
+
+
+def test_signals_only_leave_a_note():
+    import signal
+
+    from dornix_dashboard.cli import handle_signals
+
+    class App(object):
+        stop_requested = False
+
+    saved = [(n, signal.getsignal(n)) for n in (signal.SIGTERM, signal.SIGINT)]
+    try:
+        app = App()
+        handle_signals(app)
+        signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+        assert app.stop_requested
+    finally:
+        for number, handler in saved:
+            signal.signal(number, handler)
+
+
+@linux_only
+def test_a_program_that_hangs_is_killed():
+    import time
+
+    from dornix_dashboard.core.utils import run_with_timeout
+
+    started = time.time()
+    assert run_with_timeout(["sleep", "30"], 0.3) == (None, b"")
+    # Closes its output, then hangs.
+    assert run_with_timeout(["sh", "-c", "exec >&-; sleep 30"], 0.3)[0] is None
+    assert run_with_timeout(["no-such-program"], 1) == (None, b"")
+    assert time.time() - started < 6

@@ -68,3 +68,27 @@ def test_async_rescan(library):
     manager.rescan_async(on_done=lambda: counts.append(len(manager._all_tracks)))
     assert wait_for(lambda: counts)
     assert counts == [4]
+
+
+def test_a_damaged_favourites_file_is_kept_aside(library):
+    path = touch(config.DATA_DIR, "favorites.json", '{"version": 2, "favorites": ["Rock/in')
+    manager = music.MusicManager(folder=to_text(library))
+    manager.toggle_favorite("root.mp3")
+    assert os.path.exists(path + ".broken")
+    assert music.MusicManager(folder=to_text(library)).favorites == {"root.mp3"}
+
+
+def test_old_favourites_wait_for_the_disk(library, sandbox):
+    path = touch(config.DATA_DIR, "favorites.json", '["intro.mp3"]')
+    music.MusicManager(folder=to_text(sandbox / "not-mounted"))
+    with io.open(path, encoding="utf-8") as handle:
+        assert json.load(handle) == ["intro.mp3"]
+
+
+def test_tags_of_the_wrong_shape_do_not_stop_the_program(sandbox):
+    from dornix_dashboard.core.music_tags import TagStore
+
+    touch(config.DATA_DIR, "music_tags.json", '["not", "tags"]')
+    assert TagStore().albums == {}
+    touch(config.DATA_DIR, "music_tags.json", '{"albums": {"A": "x", "B": ["y"]}}')
+    assert TagStore().albums == {"B": ["y"]}

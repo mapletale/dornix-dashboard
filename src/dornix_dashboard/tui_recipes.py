@@ -23,7 +23,7 @@ import os
 import sys
 
 from dornix_dashboard import config
-from dornix_dashboard.core.recipes import RecipeManager
+from dornix_dashboard.core.recipes import RecipeManager, is_finite
 from dornix_dashboard.core.compat import makedirs, to_text
 
 MIN_WIDTH = 76
@@ -449,6 +449,8 @@ class RecipeForm(Screen):
         self.focus = 0
         self.scroll = 0
         self.filename = None
+        # Parts of the recipe this form does not show, saved back unchanged.
+        self.kept = {}
         self.loaded_at = None
         self.ingredients = []
         self.steps = []
@@ -474,6 +476,7 @@ class RecipeForm(Screen):
 
         self.filename = filename
         self.loaded_at = self._file_time(filename)
+        self.kept = dict(recipe or {})
         self._load(recipe)
 
         while True:
@@ -777,6 +780,8 @@ class RecipeForm(Screen):
             if amount_text:
                 try:
                     amount = float(amount_text)
+                    if not is_finite(amount):
+                        raise ValueError(amount_text)
                 except ValueError:
                     return None, ("Ingredient %d: %s is not a number." % (index, amount_text))
             if not name:
@@ -790,6 +795,8 @@ class RecipeForm(Screen):
         return {
             "title": title,
             "time": self.header["time"].strip() or None,
+            "prep": self.kept.get("prep"),
+            "cook": self.kept.get("cook"),
             "serves": self.header["serves"].strip() or None,
             "source": self.header["source"].strip() or None,
             "tags": [tag for tag in tags if tag],

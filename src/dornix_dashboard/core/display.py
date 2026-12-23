@@ -35,8 +35,7 @@ def available():
 
 def _xset(*args):
     try:
-        run_with_timeout(['xset'] + list(args), 5, capture=False)
-        return True
+        return run_with_timeout(['xset'] + list(args), 5, capture=False)[0] == 0
     except EnvironmentError:
         return False
 

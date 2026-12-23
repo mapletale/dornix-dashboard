@@ -124,10 +124,12 @@ def init(screen_w, screen_h):
     SCREEN_W = int(screen_w)
     SCREEN_H = int(screen_h)
 
-    if config.UI_SCALE == "auto":
-        raw = min(float(SCREEN_W) / config.BASE_WIDTH, float(SCREEN_H) / config.BASE_HEIGHT)
-    else:
-        raw = float(config.UI_SCALE)
+    raw = min(float(SCREEN_W) / config.BASE_WIDTH, float(SCREEN_H) / config.BASE_HEIGHT)
+    if config.UI_SCALE != "auto":
+        try:
+            raw = float(config.UI_SCALE)
+        except (TypeError, ValueError):
+            log.warning("UI_SCALE = %r is neither auto nor a number; using auto", config.UI_SCALE)
     SCALE = max(config.UI_SCALE_MIN, min(config.UI_SCALE_MAX, raw))
 
     # Text grows more slowly than boxes; otherwise a 1080p screen ends up

@@ -23,14 +23,21 @@ from __future__ import absolute_import, division, print_function, unicode_litera
 import copy
 import os
 import re
+import shutil
 
 from dornix_dashboard import config
 from dornix_dashboard.core import cities, plugins, streams
 from dornix_dashboard.core.ambient import parse_clock
 from dornix_dashboard.core.i18n import N_, _, available_languages, current_language
-from dornix_dashboard.core.compat import string_types, to_text
+from dornix_dashboard.core.compat import (
+    expanduser,
+    python_source,
+    replace_file,
+    string_types,
+    to_fs,
+    to_text,
+)
 from dornix_dashboard.core.utils import get_logger
-from dornix_dashboard.core.compat import replace_file
 
 log = get_logger("Settings")
 
@@ -837,7 +844,7 @@ def _descriptions():
 
 
 def _number_text(value):
-    if isinstance(value, float) and value == int(value):
+    if isinstance(value, float) and value - value == 0 and value == int(value):
         return to_text(int(value))
     return to_text(value)
 
@@ -865,18 +872,26 @@ def format_value(field, value):
     if kind == "int_list":
         return ", ".join(_number_text(item) for item in value)
     if kind in ("stations", "streams"):
-        return "\n".join("%s | %s" % (to_text(name), to_text(url)) for name, url in value)
+        return "\n".join(" | ".join(_text_parts(item, 2)) for item in value)
     if kind == "vlc_options":
         return "\n".join(to_text(item) for item in value)
     if kind == "hotkeys":
         return "\n".join(
-            "%s = %s" % (to_text(key), to_text(action)) for key, action, _desc in value
+            " = ".join(_text_parts(item, 2)) for item in value
         )
     if kind == "presets":
         return "\n".join(_preset_text(item) for item in value)
     if kind == "alarms":
         return "\n".join(_alarm_text(item) for item in value)
     return to_text(value)
+
+
+def _text_parts(item, count):
+    """The first parts of a tuple as text; written by hand, it may be
+    shorter or longer than it should be, or no tuple at all."""
+    if not isinstance(item, (list, tuple)):
+        return [to_text(item)]
+    return [to_text(part) for part in item[:count]]
 
 
 def _preset_text(item):
@@ -891,7 +906,7 @@ def _preset_text(item):
     if isinstance(item, (list, tuple)):
         if len(item) > 1 and item[1]:
             return "%s | %s" % (_number_text(item[0]), to_text(item[1]))
-        item = item[0]
+        item = item[0] if item else ""
     return _number_text(item)
 
 
@@ -993,7 +1008,7 @@ def _parse_presets(field, text):
                 try:
                     rest = float(parts[2] or 0)
                     rounds = parse_rounds(parts[3] if len(parts) > 3 else "")
-                except ValueError:
+                except (ValueError, OverflowError):
                     rest = -1
                 if not 0 <= rest <= MAX_REST_SEC or len(parts) > 4:
                     raise Invalid(
@@ -1092,6 +1107,8 @@ def parse_value(field, raw):
             return "auto"
         try:
             number = float(text.replace(",", "."))
+            if number != number:
+                raise ValueError(text)
         except ValueError:
             raise Invalid(_("auto, or a number such as 1.25"))
         _check_range(field, number)
@@ -1202,7 +1219,7 @@ def warnings_for(values):
         field = BY_KEY.get(key)
         if field is None or field.kind != "path" or not value:
             continue
-        path = os.path.expanduser(value)
+        path = expanduser(value)
         if not os.path.isabs(path):
             path = os.path.join(os.path.dirname(target_path()), path)
         if not os.path.isdir(path):
@@ -1244,11 +1261,38 @@ def evaluate(text):
         # Compiled from UTF-8 bytes, as config.py reads the file: Python 2
         # refuses a unicode source with a "# -*- coding -*-" line, and that
         # made the Settings screen show defaults instead of saved values.
-        exec(compile(text.encode("utf-8"), "<settings>", "exec"), namespace)
+        _run(text, namespace)
     except Exception as exc:
         log.warning("Personal settings file has an error (%s); comparing with the defaults", exc)
-        return defaults()
+        namespace = defaults()
+        block = split_block(text)[1]
+        if block:
+            # The mistake is in the lines written by hand: what was chosen
+            # on the Settings screen can still be shown (and saved again).
+            try:
+                _run(block, namespace)
+            except Exception:
+                return defaults()
     return namespace
+
+
+def _run(text, namespace):
+    exec(compile(python_source(text.encode("utf-8")), "<settings>", "exec"), namespace)
+
+
+def file_error(path=None):
+    """What is wrong with the personal settings file, or None.
+
+    With a mistake in it the whole file is ignored (see config.py), so
+    nothing saved here would ever take effect.
+    """
+    namespace = defaults()
+    namespace["os"] = os
+    try:
+        _run(read_file(path or target_path()), namespace)
+    except Exception as exc:
+        return to_text(exc)
+    return None
 
 
 def _normal(value):
@@ -1311,9 +1355,16 @@ def save(values, path=None):
     Raises OSError when the file cannot be
     written; the old file is untouched in that case.
     """
-    path = path or target_path()
+    # Through a symbolic link: the file it points at is the one to replace.
+    path = to_text(os.path.realpath(to_fs(path or target_path())))
     original = read_file(path)
     base_text, _old_block = split_block(original)
+    if original.strip() and file_error(path):
+        broken = path + ".broken"
+        log.warning("%s has an error in it; kept as %s", path, broken)
+        shutil.copyfile(to_fs(path), to_fs(broken))
+        shutil.copymode(to_fs(path), to_fs(broken))
+        original = ""
     if not original.strip():
         base_text = NEW_FILE_HEADER
     changed = changed_values(values, base_text)
@@ -1330,6 +1381,12 @@ def save(values, path=None):
             handle.write(text.encode("utf-8"))
             handle.flush()
             os.fsync(handle.fileno())
+        # The file may hold a weather key: keep its permissions, and give a
+        # new one to its owner only.
+        if os.path.exists(path):
+            shutil.copymode(to_fs(path), to_fs(temporary))
+        else:
+            os.chmod(temporary, 0o600)
         replace_file(temporary, path)
     finally:
         if os.path.exists(temporary):

@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 
-from dornix_dashboard.core.compat import which as _which
+from dornix_dashboard.core.compat import CLOSE_FDS, to_fs, which as _which
 
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
@@ -63,17 +63,14 @@ def run_with_timeout(cmd, timeout, capture=True):
     """
     try:
         proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE if capture else devnull(),
-            stderr=devnull())
-    except (EnvironmentError, ValueError):
+            [to_fs(part) for part in cmd],
+            stdout=subprocess.PIPE if capture else devnull(),
+            stderr=devnull(), close_fds=CLOSE_FDS)
+    except (EnvironmentError, ValueError, TypeError):
         return None, b""
 
     if not capture:
-        deadline = time.time() + timeout
-        while proc.poll() is None and time.time() < deadline:
-            time.sleep(0.05)
-        if proc.poll() is None:
-            _kill(proc)
+        if not _wait(proc, timeout):
             return None, b""
         return proc.returncode, b""
 
@@ -96,8 +93,27 @@ def run_with_timeout(cmd, timeout, capture=True):
         _kill(proc)
         thread.join(1.0)
         return None, b""
-    proc.wait()
+    proc.stdout.close()
+    # A program may close its output and still hang; never wait for ever.
+    if not _wait(proc, 2.0):
+        return None, b""
     return proc.returncode, result.get("out") or b""
+
+
+def _wait(proc, timeout):
+    """Wait for `proc`, at most `timeout` seconds; then kill it. True when
+    it ended by itself. Counts naps instead of reading the clock, which
+    jumps when the network time arrives."""
+    nap = 0.01
+    waited = 0.0
+    while proc.poll() is None:
+        if waited >= timeout:
+            _kill(proc)
+            return False
+        time.sleep(nap)
+        waited += nap
+        nap = min(0.05, nap * 2)
+    return True
 
 
 def _kill(proc):
