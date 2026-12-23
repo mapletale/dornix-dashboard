@@ -68,6 +68,11 @@ class FakeEngine(object):
         self.source = None
         self.played = []
         self.stopped = 0
+        self.position = 0.0
+
+    def get_position(self):
+        self.position += 1.0
+        return self.position, 0.0
 
     def is_available(self):
         return self.available

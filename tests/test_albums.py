@@ -212,6 +212,14 @@ def test_files_without_pictures(sandbox):
     assert album_art.embedded_picture(to_text(sandbox / "missing.mp3")) is None
 
 
+def jpeg_bytes(folder, image):
+    """Through a file: PIL 1.1.7 cannot save a JPEG to a BytesIO."""
+    path = to_text(folder / "encoded.jpg")
+    image.save(path)
+    with io.open(path, "rb") as handle:
+        return handle.read()
+
+
 # -- square covers --------------------------------------------------------------------
 
 @needs_pillow
@@ -223,29 +231,26 @@ def test_covers_are_squared_and_cached(sandbox):
     cache = album_art.AlbumCoverCache(cache_dir=to_text(sandbox / "covers"),
                                       background="#000000")
     out = cache.ensure_cached(tall, 120, 120)
-    with Image.open(out) as result:
-        assert result.size == (120, 120)
-        assert result.mode == "RGB"
-        red, green, blue = result.getpixel((60, 60))
-        assert 100 < red < 160 and green < 10  # half-transparent red on black
+    result = Image.open(out)
+    assert result.size == (120, 120)
+    assert result.mode == "RGB"
+    red, green, blue = result.getpixel((60, 60))
+    assert 100 < red < 160 and green < 10  # half-transparent red on black
 
 
 @needs_pillow
 def test_cover_from_tags_is_extracted_once(sandbox):
-    from io import BytesIO
-
     from PIL import Image
 
-    buffer = BytesIO()
-    Image.new("RGB", (640, 480), "blue").save(buffer, "JPEG")
+    jpeg = jpeg_bytes(sandbox, Image.new("RGB", (640, 480), "blue"))
     song = write_bytes(to_text(sandbox / "song.mp3"),
-                       id3(3, [(b"APIC", apic(3, buffer.getvalue()))]) + b"\xff\xfb")
+                       id3(3, [(b"APIC", apic(3, jpeg))]) + b"\xff\xfb")
     (sandbox / "alone").mkdir()
     bare = write_bytes(to_text(sandbox / "alone" / "bare.mp3"), b"\xff\xfb")
     cache = album_art.AlbumCoverCache(cache_dir=to_text(sandbox / "covers"))
     out = cache.ensure_cached(song, 64, 64)
-    with Image.open(out) as result:
-        assert result.size == (64, 64)
+    result = Image.open(out)
+    assert result.size == (64, 64)
     assert cache.ensure_cached(bare, 64, 64) is None
     assert os.path.exists(os.path.join(cache.embedded_dir, cache._digest(bare) + ".none2"))
     # A new cache (the next start) does not read the tags again.
@@ -272,16 +277,13 @@ def test_id3_quirks_old_taggers_wrote(sandbox):
 
 @needs_pillow
 def test_cover_from_another_track_or_the_fallback(sandbox):
-    from io import BytesIO
-
     from PIL import Image
 
-    buffer = BytesIO()
-    Image.new("RGB", (50, 50), "green").save(buffer, "JPEG")
+    jpeg = jpeg_bytes(sandbox, Image.new("RGB", (50, 50), "green"))
     folder = sandbox / "Album"
     folder.mkdir()
     first = write_bytes(to_text(folder / "01.mp3"), b"\xff\xfb")
-    write_bytes(to_text(folder / "02.mp3"), id3(3, [(b"APIC", apic(3, buffer.getvalue()))]))
+    write_bytes(to_text(folder / "02.mp3"), id3(3, [(b"APIC", apic(3, jpeg))]))
     cache = album_art.AlbumCoverCache(cache_dir=to_text(sandbox / "covers"))
     assert cache.ensure_cached(first, 32, 32)
 
@@ -293,8 +295,8 @@ def test_cover_from_another_track_or_the_fallback(sandbox):
     assert cache.ensure_cached(bare, 32, 32) is None
     cache.set_fallback(bare, scan)
     out = cache.ensure_cached(bare, 32, 32)
-    with Image.open(out) as result:
-        assert result.getpixel((16, 16))[0] > 200
+    result = Image.open(out)
+    assert result.getpixel((16, 16))[0] > 200
 
 
 def test_a_random_picture_is_only_a_fallback(sandbox):

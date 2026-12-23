@@ -29,7 +29,7 @@ import sys
 from dornix_dashboard import config
 from dornix_dashboard.core import paths
 import io
-from dornix_dashboard.core.compat import shell_quote
+from dornix_dashboard.core.compat import env_text, expanduser, shell_quote, to_text
 
 ENTRY = config.APP_NAME
 
@@ -47,22 +47,28 @@ def _drop_legacy(path):
     return None
 
 
-def command():
-    launcher = os.environ.get("DASHBOARD_LAUNCHER")
+def program():
+    """The command that starts this very copy, without options."""
+    launcher = env_text("DASHBOARD_LAUNCHER")
     if launcher and os.path.isfile(launcher):
         # The dornix-dashboard command that started us (pipx, pip, install.sh).
-        args = [launcher]
-    elif config.LEGACY_ROOT:  # a source checkout started with run.py
-        args = [sys.executable, os.path.join(config.LEGACY_ROOT, "run.py")]
-    else:
-        args = [sys.executable, "-m", "dornix_dashboard"]
+        return [launcher]
+    elif config.LEGACY_ROOT:  # started with run.py
+        script = os.path.join(config.LEGACY_ROOT, "run.py")
+        if os.path.isfile(script):
+            return [to_text(sys.executable), script]
+    return [to_text(sys.executable), "-m", "dornix_dashboard"]
+
+
+def command():
+    args = program()
     if config.PERSONAL_CONFIG:
         args += ["--config", config.PERSONAL_CONFIG]
     return args
 
 
 def _xdg_path():
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    base = env_text("XDG_CONFIG_HOME") or os.path.join(expanduser("~"), ".config")
     return os.path.join(base, "autostart", ENTRY + ".desktop")
 
 
@@ -70,21 +76,21 @@ def menu_target():
     """The applications-menu entry (XDG desktops only)."""
     if sys.platform.startswith("win") or sys.platform == "darwin":
         return None
-    base = os.environ.get("XDG_DATA_HOME") or os.path.join(
-        os.path.expanduser("~"), ".local", "share"
+    base = env_text("XDG_DATA_HOME") or os.path.join(
+        expanduser("~"), ".local", "share"
     )
     return os.path.join(base, "applications", ENTRY + ".desktop")
 
 
 def _windows_path():
-    appdata = os.environ.get("APPDATA") or os.path.expanduser("~")
+    appdata = env_text("APPDATA") or expanduser("~")
     return os.path.join(
         appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", ENTRY + ".cmd"
     )
 
 
 def _mac_path():
-    return os.path.join(os.path.expanduser("~"), "Library", "LaunchAgents", "org.%s.plist" % ENTRY)
+    return os.path.join(expanduser("~"), "Library", "LaunchAgents", "org.%s.plist" % ENTRY)
 
 
 def target():
@@ -110,7 +116,7 @@ def _desktop_exec(args):
 
 
 def _work_dir():
-    return config.LEGACY_ROOT or os.path.expanduser("~")
+    return config.LEGACY_ROOT or expanduser("~")
 
 
 def render(platform=None, args=None, menu=False):
@@ -195,4 +201,4 @@ def remove_menu_entry():
 
 
 def describe():
-    return "%s\n  %s" % (target(), " ".join(shell_quote(a) for a in command()))
+    return "%s\n  %s" % (target(), " ".join(to_text(shell_quote(a)) for a in command()))

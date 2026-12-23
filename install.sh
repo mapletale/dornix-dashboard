@@ -47,6 +47,11 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# The launchers run from any folder: a relative --prefix or --python means
+# relative to here.
+case "$PREFIX" in /*) ;; *) PREFIX="$(pwd)/$PREFIX" ;; esac
+case "$PYTHON" in ""|/*) ;; */*) PYTHON="$(pwd)/$PYTHON" ;; *) PYTHON=$(command -v "$PYTHON" || printf '%s' "$PYTHON") ;; esac
+
 say() { printf '%s\n' "$*"; }
 
 # --- Python 2.7 ------------------------------------------------------------

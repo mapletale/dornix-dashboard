@@ -33,7 +33,7 @@ import threading
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger
 import io
-from dornix_dashboard.core.compat import string_types
+from dornix_dashboard.core.compat import list_names, string_types, to_text
 
 log = get_logger("i18n")
 
@@ -191,7 +191,7 @@ class Catalog(object):
 
 
 # Shipped inside the core package so that "pip install ." carries it along.
-BUILTIN_LOCALE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")
+BUILTIN_LOCALE_DIR = os.path.join(to_text(os.path.dirname(os.path.abspath(__file__))), "locale")
 
 
 def locale_dirs():
@@ -217,7 +217,7 @@ def available_languages():
     found = {DEFAULT_LANGUAGE: "English"}
     for folder in locale_dirs():
         try:
-            names = sorted(os.listdir(folder))
+            names = list_names(folder)
         except EnvironmentError:
             continue
         for name in names:

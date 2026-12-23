@@ -113,7 +113,7 @@ class SystemView(tk.Frame):
                 self.engine.is_available(),
                 _("audio and video playback"),
                 hint(
-                    "sudo apt install vlc",
+                    "sudo apt-get install vlc",
                     _("install VLC from videolan.org, or unpack it into vlc/"),
                 ),
             ),
@@ -122,7 +122,7 @@ class SystemView(tk.Frame):
                 bool(which("ffprobe")),
                 _("durations, auto-advance"),
                 hint(
-                    "sudo apt install ffmpeg",
+                    "sudo apt-get install ffmpeg",
                     "winget install ffmpeg" if windows else "brew install ffmpeg",
                 ),
             ),
@@ -139,7 +139,7 @@ class SystemView(tk.Frame):
                 _("Timer sounds"),
                 bool(which("play")) or windows,
                 _("beeps and countdown"),
-                hint("sudo apt install sox", "brew install sox"),
+                hint("sudo apt-get install sox", "brew install sox"),
             ),
             (
                 _("Countdown sound"),
@@ -149,13 +149,18 @@ class SystemView(tk.Frame):
                     name=os.path.basename(to_text(config.COUNTDOWN_SOUND or ""))
                 ),
             ),
-            ("Pillow", HAS_IMAGING, _("posters, photos and covers"), "pip install Pillow"),
+            (
+                "Pillow",
+                HAS_IMAGING,
+                _("posters, photos and covers"),
+                hint("sudo apt-get install python-imaging", "pip install Pillow"),
+            ),
             (
                 "Pillow ImageTk",
                 HAS_IMAGETK,
                 _("displaying posters"),
                 hint(
-                    _("sudo apt install python3-pil.imagetk (system Python)"),
+                    "sudo apt-get install python-imaging-tk",
                     "pip install --force-reinstall Pillow",
                 ),
             ),
@@ -167,7 +172,7 @@ class SystemView(tk.Frame):
                     "xbindkeys",
                     bool(which("xbindkeys")),
                     _("shortcuts while a video has focus (X11)"),
-                    "sudo apt install xbindkeys",
+                    "sudo apt-get install xbindkeys",
                 ),
             )
         for name, ok, purpose, hint in checks:

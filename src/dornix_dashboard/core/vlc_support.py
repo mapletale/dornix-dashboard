@@ -18,7 +18,7 @@ import re
 import sys
 
 from dornix_dashboard import config
-from dornix_dashboard.core.compat import to_fs, to_text
+from dornix_dashboard.core.compat import expanduser, to_fs, to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Vlc")
@@ -46,7 +46,7 @@ def _bundled_libvlc():
     folder = getattr(config, "VLC_DIR", None)
     if not folder:
         return None
-    folder = os.path.expanduser(folder)
+    folder = expanduser(folder)
     if not os.path.isdir(folder):
         return None
     if sys.platform == "win32":
@@ -103,9 +103,20 @@ except (ImportError, EnvironmentError, NotImplementedError, SystemExit) as exc:
     VLC_ERROR = exc
     log.error(
         "VLC unavailable (%s). Install the VLC player (videolan.org, or "
-        "`sudo apt install vlc`); audio and video will not play.",
+        "`sudo apt-get install vlc`); audio and video will not play.",
         exc,
     )
+
+
+def release_media(media):
+    """Give back a media object. libVLC counts references: the one from
+    media_new() (the player holds its own after set_media()) and the one
+    from get_media() are ours, and python-vlc never drops them."""
+    try:
+        if media is not None:
+            media.release()
+    except Exception:
+        log.debug("Could not release a media object", exc_info=True)
 
 
 def libvlc_version():
@@ -127,7 +138,7 @@ def _weak_cpu():
     try:
         with open("/proc/cpuinfo", "rb") as handle:
             text = handle.read(8192).decode("ascii", "replace").lower()
-    except OSError:
+    except EnvironmentError:
         return False
     return "atom" in text
 

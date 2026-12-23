@@ -21,6 +21,8 @@ import os
 import shutil
 import sys
 
+from dornix_dashboard.core.compat import expanduser, to_text
+
 APP_NAME = "dornix-dashboard"
 # The name used by versions before 3.0, when the project was called
 # Smart Dashboard. Its folders are taken over on the first start.
@@ -36,7 +38,7 @@ _XDG = {
 
 
 def home():
-    return os.path.expanduser("~")
+    return expanduser("~")
 
 
 def user_dir(kind, platform=None, environ=None, name=APP_NAME):
@@ -48,7 +50,7 @@ def user_dir(kind, platform=None, environ=None, name=APP_NAME):
     if platform == "win32":
         variable = "APPDATA" if kind == "config" else "LOCALAPPDATA"
         fallback = ("AppData", "Roaming") if kind == "config" else ("AppData", "Local")
-        base = environ.get(variable) or os.path.join(home(), *fallback)
+        base = to_text(environ.get(variable)) or os.path.join(home(), *fallback)
         if kind == "cache":
             return os.path.join(base, name, "cache")
         if kind == "state":
@@ -60,7 +62,7 @@ def user_dir(kind, platform=None, environ=None, name=APP_NAME):
         base = os.path.join(home(), "Library", "Application Support", name)
         return os.path.join(base, "state") if kind == "state" else base
     variable, fallback = _XDG[kind]
-    base = environ.get(variable, "")
+    base = to_text(environ.get(variable))
     # The specification says a relative path in these variables is invalid
     # and must be ignored.
     if not base or not os.path.isabs(base):

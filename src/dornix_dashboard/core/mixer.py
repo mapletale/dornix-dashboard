@@ -18,11 +18,13 @@ All calls block (they run a process), so call them from a worker thread.
 
 from __future__ import absolute_import, division, print_function, unicode_literals
 
+import logging
 import re
 import sys
 import threading
 
 from dornix_dashboard import config
+from dornix_dashboard.core.compat import monotonic
 from dornix_dashboard.core.utils import get_logger, run_with_timeout, which
 
 log = get_logger("Mixer")
@@ -132,7 +134,9 @@ BACKENDS = {
 
 _lock = threading.Lock()
 _chosen = None
-_probed = False
+_retry_at = None
+# None answered: the sound server may only be starting. Ask again later.
+RETRY_SEC = 60
 
 
 def installed_backends():
@@ -154,9 +158,9 @@ def installed_backends():
 
 def _backend():
     """The first installed backend that actually answers (worker thread)."""
-    global _chosen, _probed
+    global _chosen, _retry_at
     with _lock:
-        if _probed:
+        if _chosen is not None or (_retry_at is not None and monotonic() < _retry_at):
             return _chosen
         for name in installed_backends():
             backend = BACKENDS[name]()
@@ -165,10 +169,12 @@ def _backend():
                 log.info("System volume via %s", name)
                 break
         else:
-            log.warning(
+            # Said once, not every minute.
+            log.log(
+                logging.DEBUG if _retry_at is not None else logging.WARNING,
                 "No working volume control found (tried: %s)", ", ".join(config.MIXER_BACKENDS)
             )
-        _probed = True
+            _retry_at = monotonic() + RETRY_SEC
         return _chosen
 
 
@@ -188,6 +194,6 @@ def set_volume(percent):
 
 def reset():
     """Forget the chosen backend (tests; or after audio hardware changes)."""
-    global _chosen, _probed
+    global _chosen, _retry_at
     with _lock:
-        _chosen, _probed = None, False
+        _chosen, _retry_at = None, None

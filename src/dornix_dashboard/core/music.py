@@ -10,16 +10,14 @@ Tracks are identified by their path relative to the music folder
 can be filtered by a search, and acting on "row 3" of a filtered list once
 starred or deleted a different file from the one the user had selected.
 """
-import io
-import json
 import os
 import threading
 
 from dornix_dashboard import config
 from dornix_dashboard.core import albums as album_tools
-from dornix_dashboard.core import mainthread
+from dornix_dashboard.core import mainthread, state
 from dornix_dashboard.core.music_tags import TagStore
-from dornix_dashboard.core.compat import text_type, to_text
+from dornix_dashboard.core.compat import to_text, walk
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("MusicManager")
@@ -63,7 +61,7 @@ def walk_library(top):
     extensions = tuple(to_text(ext).lower() for ext in config.AUDIO_EXTENSIONS)
     pictures = tuple(to_text(ext).lower() for ext in MUSIC_IMAGE_EXTENSIONS)
     seen = set()
-    for root, dirs, files in os.walk(top, followlinks=True):
+    for root, dirs, files in walk(top, followlinks=True):
         try:
             real = os.path.realpath(root)
         except Exception:
@@ -73,17 +71,10 @@ def walk_library(top):
             continue
         seen.add(real)
 
-        dirs[:] = sorted(d for d in dirs
-                         if isinstance(d, text_type) and not d.startswith(u"."))
+        dirs[:] = sorted(d for d in dirs if not d.startswith(u"."))
         folder = os.path.relpath(root, top).replace(os.sep, u"/")
         has_tracks = False
         for name in sorted(files, key=lambda value: to_text(value).lower()):
-            if not isinstance(name, text_type):
-                # Python 2 hands back undecodable names as bytes; they
-                # cannot be shown or matched reliably, so skip them.
-                log.warning("Skipping a track with a non-UTF-8 name in %s",
-                            root)
-                continue
             if name.startswith(u"."):
                 continue
             lower = name.lower()
@@ -148,17 +139,12 @@ class MusicManager(object):
         self.favorites = set()
         self._loaded_legacy = None
 
-        if not os.path.exists(self.fav_file):
-            return
-        try:
-            with io.open(self.fav_file, "r", encoding="utf-8") as handle:
-                data = json.load(handle)
-        except Exception:
-            log.exception("Could not load favourites")
-            return
+        # A damaged file is set aside, not overwritten by the next star.
+        data = state.load_file(self.fav_file)
 
         if isinstance(data, dict):
-            entries = data.get("favorites") or []
+            entries = data.get("favorites")
+            entries = entries if isinstance(entries, list) else []
             self.favorites = set(to_text(entry) for entry in entries
                                  if entry)
             return
@@ -172,8 +158,8 @@ class MusicManager(object):
 
     def _migrate_legacy_favorites(self):
         """Resolve bare file names from the old format against the library."""
-        if not self._loaded_legacy:
-            return
+        if not self._loaded_legacy or not self._all_tracks:
+            return  # nothing to match against (the disk is not mounted yet)
 
         top_level = set(track["relpath"] for track in self._all_tracks
                         if track["playlist"] is None)
@@ -205,31 +191,8 @@ class MusicManager(object):
 
     def save_favorites(self):
         """Write through a temp file so an interrupted write cannot corrupt it."""
-        directory = os.path.dirname(self.fav_file)
-        if directory and not os.path.exists(directory):
-            try:
-                os.makedirs(directory)
-            except Exception:
-                pass
-
-        payload = {"version": FAVOURITES_VERSION,
-                   "favorites": sorted(self.favorites)}
-        tmp = self.fav_file + ".tmp"
-        try:
-            with io.open(tmp, "w", encoding="utf-8") as handle:
-                handle.write(to_text(json.dumps(payload, ensure_ascii=False,
-                                                indent=2)))
-                handle.flush()
-                os.fsync(handle.fileno())
-            # rename() replaces atomically; no window without the file.
-            os.rename(tmp, self.fav_file)
-        except Exception:
-            log.exception("Could not save favourites")
-            if os.path.exists(tmp):
-                try:
-                    os.remove(tmp)
-                except Exception:
-                    pass
+        state.save_file(self.fav_file, {"version": FAVOURITES_VERSION,
+                                        "favorites": sorted(self.favorites)})
 
     # -- scanning ----------------------------------------------------------
 

@@ -7,7 +7,7 @@ import json
 import os
 
 from dornix_dashboard import config
-from dornix_dashboard.core.compat import string_types, to_text
+from dornix_dashboard.core.compat import list_names, string_types, to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("VideoCommon")
@@ -38,14 +38,24 @@ def norm_path(path):
     return os.path.normpath(path)
 
 
-def find_image(folder):
+def _names(folder, files=None):
+    """The visible file names of a folder (macOS leaves "._film.mkv" next
+    to every film on a network share)."""
+    if files is None:
+        files = list_names(folder)
+    return sorted(name for name in files if not name.startswith("."))
+
+
+def find_image(folder, files=None):
     """Artwork for a folder: preferred names first, then any image.
+
+    files: the folder's listing, when the caller has it already.
 
     The final catch-all matters: it means an image named after the film or
     series is found without having to list every possible name.
     """
     try:
-        files = sorted(os.listdir(folder))
+        files = _names(folder, files)
         images = [name for name in files if name.lower().endswith(config.IMAGE_EXTENSIONS)]
         if not images:
             return None
@@ -69,9 +79,9 @@ def find_image(folder):
     return None
 
 
-def find_first_video(folder):
+def find_first_video(folder, files=None):
     try:
-        for name in sorted(os.listdir(folder)):
+        for name in _names(folder, files):
             if name.lower().endswith(config.VIDEO_EXTENSIONS):
                 return os.path.join(folder, name)
     except Exception:
@@ -79,7 +89,7 @@ def find_first_video(folder):
     return None
 
 
-def parse_metadata(folder):
+def parse_metadata(folder, files=None):
     """Read TMDB-style JSON sidecar metadata if present."""
     meta = {
         "title": "",
@@ -92,7 +102,7 @@ def parse_metadata(folder):
         "actors": "",
     }
     try:
-        files = sorted(os.listdir(folder))
+        files = _names(folder, files)
         json_file = None
 
         for name in files:

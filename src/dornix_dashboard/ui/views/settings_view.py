@@ -358,7 +358,13 @@ class SettingsView(tk.Frame):
         finally:
             self._loading = False
         self.file_label.config(text=_("File: {path}").format(path=to_text(store.target_path())))
-        if not self.saved_pending_restart:
+        problem = store.file_error()
+        if problem:
+            self._set_status(
+                _("The settings file has an error and is not used: {error}").format(error=problem),
+                T.DANGER,
+            )
+        elif not self.saved_pending_restart:
             self._set_status(
                 _("Changes are saved to your personal settings file and apply after a restart.")
             )

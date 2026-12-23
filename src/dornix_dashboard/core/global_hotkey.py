@@ -5,16 +5,19 @@ Each binding touches a flag file that the app polls. Going through the
 filesystem means the shortcut works no matter which window has focus, which
 plain Tk key bindings cannot guarantee across window managers.
 """
+import io
 import os
+import re
 import subprocess
 
 from dornix_dashboard import config
 from dornix_dashboard.core.utils import get_logger, which
+from dornix_dashboard.core.compat import CLOSE_FDS, to_fs, to_text
 
 log = get_logger("Hotkeys")
 
 # Written on every start; versions before 3.0 kept it in the home folder.
-LEGACY_CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".dashboard_xbindkeysrc")
+LEGACY_CONFIG_PATH = os.path.join(config.HOME_DIR, u".dashboard_xbindkeysrc")
 
 
 def config_path():
@@ -62,33 +65,35 @@ class GlobalHotkeyManager(object):
         if which("pkill"):
             for pattern in (rc_path, LEGACY_CONFIG_PATH):
                 try:
-                    subprocess.call(["pkill", "-f", "xbindkeys.*" + pattern],
+                    # Escaped: a folder may hold characters special to pkill.
+                    pattern = re.sub(r"([][.+*?(){}|^$\\])", r"\\\1", pattern)
+                    subprocess.call(["pkill", "-f", to_fs("xbindkeys.*" + pattern)],
                                     stdout=self.devnull, stderr=self.devnull)
                 except Exception:
                     pass
         if os.path.isfile(LEGACY_CONFIG_PATH):
             try:
                 os.remove(LEGACY_CONFIG_PATH)  # ours, from before 3.0
-            except OSError:
+            except EnvironmentError:
                 pass
 
         try:
             folder = os.path.dirname(rc_path)
             if not os.path.isdir(folder):
                 os.makedirs(folder)
-            with open(rc_path, "w") as handle:
+            with io.open(rc_path, "w", encoding="utf-8") as handle:
                 for key, action, _desc in self.bindings:
                     # Quoted for the shell: the folder may contain spaces.
-                    handle.write('"touch \'%s\' &"\n    %s\n\n'
-                                 % (flag_path(action), key))
+                    handle.write(u'"touch \'%s\' &"\n    %s\n\n'
+                                 % (to_text(flag_path(action)), to_text(key)))
         except Exception:
             log.exception("Could not write %s", rc_path)
             return False
 
         try:
             self.proc = subprocess.Popen(
-                [binary, "-f", rc_path, "-n"],
-                stdout=self.devnull, stderr=self.devnull)
+                [binary, "-f", to_fs(rc_path), "-n"],
+                stdout=self.devnull, stderr=self.devnull, close_fds=CLOSE_FDS)
             log.info("Global shortcuts active:")
             for key, _action, desc in self.bindings:
                 log.info("    %-16s %s", key, desc)

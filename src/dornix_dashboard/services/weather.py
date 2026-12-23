@@ -174,14 +174,14 @@ class OpenWeatherMap(WeatherProvider):
                 )
             report["hourly"] = hourly
             report["daily"] = _daily_from_hourly(hourly)
-        except (HttpError, KeyError, TypeError, ValueError) as exc:
+        except (HttpError, KeyError, TypeError, ValueError, AttributeError) as exc:
             log.warning("Forecast unavailable: %s", exc)
         try:
             air = self._get("air_pollution", lat=latitude, lon=longitude)
             entries = air.get("list") or []
             if entries:
                 report["aqi"] = int(entries[0]["main"]["aqi"])
-        except (HttpError, KeyError, TypeError, ValueError) as exc:
+        except (HttpError, KeyError, TypeError, ValueError, AttributeError) as exc:
             log.info("Air quality unavailable: %s", exc)
         return report
 
@@ -334,7 +334,8 @@ class OpenMeteo(WeatherProvider):
                 }
             )
         sunrise, sunset = daily.get("sunrise") or [], daily.get("sunset") or []
-        if sunrise and sunset:
+        # None in the polar day and night.
+        if sunrise and sunset and sunrise[0] is not None and sunset[0] is not None:
             report["sunrise"], report["sunset"] = int(sunrise[0]), int(sunset[0])
         return report
 
@@ -465,8 +466,8 @@ class WeatherWorker(object):
 
     def update_once(self):
         """Fetch one report and publish it. Returns True on success."""
-        lat, lon = config.WEATHER_LOCATION
         try:
+            lat, lon = config.WEATHER_LOCATION
             report = self.provider.fetch(lat, lon, config.WEATHER_UNITS, weather_language())
             self.apply(report)
             return True

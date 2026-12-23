@@ -4,6 +4,53 @@ All notable changes.
 
 ## Unreleased
 
+### Review: reliability fixes
+The whole edition was reviewed and run on Python 2.7.3, libVLC 2.0.8 and
+PIL 1.1.7.
+
+Films
+- A film that breaks off (a share that went away, a damaged file) is no
+  longer marked watched, does not start the next episode, keeps its place
+  and says on screen what happened. The same for a file that cannot be
+  opened.
+- Resuming waits for a slow disk instead of starting from the beginning,
+  and does not overwrite the saved place meanwhile.
+- Window managers that allow one fullscreen window (i3 before 4.2) kept
+  the film behind the dashboard. The dashboard now notices and steps out
+  of fullscreen while films run.
+- Newer versions of i3 take fullscreen away from the dashboard when a film
+  starts: it now fills the screen again after every film.
+- Stopping a film could hang the program under such window managers.
+- Durations are read with the ffprobe of 2012 (0.8) as well.
+
+Sound
+- Radio: a paused station no longer reconnects by itself; the "stream
+  lost" notice only shows when the stream was lost.
+- Music resumes where it was after the radio or an alarm took over. After
+  five unplayable tracks in a row it stops instead of running through the
+  library for ever.
+- Alarms: a snoozed alarm keeps its station; a station that connects but
+  sends nothing is backed up by beeps after 8 seconds; the Stop key stops
+  the alarm instead of turning it into beeps; a film is closed (its place
+  saved) so that the card with Stop can be seen; the idle and night
+  screens no longer cover that card.
+- Timers: beeps on short interval steps; changes of the system clock no
+  longer end or prolong running timers.
+
+Files and start-up
+- Damaged or unwritable library, state and settings files no longer stop
+  the program: the damaged file is kept with ".broken" added.
+- One file or folder with a name in an old encoding (cp1251) no longer
+  hides the rest of its folder; the program and its settings may live in
+  a folder with a Cyrillic name.
+- A folder that could not be read during a scan does not lose its films
+  and their watched marks.
+- SIGTERM and Ctrl+C save the place in the film and stop players.
+- "Restart now" works however the program was started.
+- `--check-sound` and `--paths` work when the output goes to a pipe.
+- Recipes: preparation and cooking times are kept by both editors; the
+  converter keeps the original text file as `.old`.
+
 ### Music: larger album wall
 - The album wall shows 4 albums a page by default (`MUSIC_ALBUMS_PER_PAGE`,
   also in Settings > Music; 0 = as many small tiles as fit). On a

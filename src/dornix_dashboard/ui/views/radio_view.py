@@ -124,7 +124,8 @@ class RadioView(tk.Frame):
         else:
             url = None
             if self.current_url and not self._stopping:
-                if source is None:
+                # The sleep timer, an alarm or a key may have stopped it too.
+                if source is None and self.engine.stream_lost:
                     self._notice = _("The stream stopped - check the network or try again")
                 else:
                     self._notice = None

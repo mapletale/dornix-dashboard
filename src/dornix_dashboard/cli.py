@@ -29,7 +29,7 @@ import os
 import sys
 
 from dornix_dashboard import BUILD, __version__
-from dornix_dashboard.core.compat import PY2, ensure_utf8_locale, string_types, to_native
+from dornix_dashboard.core.compat import PY2, ensure_utf8_locale, print_any_text, string_types, to_native
 
 
 def parse_args(argv=None):
@@ -196,11 +196,30 @@ def remember_launcher():
         os.environ.setdefault(str("DASHBOARD_LAUNCHER"), to_native(os.path.abspath(script)))
 
 
+def handle_signals(app):
+    """End cleanly on SIGTERM (logout, shutdown, kill), a closed terminal
+    or Ctrl+C: the position in a film and the timers are saved. The handler
+    only leaves a note; the Tk thread acts on it within half a second."""
+    import signal
+
+    def handler(_number, _frame):
+        app.stop_requested = True
+
+    for name in ("SIGTERM", "SIGHUP", "SIGINT"):
+        number = getattr(signal, name, None)
+        try:
+            if number is not None and signal.getsignal(number) != signal.SIG_IGN:
+                signal.signal(number, handler)
+        except (ValueError, RuntimeError):
+            pass  # not the main thread, or not on this system
+
+
 def main(argv=None):
     remember_launcher()
     if PY2:
         # Python 2 needs a UTF-8 locale for non-English file names.
         ensure_utf8_locale(module="dornix_dashboard", argv=argv)
+        print_any_text()
     args = parse_args(argv)
     if args.config:
         os.environ[str("DASHBOARD_CONFIG")] = to_native(os.path.abspath(args.config))
@@ -223,7 +242,7 @@ def main(argv=None):
     if args.check_sound:
         from dornix_dashboard import sound_check
 
-        return sound_check.run()
+        return sound_check.parent()
     if args.init_config:
         from dornix_dashboard.core import config_upgrade
 
@@ -290,6 +309,7 @@ def main(argv=None):
         app.config(cursor="arrow")
     except Exception:
         pass
+    handle_signals(app)
     try:
         app.mainloop()
     except KeyboardInterrupt:

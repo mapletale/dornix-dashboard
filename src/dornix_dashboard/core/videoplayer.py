@@ -18,15 +18,16 @@ Threading rules, which the earlier version broke:
 
 from __future__ import absolute_import, division, print_function, unicode_literals
 
+import os
 import re
 
 from dornix_dashboard import config
 from dornix_dashboard.core import mainthread
 from dornix_dashboard.core.i18n import _
 from dornix_dashboard.core.utils import get_logger, redact_url
-from dornix_dashboard.core.vlc_support import HAS_VLC, video_args, vlc
+from dornix_dashboard.core.vlc_support import HAS_VLC, release_media, video_args, vlc
 from dornix_dashboard.core.volume import VolumeGuard
-from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.compat import to_fs, to_text
 
 log = get_logger("VideoPlayer")
 
@@ -34,9 +35,21 @@ SEEK_INITIAL_DELAY_MS = 500
 SEEK_MAX_ATTEMPTS = 8
 SEEK_RETRY_DELAY_MS = 400
 SEEK_TOLERANCE_SEC = 5
+# A sleeping disk or a slow share may take this long to open a file.
+SEEK_OPEN_TIMEOUT_MS = 120000
+# "End reached" this close to the end is a real end. Durations are not
+# exact, so the slack grows with the length.
+END_SLACK_SEC = 20
+END_SLACK_SHARE = 0.1
+# With a file that is complete on disk, a wrong duration in its header is
+# the likelier story up to this share.
+END_SLACK_SHARE_COMPLETE = 0.25
 # Tracks are only listed once the demuxer has opened the file.
 TRACKS_POLL_MS = 500
 TRACKS_MAX_POLLS = 20
+# When to look whether the film is on top, and how often, until it shows.
+STAGE_POLL_MS = 700
+STAGE_MAX_POLLS = 30
 
 
 def preference_args():
@@ -88,6 +101,34 @@ def match_track(tracks, wanted):
     return None
 
 
+def _end_is_readable(path):
+    """Whether the last byte of the file can be read right now."""
+    try:
+        with open(to_fs(path), "rb") as handle:
+            handle.seek(-1, os.SEEK_END)
+            return len(handle.read(1)) == 1
+    except (EnvironmentError, ValueError):
+        return False
+
+
+def really_ended(path, position, duration):
+    """Tell a film that was played to its end from one that broke off.
+
+    libVLC reports "end reached" for both, and even for a file it could
+    not open at all: a network share that went away, a damaged file, a
+    format it does not know. Taking that for a real end marked the film
+    watched and started the next episode, through a whole series.
+    """
+    if not duration:
+        # Never opened far enough to know the length: only a file that
+        # did play for a while can have ended.
+        return position >= SEEK_TOLERANCE_SEC
+    missing = duration - position
+    if missing <= max(END_SLACK_SEC, duration * END_SLACK_SHARE):
+        return True
+    return missing <= duration * END_SLACK_SHARE_COMPLETE and _end_is_readable(path)
+
+
 def _states(*names):
     """vlc.State members by name; bindings differ between versions."""
     if not HAS_VLC:
@@ -106,6 +147,8 @@ class VideoController(object):
         self.tk_root = tk_root
         self.instance = None
         self.player = None
+        # Set by the application: ui.film_stage.FilmStage.
+        self.stage = None
 
         self.current_path = None
         self._on_finished = None
@@ -113,11 +156,13 @@ class VideoController(object):
         self._checkpoint_job = None
         self._seek_target = None
         self._seek_attempts = 0
+        self._seek_waited_ms = 0
         self._finished_fired = True
         self._pending_user_stop_elapsed = None
         self._track_prefs = None
         self._on_track_change = None
         self._track_polls = 0
+        self._media_options = []
         # Bumped on every play()/stop(): an event that arrives late for an
         # earlier file is recognised and ignored.
         self._generation = 0
@@ -126,6 +171,8 @@ class VideoController(object):
         # True when the last file or stream ended with a libvlc error
         # (a stream that could not be opened, or dropped): the screen says so.
         self.last_failed = False
+        # True when the last film stopped before its end, by itself.
+        self.interrupted = False
 
         self._active_states = _states("Opening", "Buffering", "Playing", "Paused")
 
@@ -230,12 +277,17 @@ class VideoController(object):
         self._on_track_change = on_track_change
         self._track_polls = 0
         self.last_failed = False
+        self.interrupted = False
 
+        if self.stage is not None:
+            self.stage.film_starts()
+        self._media_options = list(media_options or ())
         try:
             media = self.instance.media_new(path)
-            for option in media_options or ():
+            for option in self._media_options:
                 media.add_option(option)
             self.player.set_media(media)
+            release_media(media)
             self.player.set_fullscreen(True)
             self.player.play()
             self.volume.started()
@@ -248,14 +300,45 @@ class VideoController(object):
         if start_time and start_time > 0:
             self._seek_target = start_time
             self._seek_attempts = 0
+            self._seek_waited_ms = 0
             self.tk_root.after(SEEK_INITIAL_DELAY_MS, self._try_seek, self._generation)
 
         self._schedule_checkpoint()
+        if self.stage is not None and not self.stage.aside:
+            self.tk_root.after(STAGE_POLL_MS, self._check_stage, self._generation, STAGE_MAX_POLLS)
         if self._track_prefs and (
             self._track_prefs.get("audio") or self._track_prefs.get("subtitle") is not None
         ):
             self.tk_root.after(TRACKS_POLL_MS, self._apply_track_prefs, self._generation)
         return True
+
+    def _check_stage(self, generation, polls):
+        """Once the film has a window, see that it is not hidden by ours."""
+        if generation != self._generation or not self.is_active() or polls <= 0:
+            return
+        try:
+            if not self.player.has_vout():
+                self.tk_root.after(STAGE_POLL_MS, self._check_stage, generation, polls - 1)
+            elif self.stage.hides_film():
+                self.stage.step_aside()
+                self._start_over(generation)
+        except Exception:
+            log.exception("Could not bring the film to the front")
+
+    def _start_over(self, generation):
+        """Open the film again: its new window finds the place free. Asking
+        the old window for fullscreen once more can hang libVLC 2.0."""
+        position = self._position()
+        path, finished, checkpoint = self.current_path, self._on_finished, self._on_checkpoint
+        self.play(
+            path,
+            start_time=position if position >= 1 else 0,
+            on_checkpoint=checkpoint,
+            on_finished=finished,
+            track_prefs=self._track_prefs,
+            on_track_change=self._on_track_change,
+            media_options=self._media_options,
+        )
 
     def _apply_track_prefs(self, generation):
         """Choose the remembered tracks, once libvlc has listed them."""
@@ -302,6 +385,17 @@ class VideoController(object):
         silently ignored, which used to make resume start from zero."""
         if self._seek_target is None or generation != self._generation:
             return
+        if not self._is_open():
+            # Still opening: waiting is not a failed attempt. Giving up
+            # after a few seconds started films on a sleeping disk from the
+            # beginning, and lost the saved position for good.
+            if self._seek_waited_ms < SEEK_OPEN_TIMEOUT_MS:
+                self._seek_waited_ms += SEEK_RETRY_DELAY_MS
+                self.tk_root.after(SEEK_RETRY_DELAY_MS, self._try_seek, generation)
+            else:
+                log.warning("The file did not open in time; not resuming")
+                self._seek_target = None
+            return
         self._seek_attempts += 1
         try:
             self.player.set_time(int(self._seek_target * 1000))
@@ -313,6 +407,24 @@ class VideoController(object):
         else:
             log.warning("Resume seek not confirmed after %d attempts", self._seek_attempts)
             self._seek_target = None
+
+    def _is_open(self):
+        """The file is open and playing or paused (not still opening)."""
+        try:
+            return self.player.get_state() in _states("Playing", "Paused")
+        except Exception:
+            return False
+
+    def _position(self):
+        """Where the viewer is: the point asked for while the player is
+        still on its way there, else libVLC's time."""
+        current = self.get_time()
+        if self._resuming(current):
+            return self._seek_target
+        return current
+
+    def _resuming(self, current):
+        return self._seek_target is not None and current < self._seek_target - SEEK_TOLERANCE_SEC
 
     def _verify_seek(self, generation):
         if self._seek_target is None or generation != self._generation:
@@ -339,12 +451,14 @@ class VideoController(object):
                 self.player.stop()
             except Exception:
                 pass
+        if self.stage is not None:
+            self.stage.come_back()
 
     def stop_by_user(self):
         """Explicit stop that still saves progress. Works while paused."""
         if not self.is_active():
             return False
-        elapsed = self.get_time()
+        elapsed = self._position()
         duration = self.get_media_duration()
         log.info("Stopped by user at %.1fs", elapsed)
         # Capture the position first: after stop() the player no longer
@@ -371,11 +485,14 @@ class VideoController(object):
         if not self.is_active():
             return
         try:
-            current = self.get_time()
+            current = self._position()
             target = max(0, current + delta_sec)
             duration = self.get_media_duration()
             if duration and target > duration - 1:
                 target = max(0, duration - 1)
+            if self._seek_target is not None:
+                # Still resuming: move the point it resumes at.
+                self._seek_target = target
             self.player.set_time(int(target * 1000))
         except Exception:
             log.exception("Relative seek failed")
@@ -480,6 +597,7 @@ class VideoController(object):
             media = self.player.get_media()
             if media:
                 duration = media.get_duration()
+                release_media(media)
                 if duration and duration > 0:
                     return duration / 1000.0
         except Exception:
@@ -508,7 +626,8 @@ class VideoController(object):
             return
         elapsed = self.get_time()
         callback = self._on_checkpoint
-        if callback and elapsed > 0:
+        # Not while still resuming: that would save the wrong position.
+        if callback and elapsed > 0 and self._seek_target is None:
             try:
                 callback(elapsed)
             except Exception:
@@ -539,6 +658,19 @@ class VideoController(object):
 
         if duration is None:
             duration = self.get_media_duration()
+        if natural_end and "://" not in to_text(self.current_path or ""):
+            position = self.get_time()
+            if self._resuming(position):
+                position = 0
+            if not really_ended(self.current_path, position, duration):
+                natural_end = False
+                self.interrupted = True
+                # Nothing was shown: leave the saved position alone.
+                self.last_failed = position < 1
+                elapsed = position
+                log.error(
+                    "Playback broke off at %.0fs of %ss: %r", position, duration, self.current_path
+                )
         if elapsed is None:
             elapsed = duration if (natural_end and duration) else self.get_time()
         if natural_end:
@@ -567,14 +699,14 @@ class VideoController(object):
         if not self.is_available():
             return
         try:
-            self.player.set_fullscreen(False)
-        except Exception:
-            pass
-        try:
+            # This closes the window too. Leaving fullscreen first, as this
+            # once did, can hang libVLC 2.0 under a tiling window manager.
             self.player.stop()
         except Exception:
             log.exception("Could not stop the player")
         try:
+            if self.stage is not None:
+                self.stage.come_back()
             self.tk_root.lift()
             self.tk_root.focus_force()
         except Exception:
