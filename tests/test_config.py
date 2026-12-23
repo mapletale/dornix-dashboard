@@ -82,11 +82,12 @@ def test_per_user_folders_follow_the_os(monkeypatch, platform, env, expected):
 
 def test_cyrillic_folders_without_a_coding_line(tmp_path, fresh_config):
     personal = tmp_path / "personal.py"
-    personal.write_text('VIDEO_DIR = "/srv/Фильмы"\n', encoding="utf-8")
+    folder = str(tmp_path / "Фильмы")
+    personal.write_text(f"VIDEO_DIR = {folder!r}\n", encoding="utf-8")
     config.MOVIES_DIR = config.SERIES_DIR = None
     assert config._load_personal_config(str(personal))
     config._finish()
-    assert os.path.join("/srv/Фильмы", config.MOVIES_SUBDIR) == config.MOVIES_DIR
+    assert os.path.join(folder, config.MOVIES_SUBDIR) == config.MOVIES_DIR
 
 
 def test_empty_media_folders_fall_back(tmp_path, fresh_config):

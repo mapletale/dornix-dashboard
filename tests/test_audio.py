@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 
 import pytest
@@ -120,6 +121,9 @@ def test_media_objects_are_given_back(engine):
     assert media.released == 2  # ours from media_new() and from get_media()
 
 
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="only Linux stores names that are not text"
+)
 def test_undecodable_announcement_names_are_skipped(engine, sandbox):
     from dornix_dashboard.core.announces import AnnouncePlayer
 

@@ -1,4 +1,5 @@
 import os
+import sys
 
 import pytest
 
@@ -89,6 +90,9 @@ def test_a_poster_added_later_is_found(manager):
     assert film["image"].endswith("poster.jpg")
 
 
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="only Linux stores names that are not text"
+)
 def test_names_in_an_old_code_page_do_not_stop_the_scan(manager):
     folder = os.path.join(config.MOVIES_DIR, "Film A (2010)").encode("utf-8")
     try:

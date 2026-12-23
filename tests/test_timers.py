@@ -219,7 +219,7 @@ def test_every_sound_has_a_time_limit(monkeypatch):
     monkeypatch.setattr(sfx_module.subprocess, "call", hang)
     monkeypatch.setattr(sfx_module.threading, "Thread", Now)
     sfx = sfx_module.SoundEffects()
-    sfx.sox_bin = "play"
+    sfx.sox_bin, sfx.winsound = "play", None
     sfx.click()
     sfx.click()  # a hung first one must not silence the second
     sfx.play_tone(440, 1)
