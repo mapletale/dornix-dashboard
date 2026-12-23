@@ -109,3 +109,41 @@ def test_stops_by_itself(monkeypatch, sandbox):
 def test_bad_entries_are_ignored(monkeypatch, sandbox):
     monkeypatch.setattr(config, "ALARMS", [("x",), ("06:30", "1-5")], raising=False)
     assert len(alarms_module.alarms_from_config()) == 1
+
+
+def test_a_silent_station_gets_beeps(monkeypatch, sandbox):
+    service, engine, sfx, _changes = make_service(monkeypatch, sandbox)
+    service.check(datetime.datetime(2026, 12, 7, 7, 0, 5))
+    service._while_ringing()
+    assert not sfx.calls
+    engine.get_position = lambda: (0.0, 0.0)  # connecting, for ever
+    service._while_ringing()
+    service._heard_at -= alarms_module.SILENT_STREAM_SEC + 1
+    service._while_ringing()
+    assert sfx.calls and engine.source == "radio"
+
+
+def test_snooze_keeps_the_station(monkeypatch, sandbox):
+    service, engine, _sfx, _changes = make_service(monkeypatch, sandbox)
+    service.check(datetime.datetime(2026, 12, 7, 7, 0, 5))
+    service.snooze()
+    service.snoozed_until = 1
+    service.check(datetime.datetime(2026, 12, 7, 7, 20))
+    assert [entry[0] for entry in engine.played] == ["http://jazz", "http://jazz"]
+
+
+def test_a_beeping_alarm_leaves_the_music_alone(monkeypatch, sandbox):
+    service, engine, _sfx, _changes = make_service(
+        monkeypatch, sandbox, ALARMS=[("07:00", "*", "")]
+    )
+    engine.source = "radio"  # the listener's own, playing since before
+    service.check(datetime.datetime(2026, 12, 7, 7, 0, 5))
+    service.stop()
+    assert engine.stopped == 0
+
+
+def test_old_days_are_forgotten(monkeypatch, sandbox):
+    service, _engine, _sfx, _changes = make_service(monkeypatch, sandbox)
+    service._fired = {"3-0615": "2026-11-01"}
+    service.check(datetime.datetime(2026, 12, 7, 7, 0, 5))
+    assert service._fired == {"0-0700": "2026-12-07"}

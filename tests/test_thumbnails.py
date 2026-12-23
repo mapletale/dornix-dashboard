@@ -42,8 +42,8 @@ def test_real_poster_is_cropped_to_cell(sandbox):
     cache = th.ThumbnailCache(cache_dir=str(sandbox / "thumbs"))
     out = cache.ensure_cached(src, 160, 120)
     assert out and os.path.exists(out)
-    with Image.open(out) as result:
-        assert result.size == (160, 120)
+    result = Image.open(out)
+    assert result.size == (160, 120)
     dimmed = cache.ensure_cached(src, 160, 120, True)
     assert dimmed != out and os.path.exists(dimmed)
 
@@ -72,3 +72,38 @@ def test_resampling_filter_on_every_pil_generation():
     assert resampling_filter(New, "LANCZOS", "ANTIALIAS") == "lanczos"
     assert resampling_filter(Bare, "LANCZOS", "ANTIALIAS") == 3
     assert resampling_filter(None, "LANCZOS") is None
+
+
+@pytest.mark.skipif(not th.Image, reason="Pillow not installed")
+def test_a_damaged_cache_file_is_built_again(sandbox, monkeypatch):
+    from PIL import Image
+
+    class FakeTk:
+        @staticmethod
+        def PhotoImage(image):
+            image.load()
+            return image
+
+    monkeypatch.setattr(th, "HAS_IMAGETK", True)
+    monkeypatch.setattr(th, "ImageTk", FakeTk)
+    src = str(sandbox / "poster.png")
+    Image.new("RGB", (60, 90), "red").save(src)
+    cache = th.ThumbnailCache(cache_dir=str(sandbox / "thumbs"))
+    cached = cache.ensure_cached(src, 16, 12)
+    with open(cached, "wb") as handle:
+        handle.write(b"\x89PNG\r\n")
+    assert cache.get(src, 16, 12) is None
+    assert cache.get(src, 16, 12) is not None
+
+
+def test_a_picture_that_cannot_be_read_is_tried_once(cache, sandbox):
+    tries = []
+    cache.ensure_cached = lambda src, w, h, d=False: tries.append(src)
+    src = touch(sandbox, "poster.jpg")
+    cache.get(src, 10, 10, on_ready=lambda: None)
+    assert wait_for(lambda: cache._failed and not cache._pending)
+    cache.get(src, 10, 10, on_ready=lambda: None)
+    assert not cache._pending and len(tries) == 1
+    cache.clear_memory()  # a library scan
+    cache.get(src, 10, 10, on_ready=lambda: None)
+    assert wait_for(lambda: len(tries) == 2)

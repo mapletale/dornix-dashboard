@@ -78,3 +78,38 @@ def test_per_user_folders_follow_the_os(monkeypatch, platform, env, expected):
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     assert config._user_dir("config") == expected
+
+
+def test_cyrillic_folders_without_a_coding_line(tmp_path, fresh_config):
+    personal = tmp_path / "personal.py"
+    folder = str(tmp_path / "Фильмы")
+    personal.write_text(f"VIDEO_DIR = {folder!r}\n", encoding="utf-8")
+    config.MOVIES_DIR = config.SERIES_DIR = None
+    assert config._load_personal_config(str(personal))
+    config._finish()
+    assert os.path.join(folder, config.MOVIES_SUBDIR) == config.MOVIES_DIR
+
+
+def test_empty_media_folders_fall_back(tmp_path, fresh_config):
+    config.VIDEO_DIR = ""
+    config.MUSIC_DIR = config.MOVIES_DIR = config.SERIES_DIR = None
+    config._finish()
+    assert config.VIDEO_DIR and config.MUSIC_DIR and config.MOVIES_DIR
+
+
+def test_a_wrong_scale_does_not_stop_the_program(monkeypatch):
+    from dornix_dashboard.core import theme
+
+    monkeypatch.setattr(config, "UI_SCALE", "big")
+    theme.init(1024, 600)
+    assert theme.SCALE > 0
+
+
+def test_the_settings_file_may_live_in_a_cyrillic_folder(tmp_path, fresh_config):
+    folder = str(tmp_path) + "/Панель"
+    os.makedirs(folder)
+    path = folder + "/config_local.py"
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("NEWS_REFRESH_SEC = 77\n")
+    assert config._load_personal_config(path)
+    assert config.NEWS_REFRESH_SEC == 77

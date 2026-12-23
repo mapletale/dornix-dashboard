@@ -35,14 +35,14 @@ def available() -> bool:
 
 def _xset(*args: str) -> bool:
     try:
-        subprocess.run(
+        done = subprocess.run(
             ["xset", *args],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=5,
             check=False,
         )
-        return True
+        return done.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
 

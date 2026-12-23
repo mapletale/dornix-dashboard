@@ -100,6 +100,8 @@ class ThumbnailCache:
         # three file-system calls per poster per page add up on a network
         # share. Forgotten with clear_memory() (after a library scan).
         self._fresh = set()
+        # Pictures that could not be read: not tried again on every redraw.
+        self._failed = set()
         if HAS_IMAGING and not os.path.exists(self.cache_dir):
             try:
                 os.makedirs(self.cache_dir)
@@ -139,6 +141,7 @@ class ThumbnailCache:
     def clear_memory(self):
         self._memory.clear()
         self._fresh.clear()
+        self._failed.clear()
 
     # -- Tk thread ---------------------------------------------------------
 
@@ -168,6 +171,8 @@ class ThumbnailCache:
             if not os.path.exists(src):
                 return None
             if not self._is_fresh(src, cache_file):
+                if cache_file in self._failed:
+                    return None
                 if on_ready is not None:
                     self._enqueue(src, width, height, dimmed, on_ready)
                     return None
@@ -180,6 +185,13 @@ class ThumbnailCache:
         except Exception:
             self._fresh.discard(cache_file)
             log.exception("Could not load thumbnail for %s", src)
+            # Damaged (a full disk, a power cut)? Then the next redraw
+            # builds it again; kept, it would stay broken for good.
+            try:
+                if cache_file and os.path.exists(cache_file):
+                    os.remove(cache_file)
+            except OSError:
+                pass
             return None
 
     # -- building ----------------------------------------------------------
@@ -262,6 +274,8 @@ class ThumbnailCache:
                 built = self.ensure_cached(src, width, height, dimmed)
             except Exception:
                 log.debug("Could not build thumbnail for %s", src)
+            if not built:
+                self._failed.add(self._cache_path(src, width, height, dimmed))
             with self._lock:
                 self._pending.discard(key)
             if on_ready is not None and built:

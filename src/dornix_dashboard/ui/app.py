@@ -28,7 +28,7 @@ import sys
 import tkinter as tk
 
 from dornix_dashboard import config
-from dornix_dashboard.core import mainthread, mixer
+from dornix_dashboard.core import autostart, keepawake, mainthread, mixer
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.alarms import AlarmService
 from dornix_dashboard.core.announces import AnnouncePlayer
@@ -51,6 +51,7 @@ from dornix_dashboard.services.media_servers.base import configured_servers
 from dornix_dashboard.services.news import NewsWorker
 from dornix_dashboard.services.weather import WeatherWorker
 from dornix_dashboard.ui.components import NavButton, RailButton, VolumeControl
+from dornix_dashboard.ui.film_stage import FilmStage
 from dornix_dashboard.ui.widgets.status_bar import StatusBar
 
 log = get_logger("App")
@@ -114,6 +115,36 @@ VIEW_DEFINITIONS = {
 }
 
 
+def restart_command(arguments=None):
+    """(command, environment) that start this copy of the program again.
+
+    Whatever started it: the installed command, run.py or the package by
+    name, from any current folder.
+    """
+    arguments = sys.argv[1:] if arguments is None else arguments
+    command = [*autostart.program(), *arguments]
+    environment = dict(os.environ)
+    # "-m dornix_dashboard" must find the package this copy runs from.
+    folders = [os.path.dirname(config.BASE_DIR)]
+    if environment.get("PYTHONPATH"):
+        folders.append(environment["PYTHONPATH"])
+    environment["PYTHONPATH"] = os.pathsep.join(folders)
+    return command, environment
+
+
+def start_again():
+    """Replace this process with a fresh copy; returns only on failure."""
+    command, environment = restart_command()
+    log.info("Restarting: %s", " ".join(command))
+    # The new copy asks for the screen to stay on again.
+    keepawake.stop()
+    logging.shutdown()
+    try:
+        os.execve(command[0], command, environment)
+    except OSError:
+        log.exception("Restart failed; start the dashboard again")
+
+
 class Dashboard(tk.Tk):
     def __init__(self, log_path=None):
         tk.Tk.__init__(self)
@@ -132,6 +163,7 @@ class Dashboard(tk.Tk):
         T.init(width, height)
 
         self.running = True
+        self.stop_requested = False
         self.bus = EventBus()
         self._flash_job = None
         # What the status bar shows for audio, so a video or a flash
@@ -141,6 +173,8 @@ class Dashboard(tk.Tk):
         self.sfx = SoundEffects()
         self.engine = AudioEngine()
         self.video_player = VideoController(self)
+        if config.FULLSCREEN:
+            self.video_player.stage = FilmStage(self)
         self.weather = WeatherWorker()
         self.news = NewsWorker()
         # Jellyfin / Plex, when their addresses are set (no network yet).
@@ -194,6 +228,7 @@ class Dashboard(tk.Tk):
             video_player=self.video_player,
             now_playing=lambda: self.status.now_playing,
             next_alarm=self.alarms.next_alarm if self.alarms.alarms else None,
+            alarm_ringing=lambda: self.alarms.ringing,
         )
         from dornix_dashboard.ui.widgets.alarm_banner import AlarmBanner
 
@@ -205,7 +240,9 @@ class Dashboard(tk.Tk):
 
         start = config.START_VIEW
         if start not in self.nav_buttons and self.nav_buttons:
-            start = next(key for key in config.ENABLED_VIEWS if key in self.nav_buttons)
+            # A list with nothing usable in it still leaves Settings.
+            usable = [key for key in config.ENABLED_VIEWS if key in self.nav_buttons]
+            start = (usable + list(ALWAYS_SHOWN_VIEWS))[0]
         self.show_view(start)
         self._bind_local_hotkeys()
         self._poll_hotkey_flags()
@@ -247,6 +284,11 @@ class Dashboard(tk.Tk):
         if engine.source == engine.SOURCE_RADIO:
             return (status, getattr(engine, "stream_title", "") or title, title)
         return (status, title, "")
+
+    def report_callback_exception(self, *error):
+        """Tk prints errors in event handlers to the terminal, which a
+        kiosk does not have; put them in the log file."""
+        log.error("Error in an event handler", exc_info=error)
 
     def _apply_tk_scaling(self):
         scaling = getattr(config, "TK_SCALING", "system")
@@ -630,6 +672,10 @@ class Dashboard(tk.Tk):
 
     def _on_alarm_change(self):
         self.ambient.poke()
+        if self.alarms.ringing and self.video_player.is_active():
+            # The film covers the card with its Stop button, and both would
+            # sound at once. The place in the film is saved.
+            self._stop_video()
         self.alarm_banner.sync()
 
     # -- timers ------------------------------------------------------------
@@ -656,6 +702,11 @@ class Dashboard(tk.Tk):
         unless a video was on screen.
         """
         if not self.running:
+            return
+        if self.stop_requested:
+            # SIGTERM or Ctrl+C: see cli.handle_signals().
+            log.info("Asked to stop by the system")
+            self.shutdown(run_exit_command=False)
             return
 
         try:
@@ -705,7 +756,10 @@ class Dashboard(tk.Tk):
         }
 
     def _hotkey_stop(self):
-        if self.video_player.is_active():
+        if self.alarms.ringing:
+            # Stopping only its radio would make the alarm beep instead.
+            self.alarms.stop()
+        elif self.video_player.is_active():
             self._stop_video()
         elif self.announces.is_active():
             self.announces.stop()
@@ -822,13 +876,5 @@ class Dashboard(tk.Tk):
             log.info("Running exit command")
             os.system(command)
         if restart:
-            # "python -m run" works from the project folder (run.py has
-            # made it the current directory) and for an installed copy.
-            argv = [sys.executable, "-m", "run", *sys.argv[1:]]
-            log.info("Restarting: %s", " ".join(argv))
-            logging.shutdown()
-            try:
-                os.execv(sys.executable, argv)
-            except OSError:
-                log.exception("Restart failed; start the dashboard again")
+            start_again()
         sys.exit(0)

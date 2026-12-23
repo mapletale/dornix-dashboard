@@ -2,6 +2,59 @@
 
 All notable changes.
 
+## Unreleased
+
+### Review: reliability fixes
+The whole program was reviewed; the edition for Python 2.7 got the same
+fixes.
+
+Films
+- A film that breaks off (a share that went away, a damaged file) is no
+  longer marked watched, does not start the next episode, keeps its place
+  and says on screen what happened. The same for a file that cannot be
+  opened.
+- Resuming waits for a slow disk instead of starting from the beginning,
+  and does not overwrite the saved place meanwhile.
+- Window managers that allow one fullscreen window (i3 before 4.2) kept
+  the film behind the dashboard. The dashboard now notices and steps out
+  of fullscreen while films run.
+- Newer versions of i3 take fullscreen away from the dashboard when a film
+  starts: it now fills the screen again after every film.
+- Stopping a film could hang the program under such window managers.
+- Durations are read with the ffprobe of 2012 (0.8) as well.
+- Media servers: a film whose connection breaks is not marked watched, one
+  that does not open keeps its place on the server, Play works again after
+  an error, "Watched" is never lost when you tap on, and an expired
+  Jellyfin sign-in is renewed for changes too.
+
+Sound
+- Radio: a paused station no longer reconnects by itself; the "stream
+  lost" notice only shows when the stream was lost.
+- Music resumes where it was after the radio or an alarm took over. After
+  five unplayable tracks in a row it stops instead of running through the
+  library for ever.
+- Alarms: a snoozed alarm keeps its station; a station that connects but
+  sends nothing is backed up by beeps after 8 seconds; the Stop key stops
+  the alarm instead of turning it into beeps; a film is closed (its place
+  saved) so that the card with Stop can be seen; the idle and night
+  screens no longer cover that card.
+- Timers: changes of the system clock no longer end or prolong running
+  timers; a sound program that hangs no longer silences later beeps.
+
+Files and start-up
+- Damaged or unwritable library, state and settings files no longer stop
+  the program: the damaged file is kept with ".broken" added.
+- One file or folder with a name in an old encoding (cp1251) no longer
+  hides the rest of its folder.
+- Calendar: one malformed entry no longer hides all the others.
+- A folder that could not be read during a scan does not lose its films
+  and their watched marks.
+- SIGTERM and Ctrl+C save the place in the film and stop players.
+- "Restart now" works however the program was started.
+- Recipes: preparation and cooking times are kept by both editors; the
+  converter keeps the original text file as `.old`.
+- The names of the built-in music lists are translated.
+
 ## 3.0.0 - 2026-12-06
 
 The project is now called **Dornix Dashboard** (it was Smart Dashboard).

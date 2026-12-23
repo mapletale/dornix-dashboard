@@ -1,4 +1,5 @@
 import os
+import sys
 
 import pytest
 
@@ -71,3 +72,66 @@ def test_series_in_progress_filter(manager):
     first = manager.list_episodes("Show")[0]
     manager.save_progress(first["path"], 300)
     assert [s["name"] for s in manager.list_series(watch_filter="in_progress")] == ["Show"]
+
+
+def scan_again():
+    from dornix_dashboard.core.video import VideoManager
+
+    manager = VideoManager()
+    return manager, manager.scan_library()
+
+
+def test_a_poster_added_later_is_found(manager):
+    folder = os.path.join(config.MOVIES_DIR, "Film A (2010)")
+    touch(folder, "poster.jpg")
+    os.utime(folder, (2000000000, 2000000000))
+    manager.scan_library()
+    film = next(i for i in manager.list_category("Movies") if "Film A" in i["path"])
+    assert film["image"].endswith("poster.jpg")
+
+
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="only Linux stores names that are not text"
+)
+def test_names_in_an_old_code_page_do_not_stop_the_scan(manager):
+    folder = os.path.join(config.MOVIES_DIR, "Film A (2010)").encode("utf-8")
+    try:
+        os.mkdir(os.path.join(folder, b"\xd4\xe8\xeb\xfc\xec"))
+        open(os.path.join(folder, b"\xcf\xe5\xf1\xed\xff.mkv"), "wb").close()
+    except OSError:
+        pytest.skip("this file system only takes UTF-8 names")
+    again, result = scan_again()
+    assert isinstance(result, tuple) and len(again.list_category("Movies")) == 2
+
+
+def test_an_unreadable_folder_is_not_a_deletion(manager, monkeypatch):
+    from dornix_dashboard.core import files
+
+    listing = files.list_names
+
+    def failing(folder):
+        if folder.endswith("Season 1"):
+            raise OSError(5, "Input/output error")
+        return listing(folder)
+
+    monkeypatch.setattr(files, "list_names", failing)
+    again, _result = scan_again()
+    assert len([e for e in again.list_episodes("Show") if e["season"] == 1]) == 3
+
+
+def test_a_damaged_library_is_set_aside(sandbox):
+    from dornix_dashboard.core.database import DatabaseManager
+
+    with open(config.DATABASE_FILE, "wb") as handle:
+        handle.write(b"SQLite format 3\x00" + b"\xff" * 5000)
+    database = DatabaseManager()
+    assert database.db_path == config.DATABASE_FILE
+    assert database.get_existing_paths() == {}
+    assert os.path.exists(config.DATABASE_FILE + ".broken")
+
+
+def test_without_a_place_for_the_library_the_program_still_starts(sandbox, monkeypatch):
+    from dornix_dashboard.core.database import DatabaseManager
+
+    monkeypatch.setattr(config, "DATABASE_FILE", os.path.join(config.DATA_DIR, "no", "library.db"))
+    assert DatabaseManager().get_existing_paths() == {}

@@ -6,6 +6,7 @@ plain Tk key bindings cannot guarantee across window managers.
 """
 
 import os
+import re
 import subprocess
 
 from dornix_dashboard import config
@@ -14,7 +15,7 @@ from dornix_dashboard.core.utils import get_logger, which
 log = get_logger("Hotkeys")
 
 # Written on every start; versions before 3.0 kept it in the home folder.
-LEGACY_CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".dashboard_xbindkeysrc")
+LEGACY_CONFIG_PATH = os.path.join(config.HOME_DIR, ".dashboard_xbindkeysrc")
 
 
 def config_path():
@@ -63,6 +64,8 @@ class GlobalHotkeyManager:
         if which("pkill"):
             for pattern in (rc_path, LEGACY_CONFIG_PATH):
                 try:
+                    # Escaped: a folder may hold characters special to pkill.
+                    pattern = re.sub(r"([][.+*?(){}|^$\\])", r"\\\1", pattern)
                     subprocess.call(
                         ["pkill", "-f", "xbindkeys.*" + pattern],
                         stdout=subprocess.DEVNULL,
@@ -80,7 +83,7 @@ class GlobalHotkeyManager:
             folder = os.path.dirname(rc_path)
             if not os.path.isdir(folder):
                 os.makedirs(folder)
-            with open(rc_path, "w") as handle:
+            with open(rc_path, "w", encoding="utf-8") as handle:
                 for key, action, _desc in self.bindings:
                     # Quoted for the shell: the folder may contain spaces.
                     handle.write(f"\"touch '{flag_path(action)}' &\"\n    {key}\n\n")

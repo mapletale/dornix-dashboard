@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 
 import pytest
@@ -75,3 +76,57 @@ def test_announcements_play_in_order_and_yield_to_radio(engine, sandbox):
     player.stop()
     assert engine.source == "radio"
     assert os.path.isdir(folder)
+
+
+def test_a_file_without_time_or_length_failed(engine):
+    engine.play_music("/m/a.mp3", on_finished=lambda: None)
+    engine.player.time, engine.player.length = 0, 0
+    engine.player.em.fire("end")
+    mainthread.drain()
+    assert engine.last_failed
+    engine.play_music("/m/b.mp3")
+    assert not engine.last_failed
+
+
+def test_only_a_lost_station_is_reported_lost(engine):
+    from dornix_dashboard.core import audio_engine as ae
+
+    engine.play_radio("http://radio", "R")
+    engine.stop()
+    assert not engine.stream_lost
+    engine.play_radio("http://radio", "R")
+    engine._reconnects = ae.RADIO_RECONNECT_ATTEMPTS
+    engine._last_loss = time.time()
+    engine.player.em.fire("end")
+    mainthread.drain()
+    assert engine.stream_lost and not engine.is_active()
+
+
+def test_a_paused_station_does_not_come_back_by_itself(engine):
+    from dornix_dashboard.core import audio_engine as ae
+
+    engine.play_radio("http://radio", "R")
+    engine.player.em.fire("end")
+    mainthread.drain()
+    engine.toggle_pause()  # while "Reconnecting..."
+    time.sleep(0.05)
+    mainthread.drain()
+    assert engine.is_paused() and engine.player.state is ae.vlc.State.Stopped
+
+
+def test_media_objects_are_given_back(engine):
+    engine.play_radio("http://radio", "R")
+    media = engine.player.media
+    engine.poll_stream_title()
+    assert media.released == 2  # ours from media_new() and from get_media()
+
+
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="only Linux stores names that are not text"
+)
+def test_undecodable_announcement_names_are_skipped(engine, sandbox):
+    from dornix_dashboard.core.announces import AnnouncePlayer
+
+    folder = touch(sandbox, "announces/a.mp3").rsplit("/", 1)[0].encode("utf-8")
+    open(os.path.join(folder, b"\xcf\xe5\xf1\xed\xff.mp3"), "w").close()
+    assert AnnouncePlayer(engine).count() == 1

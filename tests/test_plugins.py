@@ -75,3 +75,12 @@ def test_pre_3_plugin_imports_still_work(tmp_path, monkeypatch):
     loaded = plugins.load_user_plugins(str(folder))
     assert loaded == [str(folder / "old_style.py")]
     assert "old-style" in plugins.names("weather")
+
+
+def test_plugins_in_a_folder_with_a_cyrillic_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(plugins, "_failed_files", [])
+    folder = tmp_path / "плагины"
+    folder.mkdir()
+    (folder / "мой.py").write_text("VALUE = 1\n", encoding="utf-8")
+    assert len(plugins.load_user_plugins(str(folder))) == 1
+    assert not plugins._failed_files

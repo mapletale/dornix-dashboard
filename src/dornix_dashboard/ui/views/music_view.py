@@ -18,6 +18,10 @@ from dornix_dashboard.ui.components import Button, ProgressBar, SectionTitle, sa
 
 STATE_FILE = "music.json"
 SAVE_EVERY_SEC = 15
+# This many files in a row that will not play end the music.
+MAX_FAILURES = 5
+# A song that ends this long before its end may have broken off.
+BROKE_OFF_SEC = 20
 REPEAT_MODES = ("off", "all", "one")
 REPEAT_CAPTIONS = {"off": N_("Repeat off"), "all": N_("Repeat all"), "one": N_("Repeat one")}
 COVER_NAMES = ("cover", "folder", "front", "album", "albumart")
@@ -65,6 +69,13 @@ class MusicView(tk.Frame):
         # Where the last session stopped: offered by the play button until
         # something else is played.
         self.resume = None
+        # Where playback is, for when something else takes the engine over:
+        # by the time this screen hears of it the position is gone.
+        self._position = 0.0
+        self._stopping = False
+        # Files in a row that would not play, and where it went wrong.
+        self._failures = 0
+        self._broke_off = None
         self._last_save = 0.0
         self._cover_path = None
         self._cover_image = None
@@ -86,8 +97,20 @@ class MusicView(tk.Frame):
         if self._owns_engine():
             self.btn_play.set_text(T.icon("play") if self.engine.is_paused() else T.icon("pause"))
             return
-        self.current_relpath = None
         self.btn_play.set_text(T.icon("play"))
+        if self.current_relpath is not None and self.resume is None and not self._stopping:
+            self._taken_over()
+
+    def _taken_over(self):
+        """The radio, an alarm, an announcement or the sleep timer ended the
+        music: keep the place, so the play button continues from it."""
+        self._save_state(self._position)
+        self._clear_now_playing()
+        if getattr(config, "MUSIC_RESUME", True):
+            self._offer_resume()
+
+    def _clear_now_playing(self):
+        self.current_relpath = None
         self.now_label.config(text="\u2014")
         self.progress.set_fraction(0)
         self.elapsed_label.config(text="0:00")
@@ -396,7 +419,11 @@ class MusicView(tk.Frame):
             self.manager.refresh_list()
         if not any(item.get("relpath") == relpath for item in self.manager.get_files()):
             return
-        self.resume = {"relpath": relpath, "position": float(self.saved.get("position") or 0)}
+        try:
+            saved_position = max(0.0, float(self.saved.get("position") or 0))
+        except (TypeError, ValueError):
+            saved_position = 0.0
+        self.resume = {"relpath": relpath, "position": saved_position}
         self.current_relpath = relpath
         item = next(i for i in self.manager.get_files() if i.get("relpath") == relpath)
         position = format_duration(self.resume["position"])
@@ -406,6 +433,14 @@ class MusicView(tk.Frame):
             )
         )
         self._show_cover(item.get("path"))
+
+    def _save_modes(self):
+        """Store shuffle, repeat and sort without touching the place."""
+        if self._owns_engine():
+            self._save_state(self.engine.get_position()[0])
+            return
+        self.saved = dict(self.saved, shuffle=self.shuffle, repeat=self.repeat, sort=self.sort)
+        state.save(STATE_FILE, self.saved)
 
     def _save_state(self, position=None):
         data = {
@@ -513,13 +548,13 @@ class MusicView(tk.Frame):
     def _toggle_shuffle(self):
         self.shuffle = not self.shuffle
         self._paint_modes()
-        self._save_state(self.engine.get_position()[0] if self._owns_engine() else 0)
+        self._save_modes()
 
     def _cycle_repeat(self):
         index = REPEAT_MODES.index(self.repeat)
         self.repeat = REPEAT_MODES[(index + 1) % len(REPEAT_MODES)]
         self._paint_modes()
-        self._save_state(self.engine.get_position()[0] if self._owns_engine() else 0)
+        self._save_modes()
 
     def _paint_modes(self):
         self.btn_shuffle.set_text(_("Shuffle on") if self.shuffle else _("Shuffle off"))
@@ -557,6 +592,7 @@ class MusicView(tk.Frame):
         self.listbox.selection_set(index)
         self.listbox.see(index)
         self.now_label.config(text=safe_text(item.get("display") or item.get("name")))
+        self._position = float(start_time or 0)
         self.btn_play.set_text(T.icon("pause"))
         self._save_state(start_time)
 
@@ -580,16 +616,34 @@ class MusicView(tk.Frame):
     def stop(self):
         if self._owns_engine():
             self._save_state(self.engine.get_position()[0])
-            self.engine.stop()
-        self.current_relpath = None
+            self._stopping = True
+            try:
+                self.engine.stop()
+            finally:
+                self._stopping = False
+        self.resume = None
+        self._failures = 0
         self.btn_play.set_text(T.icon("play"))
-        self.now_label.config(text="\u2014")
-        self.progress.set_fraction(0)
-        self.elapsed_label.config(text="0:00")
-        self.total_label.config(text="0:00")
+        self._clear_now_playing()
 
     def _track_ended(self):
         """The engine finished a file: what comes next depends on repeat."""
+        if self.engine.last_failed:
+            position = self._index_of(self.current_relpath)
+            self._failures += 1
+            if self.repeat == "one" or self._failures >= min(MAX_FAILURES, len(self.items)):
+                self._give_up()
+                return
+            if self.repeat != "off" or position < len(self.items) - 1:
+                self.next_track()
+                return
+        else:
+            self._failures = 0
+            elapsed, total = self.engine.last_end
+            # The song before the failures may have broken off too.
+            self._broke_off = (
+                (self.current_relpath, elapsed) if total - elapsed > BROKE_OFF_SEC else None
+            )
         if self.repeat == "one" and self.current_relpath:
             index = self._index_of(self.current_relpath)
             if index >= 0:
@@ -601,6 +655,22 @@ class MusicView(tk.Frame):
             self._save_state(0)
             return
         self.next_track()
+
+    def _give_up(self):
+        """Nothing plays (the disk is gone, or files of a kind libVLC does
+        not know): stop and say so, rather than race through the queue in
+        silence for as long as the program runs."""
+        failed = self.current_relpath
+        relpath, position = self._broke_off or (failed, 0)
+        self._broke_off = None
+        self.stop()
+        self.current_relpath = relpath
+        self._save_state(position)
+        self.current_relpath = None
+        log.error("Stopped: %r and the files before it would not play", failed)
+        if getattr(config, "MUSIC_RESUME", True):
+            self._offer_resume()
+        self.now_label.config(text=_("Could not play the music. Is its disk connected?"))
 
     def next_track(self):
         if not self.items:
@@ -665,6 +735,8 @@ class MusicView(tk.Frame):
     def _tick_progress(self):
         try:
             owns = self._owns_engine()
+            if owns:
+                self._position = self.engine.get_position()[0] or self._position
             if owns and time.time() - self._last_save >= SAVE_EVERY_SEC:
                 self._save_state(self.engine.get_position()[0])
             if owns and self.winfo_ismapped():

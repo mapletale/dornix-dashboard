@@ -7,6 +7,7 @@ a process, so it is both accurate and idle between tracks.
 import os
 
 from dornix_dashboard import config
+from dornix_dashboard.core.files import list_names
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Announces")
@@ -41,7 +42,7 @@ class AnnouncePlayer:
         if not os.path.exists(self.folder):
             return []
         try:
-            names = sorted(os.listdir(self.folder))
+            names = sorted(list_names(self.folder))
         except OSError:
             log.exception("Cannot read announcements folder: %s", self.folder)
             return []

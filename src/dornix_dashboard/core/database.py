@@ -1,6 +1,8 @@
 """SQLite layer. The single source of truth for library and watch state."""
 
+import os
 import sqlite3
+import tempfile
 import time
 
 from dornix_dashboard import config
@@ -37,6 +39,9 @@ MIGRATIONS = [
     ("episode", "INTEGER"),
     ("episode_title", "TEXT"),
     ("added_at", "REAL"),
+    # When the folder last changed (a poster or a description was added),
+    # as seen by the scan that wrote the row.
+    ("folder_mtime", "REAL"),
 ]
 
 INDEXES = [
@@ -133,7 +138,48 @@ def _seed_threshold():
 class DatabaseManager:
     def __init__(self, db_path=None):
         self.db_path = db_path or config.DATABASE_FILE
+        self._open()
+
+    def _open(self):
+        """Prepare the library file, whatever state it is in.
+
+        Radio, timers and recipes do not need the library: a damaged file
+        (a power cut, a dying disk) is set aside and a new one started, and
+        where no file can be written at all a temporary one is used.
+        """
+        try:
+            self._init_db()
+            return
+        except sqlite3.DatabaseError as exc:
+            # OperationalError: locked, read-only, disk full - the file is
+            # fine. Except this one, about a header full of rubbish.
+            damaged = not isinstance(exc, sqlite3.OperationalError) or (
+                "unsupported file format" in str(exc)
+            )
+            log.error("Cannot use the library %s: %s", self.db_path, exc)
+            if damaged and self._set_aside():
+                try:
+                    self._init_db()
+                    return
+                except sqlite3.DatabaseError as again:
+                    log.error("Cannot start a new library: %s", again)
+        folder = tempfile.mkdtemp(prefix="dornix-dashboard-")
+        self.db_path = os.path.join(folder, "library.db")
+        log.error("Watch progress will not be kept: using %s", self.db_path)
         self._init_db()
+
+    def _set_aside(self):
+        """Rename the damaged file (and SQLite's side files) to .broken."""
+        try:
+            for suffix in ("-wal", "-shm", ""):
+                name = self.db_path + suffix
+                if os.path.exists(name):
+                    os.replace(name, self.db_path + ".broken" + suffix)
+            log.warning("Kept the damaged library as %s.broken", self.db_path)
+            return True
+        except OSError as exc:
+            log.error("Could not set the damaged library aside: %s", exc)
+            return False
 
     def get_conn(self):
         # A scan in the background and a click in the interface can write at
@@ -146,6 +192,15 @@ class DatabaseManager:
 
     def _init_db(self):
         conn = self.get_conn()
+        try:
+            self._prepare(conn)
+        finally:
+            conn.close()
+
+    def _prepare(self, conn):
+        result = conn.execute("PRAGMA quick_check(1)").fetchone()
+        if result and str(result[0]).lower() != "ok":
+            raise sqlite3.DatabaseError(result[0])
         try:
             # WAL lets the interface read while a scan writes. Needs SQLite
             # 3.7 (2010); older libraries just keep the default journal.
@@ -162,14 +217,18 @@ class DatabaseManager:
             for statement in INDEXES:
                 conn.execute(statement)
             conn.execute(TRACK_PREFS_SCHEMA)
-        conn.close()
 
     def get_existing_paths(self):
+        """{path: (file mtime, folder mtime, duration)} as last scanned."""
         conn = self.get_conn()
-        rows = conn.execute("SELECT path, mtime FROM videos")
-        result = dict((row["path"], row["mtime"]) for row in rows)
-        conn.close()
-        return result
+        try:
+            rows = conn.execute("SELECT path, mtime, folder_mtime, duration_sec FROM videos")
+            return dict(
+                (row["path"], (row["mtime"], row["folder_mtime"], row["duration_sec"]))
+                for row in rows
+            )
+        finally:
+            conn.close()
 
     def upsert_video(self, meta, conn=None):
         should_close = conn is None
@@ -177,7 +236,15 @@ class DatabaseManager:
             conn = self.get_conn()
 
         meta = dict(meta)
-        for field in ("show_key", "duration_sec", "season", "episode", "episode_title", "added_at"):
+        for field in (
+            "show_key",
+            "duration_sec",
+            "season",
+            "episode",
+            "episode_title",
+            "added_at",
+            "folder_mtime",
+        ):
             meta.setdefault(field, None)
 
         try:
@@ -190,7 +257,7 @@ class DatabaseManager:
                     director=:director, actors=:actors, show_key=:show_key,
                     duration_sec=:duration_sec, season=:season,
                     episode=:episode, episode_title=:episode_title,
-                    mtime=:mtime
+                    folder_mtime=:folder_mtime, mtime=:mtime
                 WHERE path=:path
             """,
                 meta,
@@ -204,12 +271,12 @@ class DatabaseManager:
                         runtime, genres, rating, image_path, director, actors,
                         show_key, duration_sec, season, episode,
                         episode_title, added_at, watched, resume_time,
-                        last_played, mtime
+                        last_played, folder_mtime, mtime
                     ) VALUES (
                         :path, :filename, :category, :title, :overview, :year,
                         :runtime, :genres, :rating, :image_path, :director,
                         :actors, :show_key, :duration_sec, :season, :episode,
-                        :episode_title, :added_at, 0, 0, 0, :mtime
+                        :episode_title, :added_at, 0, 0, 0, :folder_mtime, :mtime
                     )
                 """,
                     meta,

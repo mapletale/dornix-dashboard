@@ -13,6 +13,7 @@ import tkinter as tk
 
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
+from dornix_dashboard.core.recipes import is_finite
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.ui.components import (
     Button,
@@ -49,6 +50,8 @@ class RecipeEditor(tk.Frame):
         self.on_close = on_close
 
         self.filename = None
+        # Parts of the recipe this form does not show, saved back unchanged.
+        self.kept = {}
         self.ingredient_rows = []
         self.step_rows = []
 
@@ -268,6 +271,7 @@ class RecipeEditor(tk.Frame):
     def load(self, recipe=None, filename=None):
         """Show a recipe for editing, or empty fields for a new one."""
         self.filename = filename
+        self.kept = dict(recipe or {})
         self._clear_rows()
         self.message.pack_forget()
         self.scroller.scroll_to_top()
@@ -336,6 +340,8 @@ class RecipeEditor(tk.Frame):
             if amount_text:
                 try:
                     amount = float(amount_text)
+                    if not is_finite(amount):
+                        raise ValueError(amount_text)
                 except ValueError:
                     return None, _(
                         "Ingredient {n}: {amount} is not a number. Leave the amount "
@@ -354,6 +360,8 @@ class RecipeEditor(tk.Frame):
         return {
             "title": title,
             "time": self.field_time.get().strip() or None,
+            "prep": self.kept.get("prep"),
+            "cook": self.kept.get("cook"),
             "serves": self.field_serves.get().strip() or None,
             "source": self.field_source.get().strip() or None,
             "tags": [tag for tag in tags if tag],

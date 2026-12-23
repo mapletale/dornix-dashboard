@@ -70,45 +70,54 @@ class NewsWorker:
 
     def _loop(self):
         while True:
-            collected = []
-            by_source = []
-            failures = []
-
-            for url in config.RSS_FEEDS:
-                source = self._source_name(url)
-                raw = fetch_url(url)
-                if not raw:
-                    failures.append(source)
-                    continue
-                try:
-                    from_this_feed = []
-                    for text in parse_feed(raw, config.NEWS_FETCH_PER_FEED):
-                        if len(text) > config.NEWS_TITLE_MAX_CHARS:
-                            text = text[: config.NEWS_TITLE_MAX_CHARS - 3] + "..."
-                        from_this_feed.append((source, text))
-
-                    if from_this_feed:
-                        by_source.append(from_this_feed)
-                    collected.extend(from_this_feed)
-                except Exception as exc:
-                    log.warning("Could not parse %s: %s", source, exc)
-                    failures.append(source)
-
-            if collected or not self.items:
-                # A round where everything failed keeps the last headlines
-                # on screen rather than blanking them.
-                self.items = collected
-                self.by_source = by_source
-            if collected:
-                self.updated_at = time.time()
-            self.error = (
-                _("No response from: {sources}").format(sources=", ".join(failures))
-                if failures and not collected
-                else None
-            )
-            self.headlines = "\n".join(f"- {t} ({s})" for s, t in self.items)
-
+            try:
+                collected = self.update_once()
+            except Exception:
+                # The thread must outlive a surprise in a feed or a setting.
+                log.exception("News update failed")
+                collected = []
             if collected:
                 time.sleep(config.NEWS_REFRESH_SEC)
             else:
                 time.sleep(min(RETRY_AFTER_FAILURE_SEC, config.NEWS_REFRESH_SEC))
+
+    def update_once(self):
+        """Read every feed once. Returns the headlines found."""
+        collected = []
+        by_source = []
+        failures = []
+
+        for url in config.RSS_FEEDS or []:
+            source = self._source_name(url)
+            raw = fetch_url(url)
+            if not raw:
+                failures.append(source)
+                continue
+            try:
+                from_this_feed = []
+                for text in parse_feed(raw, config.NEWS_FETCH_PER_FEED):
+                    if len(text) > config.NEWS_TITLE_MAX_CHARS:
+                        text = text[: config.NEWS_TITLE_MAX_CHARS - 3] + "..."
+                    from_this_feed.append((source, text))
+
+                if from_this_feed:
+                    by_source.append(from_this_feed)
+                collected.extend(from_this_feed)
+            except Exception as exc:
+                log.warning("Could not parse %s: %s", source, exc)
+                failures.append(source)
+
+        if collected or not self.items:
+            # A round where everything failed keeps the last headlines
+            # on screen rather than blanking them.
+            self.items = collected
+            self.by_source = by_source
+        if collected:
+            self.updated_at = time.time()
+        self.error = (
+            _("No response from: {sources}").format(sources=", ".join(failures))
+            if failures and not collected
+            else None
+        )
+        self.headlines = "\n".join(f"- {t} ({s})" for s, t in self.items)
+        return collected

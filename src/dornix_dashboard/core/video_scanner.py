@@ -4,6 +4,7 @@ import os
 
 from dornix_dashboard import config
 from dornix_dashboard.core.episode_names import parse_episode, season_from_path
+from dornix_dashboard.core.files import walk
 from dornix_dashboard.core.utils import get_logger, has_ffprobe, probe_duration
 from dornix_dashboard.core.video_common import (
     find_first_video,
@@ -20,16 +21,19 @@ log = get_logger("VideoScanner")
 WRITE_BATCH = 50
 
 
-def _walk(top, follow_links):
-    """os.walk that skips hidden folders and cannot loop on symlinks.
+def _walk(top, follow_links, unreadable):
+    """A walk that skips hidden folders and cannot loop on symlinks.
 
     Hidden folders are pruned from the walk itself; the old code skipped
     only the hidden folder, then walked straight into its children
     (.Trash/..., .@__thumb/...). With follow_links a symlink back up the
-    tree used to recurse forever.
+    tree used to recurse forever. Folders that cannot be listed are added
+    to `unreadable`: their files are unknown, not gone.
     """
     visited = set()
-    for root, dirs, files in os.walk(top, followlinks=follow_links):
+    for root, dirs, files in walk(
+        top, followlinks=follow_links, onerror=lambda folder, _exc: unreadable.append(folder)
+    ):
         try:
             real = os.path.realpath(root)
         except Exception:
@@ -47,6 +51,8 @@ class VideoScanner:
         self.db = db
         self.path_movies = path_movies
         self.path_series = path_series
+        # Folders the current scan could not list.
+        self.unreadable = []
 
     def scan(self):
         log.info("Scanning library")
@@ -66,6 +72,7 @@ class VideoScanner:
                 log.exception("Backfill failed")
 
         known = self.db.get_existing_paths()
+        self.unreadable = []
 
         # Walking the folders and running ffprobe happens with no database
         # transaction open. The old scan held one write transaction for the
@@ -143,7 +150,13 @@ class VideoScanner:
             """).fetchall()
             conn.close()
             conn = None
-            results = [(probe_duration(row["path"]) or 0, row["path"]) for row in rows]
+            # A file that is not there now (a share not mounted yet) is
+            # left for the next scan rather than marked unreadable.
+            results = [
+                (probe_duration(row["path"]) or 0, row["path"])
+                for row in rows
+                if os.path.isfile(row["path"])
+            ]
             if results:
                 conn = self.db.get_conn()
                 with conn:
@@ -213,6 +226,24 @@ class VideoScanner:
             pass
         return None
 
+    @staticmethod
+    def _folder_mtime(*folders):
+        """The latest change of any of the folders: a file added to one."""
+        latest = 0
+        for folder in folders:
+            try:
+                latest = max(latest, os.path.getmtime(folder))
+            except OSError:
+                pass
+        return latest
+
+    @staticmethod
+    def _duration(path, mtime, before):
+        """The stored duration of an unchanged file, else ask ffprobe."""
+        if before and before[0] == mtime and before[2] is not None:
+            return before[2]
+        return probe_duration(path)
+
     def _scan_movies(self, known):
         """Return (rows to write, paths seen). Touches no database."""
         rows = []
@@ -221,11 +252,11 @@ class VideoScanner:
             return rows, seen
 
         top = os.path.abspath(self.path_movies)
-        for root, _dirs, _files in _walk(self.path_movies, True):
+        for root, _dirs, files in _walk(self.path_movies, True, self.unreadable):
             if os.path.abspath(root) == top:
                 continue
 
-            video = find_first_video(root)
+            video = find_first_video(root, files)
             if not video:
                 continue
             video = norm_path(video)
@@ -237,12 +268,14 @@ class VideoScanner:
                 mtime = os.path.getmtime(video)
             except Exception:
                 continue
-            if known.get(video) == mtime:
+            folder_mtime = self._folder_mtime(root)
+            before = known.get(video)
+            if before and before[:2] == (mtime, folder_mtime):
                 continue
 
-            meta = parse_metadata(root)
+            meta = parse_metadata(root, files)
             folder_name = safe_decode(os.path.basename(root))
-            image = find_image(root)
+            image = find_image(root, files)
             rows.append(
                 {
                     "path": to_utf8(video),
@@ -258,8 +291,9 @@ class VideoScanner:
                     "actors": to_utf8(meta["actors"]),
                     "image_path": to_utf8(image) if image else None,
                     "show_key": None,
-                    "duration_sec": probe_duration(video),
+                    "duration_sec": self._duration(video, mtime, before),
                     "added_at": mtime,
+                    "folder_mtime": folder_mtime,
                     "mtime": mtime,
                 }
             )
@@ -273,7 +307,8 @@ class VideoScanner:
             return rows, seen
 
         folder_cache = {}
-        for root, _dirs, files in _walk(self.path_series, False):
+        for root, _dirs, files in _walk(self.path_series, False, self.unreadable):
+            folder_mtime = None
             for name in sorted(files):
                 if name.startswith("."):
                     continue
@@ -286,7 +321,10 @@ class VideoScanner:
                     mtime = os.path.getmtime(full)
                 except Exception:
                     continue
-                if known.get(full) == mtime:
+                if folder_mtime is None:
+                    folder_mtime = self._folder_mtime(root, self._show_folder(root))
+                before = known.get(full)
+                if before and before[:2] == (mtime, folder_mtime):
                     continue
 
                 folder = os.path.dirname(full)
@@ -328,17 +366,25 @@ class VideoScanner:
                         "actors": to_utf8(meta["actors"]),
                         "image_path": to_utf8(image) if image else None,
                         "show_key": to_utf8(show_key) if show_key else None,
-                        "duration_sec": probe_duration(full),
+                        "duration_sec": self._duration(full, mtime, before),
                         "season": season,
                         "episode": episode_info["episode"],
                         "episode_title": (
                             to_utf8(episode_info["title"]) if episode_info["title"] else None
                         ),
                         "added_at": mtime,
+                        "folder_mtime": folder_mtime,
                         "mtime": mtime,
                     }
                 )
         return rows, seen
+
+    def _show_folder(self, folder):
+        """The series' own folder (it holds the poster) for one inside it."""
+        first = os.path.relpath(folder, self.path_series).split(os.sep)[0]
+        return (
+            self.path_series if first in ("", ".", "..") else os.path.join(self.path_series, first)
+        )
 
     def _remove_missing(self, conn, category, root_path, seen):
         """Drop rows whose files are gone, with guards against false alarms.
@@ -361,7 +407,11 @@ class VideoScanner:
         if not db_paths:
             return 0
 
-        missing = [p for p in db_paths if p not in seen]
+        # One folder with a read error is not a deletion either.
+        unknown = tuple(os.path.join(norm_path(folder), "") for folder in self.unreadable)
+        if unknown:
+            log.warning("Could not read %s; keeping what is on record", ", ".join(unknown))
+        missing = [p for p in db_paths if p not in seen and not p.startswith(unknown)]
         if not missing:
             return 0
 

@@ -103,3 +103,32 @@ def test_open_meteo_tries_plain_http_without_any_https(monkeypatch):
     monkeypatch.setattr(weather, "request_json", refused)
     with pytest.raises(weather.HttpError):
         weather._json_plain_http_too("https://api.open-meteo.com/v1/x")
+
+
+def test_polar_day_has_no_sunrise():
+    report = OpenMeteo.parse(
+        {
+            "current": {"temperature_2m": 1, "weather_code": 0},
+            "daily": {"sunrise": [None], "sunset": [None]},
+        }
+    )
+    assert report["sunrise"] is None and report["sunset"] is None
+
+
+def test_news_thread_survives_a_bad_setting(monkeypatch):
+    from dornix_dashboard.services import news
+
+    monkeypatch.setattr(config, "NEWS_ENABLED", False)
+    worker = news.NewsWorker()
+    monkeypatch.setattr(config, "RSS_FEEDS", [None])
+    naps = []
+
+    def sleep(seconds):
+        naps.append(seconds)
+        if len(naps) == 2:
+            raise SystemExit
+
+    monkeypatch.setattr(news.time, "sleep", sleep)
+    with pytest.raises(SystemExit):
+        worker._loop()
+    assert len(naps) == 2

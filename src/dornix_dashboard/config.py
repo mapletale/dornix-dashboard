@@ -982,8 +982,9 @@ def _finish():
                 VLC_DIR = candidate
                 break
 
-    VIDEO_DIR = _path(VIDEO_DIR)
-    MUSIC_DIR = _path(MUSIC_DIR)
+    # None or "" in a hand-written file must not stop the program.
+    VIDEO_DIR = _path(VIDEO_DIR or _defaults_snapshot["VIDEO_DIR"])
+    MUSIC_DIR = _path(MUSIC_DIR or _defaults_snapshot["MUSIC_DIR"])
     MOVIES_DIR = _path(MOVIES_DIR) or os.path.join(VIDEO_DIR, MOVIES_SUBDIR)
     SERIES_DIR = _path(SERIES_DIR) or os.path.join(VIDEO_DIR, SERIES_SUBDIR)
     for name in (

@@ -137,3 +137,23 @@ def test_events_crossing_midnight():
         "all day",
         "until 17:00",
     ]
+
+
+def test_one_malformed_entry_does_not_hide_the_others():
+    bad = (
+        b"BEGIN:VEVENT\nUID:9\nDTSTART:20261207T080000\nDURATION:rubbish\nSUMMARY:Bad\nEND:VEVENT\n"
+    )
+    data = ICS.replace(b"BEGIN:VEVENT", bad + b"BEGIN:VEVENT", 1)
+    assert "Dentist" in [e["title"] for e in parse_events(data, START, END)]
+
+
+def test_all_day_entry_that_ends_the_same_day_lasts_that_day():
+    data = ICS.replace(b"VALUE=DATE:20261210", b"VALUE=DATE:20261208")
+    trip = next(e for e in parse_events(data, START, END) if e["title"] == "Trip")
+    assert trip["end"] == datetime.datetime(2026, 12, 9)
+
+
+def test_wrong_numbers_in_the_settings_do_not_stop_the_updates(monkeypatch):
+    monkeypatch.setattr(config, "CALENDAR_DAYS", "week", raising=False)
+    start, end = CalendarWorker(provider=object(), start_thread=False).window()
+    assert (end - start).days == 7

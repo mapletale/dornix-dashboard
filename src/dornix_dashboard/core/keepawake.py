@@ -57,14 +57,15 @@ def start() -> str | None:
     if os.environ.get("DISPLAY") and which("xset"):
         for args in (["s", "off"], ["-dpms"], ["s", "noblank"]):
             try:
-                subprocess.run(
+                done = subprocess.run(
                     ["xset", *args],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=5,
                     check=False,
                 )
-                method = "xset"
+                if done.returncode == 0:
+                    method = "xset"
             except (OSError, subprocess.SubprocessError):
                 pass
     if os.environ.get("WAYLAND_DISPLAY") and which("systemd-inhibit"):
