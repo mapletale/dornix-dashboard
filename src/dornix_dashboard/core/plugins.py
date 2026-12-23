@@ -33,6 +33,7 @@ import importlib.util
 import os
 
 from dornix_dashboard import config
+from dornix_dashboard.core.files import list_names
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Plugins")
@@ -133,10 +134,15 @@ def load_user_plugins(folder: str | None = None) -> list[str]:
     folder = folder or plugins_dir()
     if not folder or not os.path.isdir(folder):
         return []
-    if any(name.endswith(".py") for name in os.listdir(folder)):
+    try:
+        found = list_names(folder)
+    except OSError:
+        log.exception("Could not read the plugins folder %s", folder)
+        return []
+    if any(name.endswith(".py") for name in found):
         _legacy_aliases()
     loaded = []
-    for name in sorted(os.listdir(folder)):
+    for name in found:
         path = os.path.join(folder, name)
         if not name.endswith(".py") or name.startswith("_") or path in _loaded_files:
             continue

@@ -215,3 +215,98 @@ def test_close_and_exit_buttons_are_in_the_system_header(app):
         child.label.cget("text") for child in header.winfo_children() if isinstance(child, Button)
     ]
     assert "Close dashboard" in captions
+
+
+@pytest.fixture
+def album(app):
+    for number in range(8):
+        touch(config.MUSIC_DIR, "Album/0%d Song.mp3" % number)
+    app.show_view("music")
+    settle()
+    view = app.views["music"]
+    view.reload_library()
+    settle()
+    view.select_playlist("Album")
+    view.play_index(0)
+    return view
+
+
+def end_of_track(app, length=100000, elapsed=100000):
+    app.engine.player.length, app.engine.player.time = length, elapsed
+    app.engine.player.em.fire("end")
+    mainthread.drain()
+
+
+def test_music_stops_when_nothing_plays(app, album):
+    from dornix_dashboard.ui.views.music_view import MAX_FAILURES
+
+    # The disk goes away in the middle of the second song.
+    end_of_track(app)
+    end_of_track(app, elapsed=40000)
+    for _failure in range(MAX_FAILURES):
+        assert app.engine.is_active()
+        end_of_track(app, length=0, elapsed=0)
+    assert not app.engine.is_active()
+    assert "Could not play" in album.now_label.cget("text")
+    # The play button goes back to the song that broke off.
+    assert album.resume == {"relpath": "Album/01 Song.mp3", "position": 40.0}
+
+
+def test_one_bad_file_is_skipped(app, album):
+    end_of_track(app, length=0, elapsed=0)
+    end_of_track(app)
+    assert app.engine.is_active() and album.current_relpath == "Album/02 Song.mp3"
+    assert album._failures == 0
+
+
+def test_music_continues_after_the_radio(app, album):
+    app.engine.player.time = 33000
+    album._tick_progress()
+    app.engine.play_radio("http://radio", "R")
+    assert album.resume == {"relpath": "Album/00 Song.mp3", "position": 33.0}
+    # Changing a mode meanwhile keeps the place on disk too.
+    album._cycle_repeat()
+    assert album.saved["relpath"] == "Album/00 Song.mp3" and album.saved["position"] == 33.0
+    album.toggle_play()
+    assert app.engine.source == "music" and album.current_relpath == "Album/00 Song.mp3"
+    album.stop()
+    assert album.resume is None and album.current_relpath is None
+
+
+def test_a_film_that_does_not_open_says_so(app):
+    app.show_view("video")
+    settle()
+    view = app.views["video"]
+    view.manager.scan_library()
+    item = view.manager.list_category("Movies")[0]
+    view.selected_path = item["path"]
+    view._activate_item(item)
+    player = view.player.player
+    player.length = 0
+    player.media.get_duration = lambda: 0
+    player.em.fire("end")
+    mainthread.drain()
+    assert "Could not play" in view.detail.status_label.cget("text")
+    assert view.manager.get_current_progress(item["path"])[0] is False  # not watched
+
+
+def test_an_alarm_closes_the_film_and_the_stop_key_stops_it(app):
+    app.video_player.play("/v/a.mkv")
+    app.alarms.ring("07:00")
+    # The film would hide the card with the Stop button.
+    assert not app.video_player.is_active() and app.alarms.ringing
+    app._hotkey_stop()
+    assert not app.alarms.ringing and not app.engine.is_active()
+
+
+def test_the_idle_screen_never_covers_a_ringing_alarm(app):
+    from dornix_dashboard.core.ambient import MODE_IDLE, MODE_NONE
+
+    app.ambient.last_activity -= 10**6
+    app.ambient._tick()
+    assert app.ambient.mode == MODE_IDLE
+    app.alarms.ring("07:00")
+    app.ambient.last_activity -= 10**6
+    app.ambient._tick()
+    assert app.ambient.mode is MODE_NONE
+    app.alarms.stop()

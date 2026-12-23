@@ -35,6 +35,8 @@ TICK_MS = 5000
 # have been busy (or asleep) exactly then.
 GRACE_SEC = 180
 BEEP_EVERY_SEC = 4
+# A station that stays silent this long gets help from the beeper.
+SILENT_STREAM_SEC = 8
 
 
 def parse_days(text) -> set[int] | None:
@@ -129,9 +131,13 @@ class AlarmService:
         self.ringing_since = None
         self.snoozed_until = None
         self.label = ""
+        self._station = ""
+        self._radio = False  # the station playing is the alarm's
         self._beeping = False
         self._faded_in = False
         self._last_beep = 0.0
+        self._last_position = 0.0
+        self._heard_at = 0.0
         self._volume_before = None
         fired = state.load(self.STATE_FILE, {}) or {}
         self._fired = fired if isinstance(fired, dict) else {}
@@ -165,12 +171,15 @@ class AlarmService:
             return False
         if self.snoozed_until and time.time() >= self.snoozed_until:
             self.snoozed_until = None
-            self.ring(self.label)
+            self.ring(self.label, self._station)
             return True
         today = now.date().isoformat()
         for index, alarm in enumerate(self.alarms):
             key = self._key(index)
             if due(alarm, now, self._fired.get(key) == today):
+                # Only today's entries matter; without this the file kept one
+                # for every time ever set.
+                self._fired = dict((name, day) for name, day in self._fired.items() if day == today)
                 self._fired[key] = today
                 state.save(self.STATE_FILE, self._fired)
                 self.ring(alarm["time"].strftime("%H:%M"), alarm["station"])
@@ -193,7 +202,11 @@ class AlarmService:
         self.ringing = True
         self.ringing_since = time.time()
         self.label = label
+        self._station = station
         self._beeping = True
+        self._radio = False
+        self._last_position = 0.0
+        self._heard_at = time.time()
         self._faded_in = False
         # The level music should come back to, even when nothing plays now
         # (libvlc then reports no volume at all).
@@ -205,6 +218,7 @@ class AlarmService:
                 url, name, volume=self.start_volume if self.fade_sec else self.full_volume
             ):
                 self._beeping = False
+                self._radio = True
         self._changed()
 
     def _while_ringing(self):
@@ -214,14 +228,21 @@ class AlarmService:
             self.stop()
             return
         if self._beeping:
-            if time.time() - self._last_beep >= BEEP_EVERY_SEC:
-                self._last_beep = time.time()
-                self.sfx.play_alarm(beeps=3)
+            self._beep()
             return
         if self.engine.source != self.engine.SOURCE_RADIO:
             # The stream failed or was stopped elsewhere: fall back to beeps.
             self._beeping = True
+            self._radio = False
             return
+        position = self.engine.get_position()[0]
+        if position != self._last_position:
+            self._last_position = position
+            self._heard_at = time.time()
+        elif time.time() - self._heard_at >= SILENT_STREAM_SEC:
+            # Still connecting, or connected to a station that sends
+            # nothing: nobody wakes up to that, so beep until it plays.
+            self._beep()
         if self.fade_sec and not self._faded_in:
             # Also when a tick came late: the last step lands on full volume.
             share = min(1.0, elapsed / float(self.fade_sec))
@@ -229,11 +250,19 @@ class AlarmService:
             self.engine.set_volume(int(round(volume)))
             self._faded_in = share >= 1.0
 
+    def _beep(self):
+        if time.time() - self._last_beep >= BEEP_EVERY_SEC:
+            self._last_beep = time.time()
+            self.sfx.play_alarm(beeps=3)
+
     def _silence(self):
         self.ringing = False
         self._beeping = False
-        if self.engine.source == self.engine.SOURCE_RADIO:
+        # Only the alarm's own station: a beeping alarm leaves alone what
+        # was playing before it.
+        if self._radio and self.engine.source == self.engine.SOURCE_RADIO:
             self.engine.stop()
+        self._radio = False
         # The volume the player had before the alarm, not the alarm's.
         if self._volume_before is not None:
             self.engine.set_volume(self._volume_before)

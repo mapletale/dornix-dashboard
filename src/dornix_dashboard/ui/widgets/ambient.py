@@ -23,6 +23,7 @@ from dornix_dashboard import config
 from dornix_dashboard.core import display, mainthread
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.ambient import MODE_IDLE, MODE_NIGHT, MODE_NONE, AmbientPolicy
+from dornix_dashboard.core.files import walk
 from dornix_dashboard.core.i18n import format_long_date
 from dornix_dashboard.core.thumbnails import HAS_PIL, Image, ImageOps, ImageTk
 from dornix_dashboard.core.utils import format_duration, get_logger
@@ -40,7 +41,7 @@ def list_photos(folder):
     found = []
     if not folder or not os.path.isdir(folder):
         return found
-    for root, dirs, files in os.walk(folder):
+    for root, dirs, files in walk(folder):
         dirs[:] = sorted(d for d in dirs if not d.startswith("."))
         for name in sorted(files):
             if name.lower().endswith(PHOTO_EXTENSIONS) and not name.startswith("."):
@@ -69,7 +70,14 @@ def fit_photo(image, width, height, mode="contain"):
 
 class AmbientScreen:
     def __init__(
-        self, root, weather=None, timers=None, video_player=None, now_playing=None, next_alarm=None
+        self,
+        root,
+        weather=None,
+        timers=None,
+        video_player=None,
+        now_playing=None,
+        next_alarm=None,
+        alarm_ringing=None,
     ):
         self.root = root
         self.weather = weather
@@ -79,6 +87,9 @@ class AmbientScreen:
         self.now_playing = now_playing
         # A function returning the next alarm's datetime, or None.
         self.next_alarm = next_alarm
+        # A function telling whether an alarm rings now: its card with the
+        # Stop button must stay in sight, however long nobody touches it.
+        self.alarm_ringing = alarm_ringing
         self.policy = AmbientPolicy()
         self.mode = MODE_NONE
         self.screen_is_off = False
@@ -134,6 +145,8 @@ class AmbientScreen:
 
     def _alerting(self):
         try:
+            if self.alarm_ringing is not None and self.alarm_ringing():
+                return True
             return any(t.get("ringing") for t in self.timers.get_running())
         except Exception:
             return False

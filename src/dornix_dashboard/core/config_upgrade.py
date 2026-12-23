@@ -61,7 +61,7 @@ CREATED_HEADER = (
 
 
 def _source_path():
-    return os.path.join(os.path.dirname(os.path.abspath(config.__file__)), "config.py")
+    return os.path.join(config.BASE_DIR, "config.py")
 
 
 def documented_settings():

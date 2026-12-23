@@ -474,6 +474,8 @@ class VolumeControl(tk.Frame):
 
     def _done(self, value):
         self._busy = False
+        if not self.winfo_exists():
+            return  # the menu was rebuilt in another style meanwhile
         if value is not None:
             self._display(value)
         elif self.value is None:

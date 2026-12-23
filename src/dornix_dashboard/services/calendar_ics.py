@@ -60,9 +60,47 @@ def _overlaps(begin, finish, start, end) -> bool:
     return finish > start or (finish == begin and begin >= start)
 
 
+def _readable(component):
+    """Whether the dates of a calendar entry make sense."""
+    if component.name != "VEVENT":
+        return True
+    try:
+        _event(component)
+        return True
+    except Exception as exc:
+        log.info("Skipping a calendar entry: %s", exc)
+        return False
+
+
+def _event(component):
+    """A VEVENT as a dict, or None when there is nothing to show."""
+    if str(component.get("STATUS", "")).upper() == "CANCELLED":
+        return None
+    begin, all_day = _local(component.decoded("DTSTART", None))
+    if begin is None:
+        return None
+    finish = begin
+    if component.get("DTEND") is not None:
+        finish = _local(component.decoded("DTEND"))[0] or begin
+    elif component.get("DURATION") is not None:
+        finish = begin + component.decoded("DURATION")
+    if all_day and finish <= begin:
+        # No end, or (some programs) the same day as the end: that whole day.
+        finish = begin + datetime.timedelta(days=1)
+    return {
+        "start": begin,
+        "end": max(begin, finish),
+        "all_day": all_day,
+        "title": str(component.get("SUMMARY", "") or "").strip(),
+        "location": str(component.get("LOCATION", "") or "").strip(),
+    }
+
+
 def parse_events(data: bytes, start: datetime.datetime, end: datetime.datetime, name=""):
     """Events of one .ics document that overlap [start, end), sorted."""
     calendar = icalendar.Calendar.from_ical(data)
+    # One malformed entry must not hide the rest of the calendar.
+    calendar.subcomponents = [part for part in calendar.subcomponents if _readable(part)]
     if recurring_ical_events is not None:
         components = recurring_ical_events.of(calendar).between(start, end)
     else:
@@ -77,29 +115,10 @@ def parse_events(data: bytes, start: datetime.datetime, end: datetime.datetime, 
     for component in components:
         if component.name != "VEVENT":
             continue
-        if str(component.get("STATUS", "")).upper() == "CANCELLED":
-            continue
-        begin, all_day = _local(component.decoded("DTSTART", None))
-        if begin is None:
-            continue
-        if component.get("DTEND") is not None:
-            finish, _all = _local(component.decoded("DTEND"))
-        elif component.get("DURATION") is not None:
-            finish = begin + component.decoded("DURATION")
-        else:
-            finish = begin + (datetime.timedelta(days=1) if all_day else datetime.timedelta())
-        if not _overlaps(begin, finish, start, end):
-            continue
-        events.append(
-            {
-                "start": begin,
-                "end": finish,
-                "all_day": all_day,
-                "title": str(component.get("SUMMARY", "") or "").strip(),
-                "location": str(component.get("LOCATION", "") or "").strip(),
-                "calendar": name,
-            }
-        )
+        event = _event(component)
+        if event and _overlaps(event["start"], event["end"], start, end):
+            event["calendar"] = name
+            events.append(event)
     events.sort(key=lambda event: (event["start"], not event["all_day"], event["title"]))
     return events
 
@@ -165,6 +184,14 @@ def choose_provider(settings=config):
     return None
 
 
+def _setting(name, default):
+    """A whole number from the settings; the default for anything else."""
+    try:
+        return int(getattr(config, name, default) or default)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 class CalendarWorker:
     """Refreshes the events in the background; listeners run on that thread."""
 
@@ -190,7 +217,7 @@ class CalendarWorker:
     def window(self, now=None):
         now = now or datetime.datetime.now()
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        days = max(1, int(getattr(config, "CALENDAR_DAYS", 7) or 7))
+        days = max(1, _setting("CALENDAR_DAYS", 7))
         return start, start + datetime.timedelta(days=days)
 
     def update_once(self):
@@ -213,7 +240,7 @@ class CalendarWorker:
     def upcoming(self, now=None, limit=None):
         """Events not yet over, soonest first."""
         now = now or datetime.datetime.now()
-        limit = limit or int(getattr(config, "CALENDAR_MAX_EVENTS", 12) or 12)
+        limit = limit or _setting("CALENDAR_MAX_EVENTS", 12)
         current = [
             event
             for event in self.events
@@ -224,7 +251,7 @@ class CalendarWorker:
     def _loop(self):
         while not self._stop.is_set():
             ok = self.update_once()
-            minutes = max(5, int(getattr(config, "CALENDAR_REFRESH_MIN", 15) or 15))
+            minutes = max(5, _setting("CALENDAR_REFRESH_MIN", 15))
             self._stop.wait(minutes * 60 if ok else RETRY_AFTER_FAILURE_SEC)
 
     def shutdown(self):

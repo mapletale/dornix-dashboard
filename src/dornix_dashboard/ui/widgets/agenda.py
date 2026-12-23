@@ -102,7 +102,12 @@ class Agenda(tk.Frame):
 
     def _tick(self):
         today = datetime.date.today()
-        signature = (self.worker.updated_at, today, datetime.datetime.now().strftime("%H"))
+        signature = (
+            self.worker.updated_at,
+            bool(self.worker.error),
+            today,
+            datetime.datetime.now().strftime("%H"),
+        )
         if signature != self._shown:
             self._shown = signature
             self.render()

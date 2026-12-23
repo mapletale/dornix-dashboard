@@ -1,6 +1,7 @@
 """The Settings screen: parsing, saving into the personal file, the UI."""
 
 import os
+import sys
 import tkinter
 
 import pytest
@@ -236,7 +237,42 @@ def test_settings_screen_edit_validate_save_restart(app, personal, monkeypatch):
     assert editors["UI_SCALE"].get() == "1.5"
 
     calls = []
-    monkeypatch.setattr(os, "execv", lambda exe, argv: calls.append(argv))
+    monkeypatch.setattr(os, "execve", lambda exe, argv, env: calls.append((argv, env)))
     with pytest.raises(SystemExit):
         view.restart()
-    assert calls and calls[0][1:3] == ["-m", "run"]
+    argv, env = calls[0]
+    assert argv[1:3] == ["-m", "dornix_dashboard"]
+    assert os.path.isdir(os.path.join(env["PYTHONPATH"].split(os.pathsep)[0], "dornix_dashboard"))
+    assert all(isinstance(part, str) for part in argv)
+
+
+def test_saving_over_a_file_with_a_mistake(personal):
+    personal.write_text('VIDEO_DIR = "/srv/media\n', encoding="utf-8")
+    assert store.file_error()
+    store.save({"UI_SCALE": 1.5})
+    assert store.file_error() is None
+    assert store.evaluate(personal.read_text(encoding="utf-8"))["UI_SCALE"] == 1.5
+    kept = personal.parent / (personal.name + ".broken")
+    assert "/srv/media" in kept.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions and links")
+def test_saving_keeps_permissions_and_links(tmp_path):
+    real = tmp_path / "real.py"
+    real.write_text("X = 1\n", encoding="utf-8")
+    os.chmod(str(real), 0o600)
+    link = tmp_path / "config.py"
+    os.symlink(str(real), str(link))
+    store.save({"UI_SCALE": 1.5}, str(link))
+    assert os.path.islink(str(link)) and "UI_SCALE" in real.read_text(encoding="utf-8")
+    assert os.stat(str(real)).st_mode & 0o777 == 0o600
+
+
+def test_hand_written_values_of_an_odd_shape_are_shown():
+    for key, value in (
+        ("RADIO_STATIONS", [("Jazz", "http://x", "extra"), "http://y"]),
+        ("HOTKEYS", [("Control+q", "quit")]),
+        ("TIMERS", [(), 5]),
+        ("UI_SCALE", float("inf")),
+    ):
+        store.format_value(store.BY_KEY[key], value)

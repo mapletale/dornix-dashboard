@@ -11,7 +11,12 @@ from tkinter import messagebox
 from dornix_dashboard import config
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _, ngettext
-from dornix_dashboard.core.recipes import find_durations, format_ingredient, scale_recipe
+from dornix_dashboard.core.recipes import (
+    find_durations,
+    format_amount,
+    format_ingredient,
+    scale_recipe,
+)
 from dornix_dashboard.core.timers import describe_duration
 from dornix_dashboard.core.utils import get_logger
 from dornix_dashboard.ui.components import (
@@ -147,7 +152,7 @@ class RecipesView(tk.Frame):
         self.scale_bar.pack(side=tk.RIGHT, padx=(0, T.SP_L))
         self.scale_buttons = {}
         for factor in config.RECIPE_SCALE_FACTORS:
-            caption = "x%d" % factor
+            caption = "x%s" % format_amount(factor)
             button = tk.Label(
                 self.scale_bar,
                 text=caption,

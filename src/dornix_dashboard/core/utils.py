@@ -59,7 +59,7 @@ def run_with_timeout(cmd, timeout, capture=True):
         )
     except subprocess.TimeoutExpired:
         return None, b""
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError):
         return None, b""
     return proc.returncode, (proc.stdout or b"") if capture else b""
 
@@ -96,23 +96,21 @@ def probe_duration(path):
             _FFPROBE,
             "-v",
             "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
+            "-show_format",
             path,
         ],
         timeout=PROBE_TIMEOUT_SEC,
     )
     if code != 0 or not out:
         return None
+    # "duration=25.000000" among other lines. Asking for this one value
+    # (-show_entries) is shorter, but an ffprobe from 2012 (0.8) refuses it.
+    match = re.search(r"^duration=\s*([0-9.]+)", out.decode("utf-8", "replace"), re.M)
     try:
-        if isinstance(out, bytes):
-            out = out.decode("utf-8", "ignore")
-        value = float(out.strip().splitlines()[0])
-        return value if value > 0 else None
-    except (ValueError, IndexError):
+        value = float(match.group(1)) if match else 0
+    except ValueError:
         return None
+    return value if value > 0 else None
 
 
 def has_ffprobe():

@@ -32,7 +32,9 @@ MAX_ITEMS = 2000
 
 def device_id() -> str:
     """A random id for this installation, kept across restarts."""
-    saved = state.load("media_servers.json", {}) or {}
+    saved = state.load("media_servers.json", {})
+    if not isinstance(saved, dict):
+        saved = {}
     if not saved.get("device_id"):
         saved["device_id"] = uuid.uuid4().hex
         state.save("media_servers.json", saved)
@@ -88,27 +90,34 @@ class Jellyfin(MediaServer):
         url = self.base + path
         if query:
             url += "?" + urlencode({k: v for k, v in query.items() if v is not None})
+        return self._signed_in(lambda: request_json(url, self._auth_header(), timeout=self.timeout))
+
+    def _signed_in(self, send):
+        """send(), and once more after a new sign-in if the token expired."""
         try:
-            return request_json(url, self._auth_header(), timeout=self.timeout)
+            return send()
         except HttpError as exc:
-            if exc.status == 401 and not self.api_key:
-                # The session token expired: sign in again once.
-                with self._lock:
-                    self.token = None
-                    self.user_id = None
-                self._ensure_login()
-                return request_json(url, self._auth_header(), timeout=self.timeout)
-            raise
+            if exc.status != 401 or self.api_key:
+                raise
+        with self._lock:
+            self.token = None
+            self.user_id = None
+        self._ensure_login()
+        return send()
 
     def _post(self, path, body=None, method="POST", **query):
         self._ensure_login()
         url = self.base + path
         if query:
             url += "?" + urlencode(query)
-        headers = self._auth_header()
-        headers["Content-Type"] = "application/json"
         data = json.dumps(body or {}).encode("utf-8")
-        return request(url, headers, data=data, method=method, timeout=self.timeout)
+
+        def send():
+            headers = self._auth_header()
+            headers["Content-Type"] = "application/json"
+            return request(url, headers, data=data, method=method, timeout=self.timeout)
+
+        return self._signed_in(send)
 
     def _ensure_login(self):
         with self._lock:

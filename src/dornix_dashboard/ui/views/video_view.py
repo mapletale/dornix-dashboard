@@ -11,7 +11,7 @@ from dornix_dashboard.core import mainthread, streams
 from dornix_dashboard.core import theme as T
 from dornix_dashboard.core.i18n import _
 from dornix_dashboard.core.text import to_text
-from dornix_dashboard.core.utils import get_logger
+from dornix_dashboard.core.utils import format_duration, get_logger
 from dornix_dashboard.ui.components import Button, safe_text
 from dornix_dashboard.ui.widgets import key_help
 from dornix_dashboard.ui.widgets.episode_list import EpisodeList
@@ -575,6 +575,10 @@ class VideoView(tk.Frame):
             on_track_change=on_track_change,
         ):
             log.error("Could not start playback: %s", path)
+            if not self.player.is_available():
+                self.detail.show_problem(
+                    _("Video playback is off: VLC was not found (see the System screen)")
+                )
             return
 
         try:
@@ -646,7 +650,7 @@ class VideoView(tk.Frame):
                 ).format(address=address),
                 error=True,
             )
-        elif natural_end:
+        elif natural_end or getattr(self.player, "interrupted", False):
             self.stream_panel.show_status(_("The stream has ended"))
         else:
             self.stream_panel.show_status("")
@@ -696,6 +700,24 @@ class VideoView(tk.Frame):
             log.exception("Could not finalise playback")
 
         self.refresh()
+        self._report_problem(item, elapsed)
+
+    def _report_problem(self, item, elapsed):
+        """Say why a film closed by itself: with nothing on screen a file
+        that does not play looks like a button that does not work."""
+        name = safe_text(self.manager.episode_display_name(item) or item.get("name"))
+        if getattr(self.player, "last_failed", False):
+            self.detail.show_problem(
+                _("Could not play {name}. The file may be damaged or its disk unavailable.").format(
+                    name=name
+                )
+            )
+        elif getattr(self.player, "interrupted", False):
+            self.detail.show_problem(
+                _(
+                    "{name} broke off at {position}. The file may be damaged or its disk unavailable."
+                ).format(name=name, position=format_duration(elapsed))
+            )
 
     def _advance_to_next_episode(self, item):
         following = self.manager.get_next_episode(item)

@@ -104,8 +104,8 @@ class AmbientPolicy:
     def decide(self, now: datetime.datetime, idle_sec: float, video: bool, alerting: bool):
         """(mode, screen_off) for this moment.
 
-        video: a film is on screen - never cover it. alerting: a timer is
-        ringing - the interface must be visible.
+        video: a film is on screen - never cover it. alerting: a timer or
+        an alarm is ringing - the interface must be visible.
         """
         if video or alerting:
             return MODE_NONE, False

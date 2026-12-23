@@ -192,6 +192,24 @@ def remember_launcher():
         os.environ.setdefault("DASHBOARD_LAUNCHER", os.path.abspath(script))
 
 
+def handle_signals(app):
+    """End cleanly on SIGTERM (logout, shutdown, kill), a closed terminal
+    or Ctrl+C: the position in a film and the timers are saved. The handler
+    only leaves a note; the Tk thread acts on it within half a second."""
+    import signal
+
+    def handler(_number, _frame):
+        app.stop_requested = True
+
+    for name in ("SIGTERM", "SIGHUP", "SIGINT"):
+        number = getattr(signal, name, None)
+        try:
+            if number is not None and signal.getsignal(number) != signal.SIG_IGN:
+                signal.signal(number, handler)
+        except (ValueError, RuntimeError):
+            pass  # not the main thread, or not on this system
+
+
 def main(argv=None):
     remember_launcher()
     args = parse_args(argv)
@@ -216,7 +234,7 @@ def main(argv=None):
     if args.check_sound:
         from dornix_dashboard import sound_check
 
-        return sound_check.run()
+        return sound_check.parent()
     if args.init_config:
         from dornix_dashboard.core import config_upgrade
 
@@ -279,6 +297,7 @@ def main(argv=None):
         app.config(cursor="arrow")
     except Exception:
         pass
+    handle_signals(app)
     try:
         app.mainloop()
     except KeyboardInterrupt:

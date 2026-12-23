@@ -92,3 +92,37 @@ def test_example_recipes(tmp_path, monkeypatch):
 def test_list_names_come_from_file_names():
     assert recipes._title_from_filename("гречка_с_грибами.json") == "Гречка с грибами"
     assert recipes._title_from_filename("Pasta carbonara.json") == "Pasta carbonara"
+
+
+def test_a_file_saved_by_notepad_is_read(tmp_path):
+    (tmp_path / "soup.json").write_bytes(b"\xef\xbb\xbf" + b'{"title": "Soup"}')
+    manager = recipes.RecipeManager(folder=str(tmp_path))
+    recipe = manager.get_recipe(manager.index_of("soup.json"))
+    assert recipe["title"] == "Soup" and not recipe["error"]
+
+
+def test_odd_numbers_and_unit_only_rows():
+    recipe = recipes.parse_json(
+        '{"title": "T", "serves": 1e999, "ingredients": ['
+        '{"amount": "nan", "name": "salt"}, {"amount": 1e999, "name": "x"}, {"unit": "pinch"}]}'
+    )
+    assert recipe["error"] is None and len(recipe["ingredients"]) == 3
+    assert all(entry["amount"] is None for entry in recipe["ingredients"])
+    recipes.to_json(recipes.scale_recipe(recipe, 2))
+
+
+def test_a_plain_text_original_is_kept_when_it_is_edited(tmp_path):
+    (tmp_path / "soup.txt").write_text("Soup\n\nsome text", encoding="utf-8")
+    manager = recipes.RecipeManager(folder=str(tmp_path))
+    target, error = manager.save({"title": "Soup"}, "soup.txt")
+    assert (target, error) == ("soup.json", None)
+    assert manager.files == ["soup.json"] and (tmp_path / "soup.txt.old").exists()
+
+
+def test_convert_skips_a_file_in_an_old_code_page(tmp_path):
+    from dornix_dashboard.convert_recipes import convert
+
+    (tmp_path / "a.txt").write_bytes("Суп".encode("cp1251"))
+    (tmp_path / "b.txt").write_text("Soup\n", encoding="utf-8")
+    assert convert(str(tmp_path)) == 0
+    assert (tmp_path / "b.json").exists() and not (tmp_path / "a.json").exists()

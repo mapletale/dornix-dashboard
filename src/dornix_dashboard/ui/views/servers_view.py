@@ -343,6 +343,7 @@ class ServersView(tk.Frame):
 
     def show_detail(self, item):
         self.selected = item
+        self._poster_for = None  # one still loading is not for this item
         if item is None:
             self.d_title.config(text=_("Nothing selected"))
             self.d_meta.config(text="")
@@ -420,10 +421,15 @@ class ServersView(tk.Frame):
             self._render()
 
         self.worker.call(
-            server.set_watched, (item, wanted), on_done=done, on_error=self._failed_action
+            server.set_watched,
+            (item, wanted),
+            on_done=done,
+            on_error=self._failed_action,
+            keep=True,
         )
 
     def _failed_action(self, exc):
+        self.btn_play.set_enabled(self.selected is not None)  # to try again
         self.d_meta.config(
             text=_("Could not reach {server}:\n{error}").format(
                 server=self.server.title if self.server else "", error=exc
@@ -456,24 +462,32 @@ class ServersView(tk.Frame):
             report_async(server, item, elapsed, "playing")
 
         def on_finished(elapsed, natural_end, duration):
-            if natural_end:
+            failed = self.player.last_failed or (
+                natural_end and not duration and (elapsed or 0) < 1
+            )
+            if failed:
+                # Nothing was shown: the place on the server stays as it was.
+                elapsed, natural_end = start, False
+            elif natural_end:
                 item["watched"], item["position"] = True, 0
             else:
                 item["position"] = elapsed
             report_async(server, item, elapsed, "stopped")
             if natural_end and duration:
                 # Direct play does not let the server see the end; say so.
-                self.worker.call(server.set_watched, (item, True))
+                self.worker.call(server.set_watched, (item, True), keep=True)
             if self.on_now_playing:
                 self.on_now_playing(None)
             if self.winfo_exists():
                 self.show_detail(item)
                 self._render()
+                if failed:
+                    self.d_meta.config(text=_("Could not play this file"))
 
         if not self.player.play(
             url, start_time=start, on_checkpoint=on_checkpoint, on_finished=on_finished
         ):
-            self._failed_action(_("Could not play this file"))
+            self.d_meta.config(text=_("Could not play this file"))
             return
         report_async(server, item, start, "started")
         if self.on_now_playing:

@@ -45,15 +45,21 @@ def _drop_legacy(path):
     return None
 
 
-def command() -> list[str]:
+def program() -> list[str]:
+    """The command that starts this very copy, without options."""
     launcher = os.environ.get("DASHBOARD_LAUNCHER")
     if launcher and os.path.isfile(launcher):
         # The dornix-dashboard command that started us (pipx, pip, install.sh).
-        args = [launcher]
-    elif config.LEGACY_ROOT:  # a source checkout started with run.py
-        args = [sys.executable, os.path.join(config.LEGACY_ROOT, "run.py")]
-    else:
-        args = [sys.executable, "-m", "dornix_dashboard"]
+        return [launcher]
+    if config.LEGACY_ROOT:  # a source checkout started with run.py
+        script = os.path.join(config.LEGACY_ROOT, "run.py")
+        if os.path.isfile(script):
+            return [sys.executable, script]
+    return [sys.executable, "-m", "dornix_dashboard"]
+
+
+def command() -> list[str]:
+    args = program()
     if config.PERSONAL_CONFIG:
         args += ["--config", config.PERSONAL_CONFIG]
     return args

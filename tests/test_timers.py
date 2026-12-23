@@ -135,3 +135,94 @@ def test_click_is_short_and_does_not_pile_up(monkeypatch):
         threading.Event().wait(0.01)
     assert len(started) == 1
     assert "1200" in started[0] and float(started[0][4]) <= 0.05
+
+
+def test_timers_follow_the_clock_when_it_is_set(monkeypatch):
+    service, _sfx, _done = make()
+    clock = {"wall": 1000.0, "steady": 50.0}
+
+    class FakeTime:
+        time = staticmethod(lambda: clock["wall"])
+        monotonic = staticmethod(lambda: clock["steady"])
+
+    monkeypatch.setattr(timers_module, "time", FakeTime)
+    timer_id = service.start(300)
+    paused = service.start(200)
+    service.pause(paused)
+    service._follow_clock()
+    for jump in (1700000000.0, -5000.0):  # the network time arrives; set back by hand
+        clock["wall"] += jump + 1
+        clock["steady"] += 1
+        service._follow_clock()
+    assert 295 <= service.get(timer_id)["remaining"] <= 300
+    assert service.get(paused)["remaining"] == 200
+    # An hour asleep is an hour gone.
+    clock["wall"] += 3600
+    service._follow_clock()
+    assert service.get(timer_id)["remaining"] == 0
+
+
+def test_the_clock_thread_survives_an_error(monkeypatch):
+    service, _sfx, _done = make()
+    calls = []
+
+    def tick():
+        calls.append(1)
+        if len(calls) == 2:
+            service._stop_event.set()
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(service, "tick", tick)
+    monkeypatch.setattr(service._stop_event, "wait", lambda _seconds: None)
+    service._loop()
+    assert len(calls) == 2
+
+
+def test_absurd_saved_deadlines_are_cut(sandbox):
+    from dornix_dashboard.core import state
+
+    state.save(
+        "timers.json",
+        {
+            "timers": [
+                {"id": 1, "duration": 60, "deadline": 9e12},
+                {"id": 2, "duration": 60, "deadline": float("inf")},
+                {"id": 3, "duration": 60, "deadline": float("nan")},
+            ]
+        },
+    )
+    service, _sfx, _done = make(persist=True)
+    assert [t["remaining"] for t in service.get_all()] == [60, 60]
+
+
+def test_infinite_presets_are_ignored():
+    assert parse_preset("inf") is None and parse_preset((float("inf"), "x")) is None
+
+
+def test_every_sound_has_a_time_limit(monkeypatch):
+    import subprocess
+
+    from dornix_dashboard.core import sfx as sfx_module
+
+    calls = []
+
+    def hang(args, timeout=None, **_kwargs):
+        calls.append(timeout)
+        raise subprocess.TimeoutExpired(args, timeout)
+
+    class Now:
+        """Runs the thread's work at once."""
+
+        def __init__(self, target, **_kwargs):
+            self.start = target
+
+    monkeypatch.setattr(sfx_module.subprocess, "call", hang)
+    monkeypatch.setattr(sfx_module.threading, "Thread", Now)
+    sfx = sfx_module.SoundEffects()
+    sfx.sox_bin = "play"
+    sfx.click()
+    sfx.click()  # a hung first one must not silence the second
+    sfx.play_tone(440, 1)
+    sfx.play_file(__file__)
+    sfx.play_alarm()
+    assert len(calls) == 5 and all(calls)

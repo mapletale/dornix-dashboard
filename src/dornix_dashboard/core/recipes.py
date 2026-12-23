@@ -33,8 +33,9 @@ import os
 import re
 
 from dornix_dashboard import config
+from dornix_dashboard.core.files import list_names
 from dornix_dashboard.core.i18n import _
-from dornix_dashboard.core.text import is_displayable, to_text
+from dornix_dashboard.core.text import to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("Recipes")
@@ -75,6 +76,12 @@ def empty_recipe(title="", filename=""):
     }
 
 
+def is_finite(number):
+    """False for infinity and "not a number", which float() accepts as text
+    ("inf", "nan") and which no amount can be."""
+    return number - number == 0
+
+
 def _text(value):
     """Stripped unicode, or None for nothing. Never raises."""
     if value is None:
@@ -84,7 +91,7 @@ def _text(value):
         return None
     if isinstance(value, bool):
         return "yes" if value else "no"
-    if isinstance(value, float) and value == int(value):
+    if isinstance(value, float) and is_finite(value) and value == int(value):
         value = int(value)
     return to_text(value).strip() or None
 
@@ -153,7 +160,9 @@ def _parse_ingredient(entry):
     if amount is not None:
         try:
             amount = float(amount)
-        except (TypeError, ValueError):
+            if not is_finite(amount):
+                raise ValueError(amount)
+        except (TypeError, ValueError, OverflowError):
             # A non-numeric amount is text, not a quantity: keep it
             # visible rather than dropping the ingredient.
             return {
@@ -215,7 +224,7 @@ def _parse_json(text, filename):
 
     for entry in _as_list(data.get("ingredients")):
         parsed = _parse_ingredient(entry)
-        if parsed and (parsed["name"] or parsed["amount"] is not None):
+        if parsed and (parsed["name"] or parsed["unit"] or parsed["amount"] is not None):
             recipe["ingredients"].append(parsed)
 
     for step in _as_list(data.get("steps")):
@@ -300,7 +309,7 @@ def scale_recipe(recipe, factor):
     if serves:
         try:
             scaled["serves"] = format_amount(float(serves) * factor)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             # Servings written as text, e.g. "4 to 6": left as it is
             # rather than guessed at.
             pass
@@ -350,7 +359,7 @@ def to_json(recipe):
         try:
             number = float(serves)
             data["serves"] = int(number) if number == int(number) else number
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             data["serves"] = serves
 
     if recipe.get("tags"):
@@ -437,7 +446,7 @@ class RecipeManager:
         self.refresh_list()
         present = set(os.path.splitext(name)[0].lower() for name in self.files)
         added = 0
-        for name in sorted(os.listdir(folder)):
+        for name in list_names(folder):
             if not name.endswith(".json"):
                 continue
             try:
@@ -464,10 +473,7 @@ class RecipeManager:
         if not os.path.exists(self.folder):
             return
         try:
-            for name in sorted(os.listdir(self.folder)):
-                if not is_displayable(name):
-                    log.warning("Skipping a recipe with an unreadable name")
-                    continue
+            for name in list_names(self.folder):
                 if name.startswith("."):
                     continue
                 if name.lower().endswith((".json", ".txt", ".md")):
@@ -495,7 +501,7 @@ class RecipeManager:
         filename = self.files[index]
         path = os.path.join(self.folder, filename)
         try:
-            with open(path, encoding="utf-8") as handle:
+            with open(path, encoding="utf-8-sig") as handle:
                 text = handle.read()
         except Exception as exc:
             log.exception("Could not read %s", filename)
@@ -581,7 +587,12 @@ class RecipeManager:
                 and os.path.exists(old)
             ):
                 try:
-                    os.remove(old)
+                    if old.lower().endswith(".json"):
+                        os.remove(old)
+                    else:
+                        # A plain-text original, now converted: what its
+                        # layout said beyond our fields must not be lost.
+                        os.replace(old, old + ".old")
                 except Exception:
                     log.warning("Could not remove the old file %s", filename)
 

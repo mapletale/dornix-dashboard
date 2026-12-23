@@ -175,3 +175,84 @@ def test_report_async_can_be_switched_off(monkeypatch):
     monkeypatch.setattr(base.config, "MEDIA_SERVER_REPORT_PROGRESS", True, raising=False)
     base.report_async(fake, {}, 1, "playing")
     assert wait_for(lambda: calls == [({}, 1, "playing")])
+
+
+def test_a_change_is_sent_again_after_a_new_sign_in(server):
+    jf = jellyfin(server)
+    film = jf.children(jf.libraries()[0])[0]
+    jf.token = "expired"
+    jf.set_watched(film, True)
+    assert jf.token == TOKEN
+
+
+def test_worker_never_drops_a_change():
+    import threading
+
+    worker, done, gate = ServerWorker(), [], threading.Event()
+    worker.call(gate.wait, (5,))
+    worker.call(done.append, ("folder 1",))
+    worker.call(done.append, ("watched",), keep=True)
+    worker.call(done.append, ("folder 2",))
+    gate.set()
+    assert wait_for(lambda: len(done) == 2)
+    assert done == ["watched", "folder 2"]
+
+
+class _Player:
+    last_failed = False
+
+    def play(self, _url, **kwargs):
+        self.finish = kwargs["on_finished"]
+        return True
+
+
+@pytest.fixture
+def screen(monkeypatch):
+    import tkinter
+
+    from dornix_dashboard.ui.views import servers_view
+
+    reports, marks = [], []
+    monkeypatch.setattr(
+        servers_view, "report_async", lambda _s, _i, at, what: reports.append((what, at))
+    )
+    fake = types.SimpleNamespace(
+        name="x",
+        title="X",
+        libraries=list,
+        stream_url=lambda item: "http://nas/film",
+        set_watched=lambda item, watched: marks.append(watched),
+    )
+    view = servers_view.ServersView(tkinter.Tk(), [fake], _Player())
+    item = base.make_item("x", "1", "movie", "Film", position=600, duration=3600)
+    view.show_detail(item)
+    return view, fake, item, reports, marks
+
+
+def test_a_film_that_does_not_open_keeps_its_place(screen):
+    view, fake, item, reports, marks = screen
+    view._start(fake, item, "http://nas/film", 600)
+    view.player.last_failed = True
+    view.player.finish(0, False, 0)
+    assert item["position"] == 600 and not item["watched"] and not marks
+    assert reports[-1] == ("stopped", 600)
+    # The same when libVLC calls it the end of a file without a length.
+    view.player.last_failed = False
+    view._start(fake, item, "http://nas/film", 600)
+    view.player.finish(0, True, 0)
+    assert item["position"] == 600 and not item["watched"]
+
+
+def test_play_can_be_pressed_again_after_an_error(screen):
+    view, _fake, _item, _reports, _marks = screen
+    view.btn_play.set_enabled(False)
+    view._failed_action("down")
+    assert view.btn_play.enabled
+
+
+def test_a_late_poster_is_not_shown_for_another_item(screen):
+    view, _fake, _item, _reports, _marks = screen
+    view._poster_for = "1"
+    view.show_detail(None)
+    view._show_poster("1", object())
+    assert view._poster is None

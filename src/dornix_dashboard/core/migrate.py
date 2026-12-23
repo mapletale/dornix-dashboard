@@ -14,6 +14,7 @@ import shutil
 
 from dornix_dashboard import config
 from dornix_dashboard.core import config_upgrade
+from dornix_dashboard.core.files import walk
 
 PATH_SUFFIXES = ("_DIR", "_FILE", "_SOUND")
 
@@ -42,7 +43,7 @@ def _relative_paths(path):
 
 def _copy_tree_missing(source, target, copied):
     """Copy files from source into target, skipping files that exist."""
-    for root, _dirs, files in os.walk(source):
+    for root, _dirs, files in walk(source):
         relative = os.path.relpath(root, source)
         destination = os.path.normpath(os.path.join(target, relative))
         for name in files:

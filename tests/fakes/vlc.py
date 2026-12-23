@@ -47,6 +47,9 @@ class Media:
     def get_meta(self, key):
         return None
 
+    def release(self):
+        self.released = getattr(self, "released", 0) + 1
+
     def get_duration(self):
         return 100000
 

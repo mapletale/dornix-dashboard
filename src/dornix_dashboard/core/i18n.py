@@ -30,6 +30,7 @@ import sys
 import threading
 
 from dornix_dashboard import config
+from dornix_dashboard.core.files import list_names
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("i18n")
@@ -214,7 +215,7 @@ def available_languages() -> list[tuple[str, str]]:
     found = {DEFAULT_LANGUAGE: "English"}
     for folder in locale_dirs():
         try:
-            names = sorted(os.listdir(folder))
+            names = list_names(folder)
         except OSError:
             continue
         for name in names:

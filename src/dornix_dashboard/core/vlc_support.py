@@ -93,6 +93,17 @@ except (ImportError, OSError, NotImplementedError, SystemExit) as exc:
     )
 
 
+def release_media(media):
+    """Give back a media object. libVLC counts references: the one from
+    media_new() (the player holds its own after set_media()) and the one
+    from get_media() are ours, and python-vlc never drops them."""
+    try:
+        if media is not None:
+            media.release()
+    except Exception:
+        log.debug("Could not release a media object", exc_info=True)
+
+
 def libvlc_version():
     """(major, minor) of the libVLC in use, or None."""
     if not HAS_VLC:

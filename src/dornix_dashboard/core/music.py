@@ -10,13 +10,14 @@ can be filtered by a search, and acting on "row 3" of a filtered list once
 starred or deleted a different file from the one the user had selected.
 """
 
-import json
 import os
 import threading
 
 from dornix_dashboard import config
-from dornix_dashboard.core import mainthread
-from dornix_dashboard.core.text import is_displayable, to_text
+from dornix_dashboard.core import mainthread, state
+from dornix_dashboard.core.files import walk
+from dornix_dashboard.core.i18n import _
+from dornix_dashboard.core.text import to_text
 from dornix_dashboard.core.utils import get_logger
 
 log = get_logger("MusicManager")
@@ -41,7 +42,7 @@ def walk_tracks(top):
 
     extensions = tuple(to_text(ext).lower() for ext in config.AUDIO_EXTENSIONS)
     seen = set()
-    for root, dirs, files in os.walk(top, followlinks=True):
+    for root, dirs, files in walk(top, followlinks=True):
         try:
             real = os.path.realpath(root)
         except Exception:
@@ -51,13 +52,8 @@ def walk_tracks(top):
             continue
         seen.add(real)
 
-        dirs[:] = sorted(d for d in dirs if is_displayable(d) and not d.startswith("."))
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
         for name in sorted(files, key=lambda value: to_text(value).lower()):
-            if not is_displayable(name):
-                # Not valid in the file-system encoding: it cannot be
-                # shown or matched reliably, so skip it.
-                log.warning("Skipping a track with a non-UTF-8 name in %s", root)
-                continue
             if name.startswith("."):
                 continue
             if not name.lower().endswith(extensions):
@@ -110,17 +106,12 @@ class MusicManager:
         self.favorites = set()
         self._loaded_legacy = None
 
-        if not os.path.exists(self.fav_file):
-            return
-        try:
-            with open(self.fav_file, encoding="utf-8") as handle:
-                data = json.load(handle)
-        except Exception:
-            log.exception("Could not load favourites")
-            return
+        # A damaged file is set aside, not overwritten by the next star.
+        data = state.load_file(self.fav_file)
 
         if isinstance(data, dict):
-            entries = data.get("favorites") or []
+            entries = data.get("favorites")
+            entries = entries if isinstance(entries, list) else []
             self.favorites = set(to_text(entry) for entry in entries if entry)
             return
 
@@ -133,8 +124,8 @@ class MusicManager:
 
     def _migrate_legacy_favorites(self):
         """Resolve bare file names from the old format against the library."""
-        if not self._loaded_legacy:
-            return
+        if not self._loaded_legacy or not self._all_tracks:
+            return  # nothing to match against (the disk is not mounted yet)
 
         top_level = set(track["relpath"] for track in self._all_tracks if track["playlist"] is None)
         by_name = {}
@@ -170,29 +161,10 @@ class MusicManager:
 
     def save_favorites(self):
         """Write through a temp file so an interrupted write cannot corrupt it."""
-        directory = os.path.dirname(self.fav_file)
-        if directory and not os.path.exists(directory):
-            try:
-                os.makedirs(directory)
-            except Exception:
-                pass
-
-        payload = {"version": FAVOURITES_VERSION, "favorites": sorted(self.favorites)}
-        tmp = self.fav_file + ".tmp"
-        try:
-            with open(tmp, "w", encoding="utf-8") as handle:
-                handle.write(to_text(json.dumps(payload, ensure_ascii=False, indent=2)))
-                handle.flush()
-                os.fsync(handle.fileno())
-            # os.replace() is atomic; there is no window without the file.
-            os.replace(tmp, self.fav_file)
-        except Exception:
-            log.exception("Could not save favourites")
-            if os.path.exists(tmp):
-                try:
-                    os.remove(tmp)
-                except Exception:
-                    pass
+        state.save_file(
+            self.fav_file,
+            {"version": FAVOURITES_VERSION, "favorites": sorted(self.favorites)},
+        )
 
     # -- scanning ----------------------------------------------------------
 
@@ -261,13 +233,13 @@ class MusicManager:
         playlists = [
             {
                 "key": PLAYLIST_ALL,
-                "label": "All tracks",
+                "label": _("All tracks"),
                 "count": len(self._all_tracks),
                 "virtual": True,
             },
             {
                 "key": PLAYLIST_FAVOURITES,
-                "label": "Favourites",
+                "label": _("Favourites"),
                 # Only favourites that still exist, so the count matches the
                 # list that opens.
                 "count": len(self.favorites & present),
@@ -278,7 +250,7 @@ class MusicManager:
             playlists.append({"key": name, "label": name, "count": folders[name], "virtual": False})
         if loose:
             playlists.append(
-                {"key": PLAYLIST_UNSORTED, "label": "Unsorted", "count": loose, "virtual": True}
+                {"key": PLAYLIST_UNSORTED, "label": _("Unsorted"), "count": loose, "virtual": True}
             )
         return playlists
 
@@ -290,7 +262,7 @@ class MusicManager:
         for entry in self.get_playlists():
             if entry["key"] == self.playlist:
                 return entry["label"]
-        return "All tracks"
+        return _("All tracks")
 
     def refresh_list(self, favorites_only=False):
         """Populate self.files from the current playlist selection."""

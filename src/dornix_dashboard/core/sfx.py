@@ -14,6 +14,11 @@ from dornix_dashboard.core.utils import get_logger, which
 
 log = get_logger("Sfx")
 
+# A sound player that hangs (a busy or vanished audio device) is killed this
+# long after its sound should have ended: it used to silence every beep after.
+HANG_GRACE_SEC = 4
+MAX_FILE_SEC = 60
+
 
 class SoundEffects:
     def __init__(self):
@@ -51,7 +56,10 @@ class SoundEffects:
         def worker():
             try:
                 subprocess.call(
-                    [self.sox_bin, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                    [self.sox_bin, path],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=MAX_FILE_SEC,
                 )
             except Exception:
                 pass
@@ -75,6 +83,7 @@ class SoundEffects:
                     [self.sox_bin, "-n", "synth", str(duration), "sin", str(freq)],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    timeout=float(duration) + HANG_GRACE_SEC,
                 )
             except Exception:
                 pass
@@ -113,6 +122,7 @@ class SoundEffects:
                     ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    timeout=length + HANG_GRACE_SEC,
                 )
             except Exception:
                 pass
@@ -158,6 +168,7 @@ class SoundEffects:
                         ],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
+                        timeout=length + HANG_GRACE_SEC,
                     )
                 except Exception:
                     return

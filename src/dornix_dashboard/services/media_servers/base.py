@@ -122,18 +122,21 @@ class ServerWorker:
 
     call(fn, args, on_done, on_error): fn(*args) runs on a worker thread,
     then on_done(result) or on_error(exception) on the Tk thread. Calls
-    queued while one runs replace each other, except for reports, so a
-    fast double tap does not load a folder twice.
+    queued while one runs replace each other, so a fast double tap does not
+    load a folder twice; those with keep=True (a change on the server)
+    always run, in order.
     """
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._pending = None
+        self._queue = []
         self._busy = False
 
-    def call(self, fn, args=(), on_done=None, on_error=None):
+    def call(self, fn, args=(), on_done=None, on_error=None, keep=False):
         with self._lock:
-            self._pending = (fn, args, on_done, on_error)
+            if not keep:
+                self._queue = [job for job in self._queue if job[-1]]
+            self._queue.append((fn, args, on_done, on_error, keep))
             if self._busy:
                 return
             self._busy = True
@@ -144,11 +147,10 @@ class ServerWorker:
     def _run(self):
         while True:
             with self._lock:
-                job, self._pending = self._pending, None
-                if job is None:
+                if not self._queue:
                     self._busy = False
                     return
-            fn, args, on_done, on_error = job
+                fn, args, on_done, on_error, _keep = self._queue.pop(0)
             try:
                 result = fn(*args)
             except Exception as exc:

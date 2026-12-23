@@ -59,3 +59,20 @@ def test_unknown_backend_name_is_skipped(fake_tools, monkeypatch):
     monkeypatch.setattr(config, "MIXER_BACKENDS", ["nope", "amixer"])
     fake_tools["installed"] = {"amixer"}
     assert mixer.installed_backends() == ["amixer"]
+
+
+def test_a_sound_server_that_starts_late_is_found(fake_tools, monkeypatch):
+    clock = {"now": 100.0}
+    monkeypatch.setattr(mixer.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(mixer, "which", lambda tool: "/usr/bin/pactl" if tool == "pactl" else None)
+    answers = {"ready": False}
+    monkeypatch.setattr(
+        mixer,
+        "run_with_timeout",
+        lambda cmd, timeout, capture=True: (0, b"Volume: 0: 40%") if answers["ready"] else (1, b""),
+    )
+    assert mixer.get_volume() is None
+    answers["ready"] = True
+    assert mixer.get_volume() is None  # not asked again yet
+    clock["now"] += mixer.RETRY_SEC + 1
+    assert mixer.get_volume() == 40

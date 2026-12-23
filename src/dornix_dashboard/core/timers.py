@@ -39,6 +39,8 @@ ALARM_REPEAT_GAP_SEC = 20
 # rather than restored: nobody is waiting for last night's pasta.
 RESTORE_MAX_OVERDUE_SEC = 12 * 3600
 MAX_DURATION_SEC = 24 * 3600
+# The clock was set, not merely adjusted, when it moves back by this much.
+CLOCK_JUMP_SEC = 30
 
 # Offered when a custom timer is started without typing a name.
 DEFAULT_QUICK_LABELS = (
@@ -68,7 +70,7 @@ def parse_preset(entry) -> tuple[int, str] | None:
         minutes = entry
     try:
         seconds = int(round(float(minutes) * 60))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     if not 1 <= seconds <= MAX_DURATION_SEC:
         return None
@@ -168,8 +170,14 @@ class Timer:
             timer.finished = bool(data.get("finished"))
             finished_at = data.get("finished_at")
             timer.finished_at = float(finished_at) if finished_at is not None else None
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             return None
+        if timer.deadline is not None:
+            if timer.deadline != timer.deadline:  # NaN
+                return None
+            # Further away than the whole timer: the clock was wrong when it
+            # was saved. Never leave a timer that would run for years.
+            timer.deadline = min(timer.deadline, time.time() + timer.duration)
         if timer.duration <= 0 or not (timer.running or timer.paused or timer.finished):
             return None
         return timer
@@ -204,6 +212,8 @@ class TimerService:
         self.timers: dict[int, Timer] = {}
         self._next_id = 1
         self._lock = threading.RLock()
+        self._save_lock = threading.Lock()
+        self._clock_offset: float | None = None
         self._stop_event = threading.Event()
         self._countdown_fired: set[int] = set()
 
@@ -420,18 +430,52 @@ class TimerService:
     def _loop(self) -> None:
         """One thread drives every timer; cheaper than a thread each."""
         while not self._stop_event.is_set():
-            self.tick()
+            try:
+                self._follow_clock()
+                self.tick()
+            except Exception:
+                # Losing this thread would stop every timer without a word.
+                log.exception("Timer tick failed")
             # wait() rather than sleep() so shutdown is immediate.
             self._stop_event.wait(0.5)
+
+    def _follow_clock(self) -> None:
+        """Move the deadlines along when the clock is set.
+
+        A computer with an empty clock battery starts in the past and is
+        put right by the network a minute later: timers started before that
+        would all end at once, or, the other way round, run for hours more.
+        A jump ahead of less than a day is taken for the computer having
+        slept, and that time does count.
+        """
+        offset = time.time() - time.monotonic()
+        previous, self._clock_offset = self._clock_offset, offset
+        if previous is None:
+            return
+        jump = offset - previous
+        if -CLOCK_JUMP_SEC < jump < MAX_DURATION_SEC:
+            return
+        log.warning("The clock moved by %.0f s; timers follow", jump)
+        with self._lock:
+            for timer in self.timers.values():
+                if timer.deadline is not None:
+                    timer.deadline += jump
+        self._save()
 
     # -- persistence ----------------------------------------------------------
 
     def _save(self) -> None:
         if not self.persist:
             return
-        with self._lock:
-            data = {"next_id": self._next_id, "timers": [t.to_dict() for t in self.timers.values()]}
-        state.save(STATE_FILE, data)
+        # One writer at a time, each with the state as it is when its turn
+        # comes: otherwise an older list could be written last.
+        with self._save_lock:
+            with self._lock:
+                data = {
+                    "next_id": self._next_id,
+                    "timers": [t.to_dict() for t in self.timers.values()],
+                }
+            state.save(STATE_FILE, data)
 
     def _restore(self) -> None:
         data = state.load(STATE_FILE, {}) or {}

@@ -151,6 +151,7 @@ class VideoDetail(tk.Frame):
         wrap = max(120, event.width - T.SP_M * 3)
         for label in (
             self.title_label,
+            self.status_label,
             self.overview_label,
             self.meta_label,
             self.credits_label,
@@ -311,6 +312,11 @@ class VideoDetail(tk.Frame):
         self.btn_watched.set_enabled(True)
         self.btn_watched.set_caption(_("UNWATCH") if watched else _("WATCHED"))
         self.btn_delete.set_enabled(True)
+
+    def show_problem(self, text):
+        """A message in place of the status line, until the next choice."""
+        self.scroller.scroll_to_top()
+        self.status_label.config(text=text, fg=T.DANGER)
 
     def _play(self):
         if self.item:

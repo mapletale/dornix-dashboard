@@ -41,7 +41,7 @@ class EpisodeList(tk.Frame):
 
         Button(
             top,
-            "{} Series".format(T.icon("left")),
+            "{} {}".format(T.icon("left"), _("Series")),
             command=self.on_back,
             variant="ghost",
             size=T.SIZE_SMALL,
