@@ -7,11 +7,37 @@ import re
 import subprocess
 import time
 
-from dornix_dashboard.core.compat import CLOSE_FDS, to_fs, which as _which
+from dornix_dashboard.core.compat import CLOSE_FDS, to_fs, to_text, which as _which
 
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
+
+class LogFormatter(logging.Formatter):
+    """Writes the message whatever it is made of.
+
+    On Python 2 one byte string with a Cyrillic file name among the
+    arguments made the whole line fail, with a traceback in its place.
+    """
+
+    def format(self, record):
+        try:
+            return logging.Formatter.format(self, record)
+        except UnicodeError:
+            args = record.args
+            if isinstance(args, dict):
+                args = dict((key, to_text(value)) for key, value in args.items())
+            elif args:
+                args = tuple(
+                    value if isinstance(value, (int, float)) else to_text(value) for value in args
+                )
+            record.msg, record.args = to_text(record.msg), args
+            return logging.Formatter.format(self, record)
+
+
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+for _handler in logging.getLogger().handlers:
+    if type(_handler) is logging.StreamHandler:
+        _handler.setFormatter(LogFormatter(LOG_FORMAT))
 
 _file_logging = False
 
@@ -35,7 +61,7 @@ def enable_file_logging(path, max_bytes=512 * 1024, backups=2):
             os.makedirs(folder)
         handler = logging.handlers.RotatingFileHandler(
             path, maxBytes=max_bytes, backupCount=backups)
-        handler.setFormatter(logging.Formatter(LOG_FORMAT))
+        handler.setFormatter(LogFormatter(LOG_FORMAT))
         logging.getLogger().addHandler(handler)
         _file_logging = True
         return True
@@ -152,18 +178,18 @@ def probe_duration(path):
     # float() fail. The timeout matters on a network share, where a damaged
     # file can keep ffprobe busy for minutes.
     code, out = run_with_timeout(
-        [_FFPROBE, "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1", path],
+        [_FFPROBE, "-v", "error", "-show_format", path],
         timeout=PROBE_TIMEOUT_SEC)
     if code != 0 or not out:
         return None
+    # "duration=25.000000" among other lines. Asking for this one value
+    # (-show_entries) is shorter, but the ffprobe of 2012 (0.8) refuses it.
+    match = re.search(r"^duration=\s*([0-9.]+)", to_text(out), re.M)
     try:
-        if isinstance(out, bytes):
-            out = out.decode("utf-8", "ignore")
-        value = float(out.strip().splitlines()[0])
-        return value if value > 0 else None
-    except (ValueError, IndexError):
+        value = float(match.group(1)) if match else 0
+    except ValueError:
         return None
+    return value if value > 0 else None
 
 
 def has_ffprobe():

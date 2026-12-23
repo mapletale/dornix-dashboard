@@ -127,3 +127,81 @@ def test_stopping_before_the_resume_keeps_the_place(controller):
 def test_media_objects_are_given_back(controller):
     controller.play("/v/x.mkv")
     assert controller.player.media.released == 1
+
+
+class FakeWindow(object):
+    """A toplevel whose window manager never lets a film on top."""
+
+    def __init__(self):
+        self.fullscreen = True
+        self.focused = True
+
+    def bind(self, *_args, **_kwargs):
+        pass
+
+    def update_idletasks(self):
+        pass
+
+    def focus_get(self):
+        return self if self.focused else None
+
+    def attributes(self, _name, value=None):
+        if value is None:
+            return self.fullscreen
+        self.fullscreen = value
+
+
+class Obscured(object):
+    state = "VisibilityFullyObscured"
+
+    def __init__(self, widget):
+        self.widget = widget
+
+
+def run_stage_check(controller):
+    controller.player.has_vout = lambda: 1
+    controller._check_stage(controller._generation, 5)
+
+
+@pytest.fixture
+def staged(controller):
+    from dornix_dashboard.ui.film_stage import FilmStage
+
+    controller.stage = FilmStage(FakeWindow())
+    return controller
+
+
+def test_a_film_behind_the_dashboard_is_brought_out(staged):
+    got = []
+    window = staged.stage.window
+    staged.play("/v/a.mkv", on_finished=lambda *a: got.append(a), media_options=[":x"])
+    assert window.fullscreen
+    generation = staged._generation
+    run_stage_check(staged)
+    # Opened again with the same settings, and nobody was told it ended.
+    assert not window.fullscreen and staged._generation != generation
+    assert staged.is_active() and staged._media_options == [":x"] and got == []
+    staged.stop_by_user()
+    assert window.fullscreen and len(got) == 1
+    # The next film finds the place free at once, also after a restart.
+    from dornix_dashboard.ui.film_stage import FilmStage
+
+    staged.stage = FilmStage(window)
+    staged.play("/v/b.mkv")
+    assert not window.fullscreen
+    staged.stop()
+    assert window.fullscreen
+
+
+def test_a_film_on_top_is_left_alone(staged):
+    stage = staged.stage
+    staged.play("/v/a.mkv")
+    generation = staged._generation
+    stage.window.focused = False
+    run_stage_check(staged)
+    stage.window.focused = True
+    stage._on_visibility(Obscured("a widget inside"))
+    assert stage.hides_film()
+    stage._on_visibility(Obscured(stage.window))
+    run_stage_check(staged)
+    assert stage.window.fullscreen and not stage.needed and staged._generation == generation

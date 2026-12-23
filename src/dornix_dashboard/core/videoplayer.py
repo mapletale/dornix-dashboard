@@ -47,6 +47,9 @@ END_SLACK_SHARE_COMPLETE = 0.25
 # Tracks are only listed once the demuxer has opened the file.
 TRACKS_POLL_MS = 500
 TRACKS_MAX_POLLS = 20
+# When to look whether the film is on top, and how often, until it shows.
+STAGE_POLL_MS = 700
+STAGE_MAX_POLLS = 30
 
 
 def preference_args():
@@ -144,6 +147,8 @@ class VideoController(object):
         self.tk_root = tk_root
         self.instance = None
         self.player = None
+        # Set by the application: ui.film_stage.FilmStage.
+        self.stage = None
 
         self.current_path = None
         self._on_finished = None
@@ -157,6 +162,7 @@ class VideoController(object):
         self._track_prefs = None
         self._on_track_change = None
         self._track_polls = 0
+        self._media_options = []
         # Bumped on every play()/stop(): an event that arrives late for an
         # earlier file is recognised and ignored.
         self._generation = 0
@@ -273,9 +279,12 @@ class VideoController(object):
         self.last_failed = False
         self.interrupted = False
 
+        if self.stage is not None:
+            self.stage.film_starts()
+        self._media_options = list(media_options or ())
         try:
             media = self.instance.media_new(path)
-            for option in media_options or ():
+            for option in self._media_options:
                 media.add_option(option)
             self.player.set_media(media)
             release_media(media)
@@ -295,11 +304,41 @@ class VideoController(object):
             self.tk_root.after(SEEK_INITIAL_DELAY_MS, self._try_seek, self._generation)
 
         self._schedule_checkpoint()
+        if self.stage is not None and not self.stage.aside:
+            self.tk_root.after(STAGE_POLL_MS, self._check_stage, self._generation, STAGE_MAX_POLLS)
         if self._track_prefs and (
             self._track_prefs.get("audio") or self._track_prefs.get("subtitle") is not None
         ):
             self.tk_root.after(TRACKS_POLL_MS, self._apply_track_prefs, self._generation)
         return True
+
+    def _check_stage(self, generation, polls):
+        """Once the film has a window, see that it is not hidden by ours."""
+        if generation != self._generation or not self.is_active() or polls <= 0:
+            return
+        try:
+            if not self.player.has_vout():
+                self.tk_root.after(STAGE_POLL_MS, self._check_stage, generation, polls - 1)
+            elif self.stage.hides_film():
+                self.stage.step_aside()
+                self._start_over(generation)
+        except Exception:
+            log.exception("Could not bring the film to the front")
+
+    def _start_over(self, generation):
+        """Open the film again: its new window finds the place free. Asking
+        the old window for fullscreen once more can hang libVLC 2.0."""
+        position = self._position()
+        path, finished, checkpoint = self.current_path, self._on_finished, self._on_checkpoint
+        self.play(
+            path,
+            start_time=position if position >= 1 else 0,
+            on_checkpoint=checkpoint,
+            on_finished=finished,
+            track_prefs=self._track_prefs,
+            on_track_change=self._on_track_change,
+            media_options=self._media_options,
+        )
 
     def _apply_track_prefs(self, generation):
         """Choose the remembered tracks, once libvlc has listed them."""
@@ -412,6 +451,8 @@ class VideoController(object):
                 self.player.stop()
             except Exception:
                 pass
+        if self.stage is not None:
+            self.stage.come_back()
 
     def stop_by_user(self):
         """Explicit stop that still saves progress. Works while paused."""
@@ -658,14 +699,14 @@ class VideoController(object):
         if not self.is_available():
             return
         try:
-            self.player.set_fullscreen(False)
-        except Exception:
-            pass
-        try:
+            # This closes the window too. Leaving fullscreen first, as this
+            # once did, can hang libVLC 2.0 under a tiling window manager.
             self.player.stop()
         except Exception:
             log.exception("Could not stop the player")
         try:
+            if self.stage is not None:
+                self.stage.come_back()
             self.tk_root.lift()
             self.tk_root.focus_force()
         except Exception:

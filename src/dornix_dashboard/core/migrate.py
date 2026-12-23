@@ -17,7 +17,7 @@ import shutil
 
 from dornix_dashboard import config
 from dornix_dashboard.core import config_upgrade
-from dornix_dashboard.core.compat import expanduser, python_source, string_types, walk
+from dornix_dashboard.core.compat import expanduser, python_source, string_types, to_fs, walk
 
 PATH_SUFFIXES = ("_DIR", "_FILE", "_SOUND")
 
@@ -30,7 +30,7 @@ def _relative_paths(path):
     before = dict(namespace)
     try:
         with open(path, "rb") as handle:
-            exec(compile(python_source(handle.read()), path, "exec"), namespace)
+            exec(compile(python_source(handle.read()), to_fs(path), "exec"), namespace)
     except Exception:
         return {}
     found = {}

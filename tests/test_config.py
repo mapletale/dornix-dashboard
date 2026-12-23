@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import, division, print_function, unicode_literals
 
+import io
 import os
 
 import pytest
 
 from dornix_dashboard import config
-from dornix_dashboard.core.compat import to_text
+from dornix_dashboard.core.compat import makedirs, to_text
 
 
 @pytest.fixture
@@ -100,3 +101,13 @@ def test_a_wrong_scale_does_not_stop_the_program(monkeypatch):
     monkeypatch.setattr(config, "UI_SCALE", "big")
     theme.init(1024, 600)
     assert theme.SCALE > 0
+
+
+def test_the_settings_file_may_live_in_a_cyrillic_folder(tmp_path, fresh_config):
+    folder = to_text(tmp_path) + "/Панель"
+    makedirs(folder)
+    path = folder + "/config_local.py"
+    with io.open(path, "w", encoding="utf-8") as handle:
+        handle.write("NEWS_REFRESH_SEC = 77\n")
+    assert config._load_personal_config(path)
+    assert config.NEWS_REFRESH_SEC == 77

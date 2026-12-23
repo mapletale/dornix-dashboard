@@ -43,7 +43,14 @@ import os
 import sys
 import tempfile
 
-from dornix_dashboard.core.compat import env_text, expanduser, python_source, to_native, to_text
+from dornix_dashboard.core.compat import (
+    env_text,
+    expanduser,
+    python_source,
+    to_fs,
+    to_native,
+    to_text,
+)
 
 APP_NAME = "dornix-dashboard"
 
@@ -871,7 +878,7 @@ def _load_personal_config(path):
     namespace["os"] = os
     try:
         with open(path, "rb") as handle:
-            code = compile(python_source(handle.read()), path, "exec")
+            code = compile(python_source(handle.read()), to_fs(path), "exec")
         exec(code, namespace)
     except Exception as exc:
         message = "Error in settings file %s: %s\nContinuing with the defaults.\n"

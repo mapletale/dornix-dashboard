@@ -54,6 +54,7 @@ from dornix_dashboard.core.videoplayer import VideoController
 from dornix_dashboard.services.news import NewsWorker
 from dornix_dashboard.services.weather import WeatherWorker
 from dornix_dashboard.ui.components import NavButton, RailButton, VolumeControl
+from dornix_dashboard.ui.film_stage import FilmStage
 from dornix_dashboard.ui.widgets.status_bar import StatusBar
 from dornix_dashboard.core.compat import keep_from_children, to_fs, to_text
 
@@ -175,6 +176,8 @@ class Dashboard(tk.Tk):
         self.sfx = SoundEffects()
         self.engine = AudioEngine()
         self.video_player = VideoController(self)
+        if config.FULLSCREEN:
+            self.video_player.stage = FilmStage(self)
         self.weather = WeatherWorker()
         self.news = NewsWorker()
         # Jellyfin / Plex, when their addresses are set (no network yet).
