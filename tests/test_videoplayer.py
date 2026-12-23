@@ -135,6 +135,11 @@ class FakeWindow(object):
     def __init__(self):
         self.fullscreen = True
         self.focused = True
+        self.refusals = 0
+        self.jobs = []
+
+    def after(self, _ms, fn, *args):
+        self.jobs.append((fn, args))
 
     def bind(self, *_args, **_kwargs):
         pass
@@ -148,6 +153,9 @@ class FakeWindow(object):
     def attributes(self, _name, value=None):
         if value is None:
             return self.fullscreen
+        if value and self.refusals:
+            self.refusals -= 1
+            return
         self.fullscreen = value
 
 
@@ -205,3 +213,17 @@ def test_a_film_on_top_is_left_alone(staged):
     stage._on_visibility(Obscured(stage.window))
     run_stage_check(staged)
     assert stage.window.fullscreen and not stage.needed and staged._generation == generation
+
+
+def test_fullscreen_is_asked_for_until_granted(staged):
+    # The window of the film is still closing when the film is over.
+    window = staged.stage.window
+    staged.stage.needed = True
+    staged.play("/v/a.mkv")
+    window.refusals = 2
+    staged.stop()
+    assert not window.fullscreen
+    while window.jobs:
+        fn, args = window.jobs.pop(0)
+        fn(*args)
+    assert window.fullscreen and window.refusals == 0

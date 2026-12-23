@@ -135,3 +135,14 @@ def test_a_program_that_hangs_is_killed():
     assert run_with_timeout(["sh", "-c", "exec >&-; sleep 30"], 0.3)[0] is None
     assert run_with_timeout(["no-such-program"], 1) == (None, b"")
     assert time.time() - started < 6
+
+
+@linux_only
+def test_paths_with_cyrillic_letters_print_to_a_pipe(tmp_path):
+    from dornix_dashboard.core.compat import to_text
+
+    home = tmp_path / "Дом"
+    home.mkdir()
+    result = run(home, "--paths")
+    assert result.returncode == 0, result.stderr
+    assert "Дом" in to_text(result.stdout)

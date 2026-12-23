@@ -29,7 +29,7 @@ import os
 import sys
 
 from dornix_dashboard import BUILD, __version__
-from dornix_dashboard.core.compat import PY2, ensure_utf8_locale, string_types, to_native
+from dornix_dashboard.core.compat import PY2, ensure_utf8_locale, print_any_text, string_types, to_native
 
 
 def parse_args(argv=None):
@@ -219,6 +219,7 @@ def main(argv=None):
     if PY2:
         # Python 2 needs a UTF-8 locale for non-English file names.
         ensure_utf8_locale(module="dornix_dashboard", argv=argv)
+        print_any_text()
     args = parse_args(argv)
     if args.config:
         os.environ[str("DASHBOARD_CONFIG")] = to_native(os.path.abspath(args.config))

@@ -23,7 +23,7 @@ import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core.recipes_legacy import parse_text
-from dornix_dashboard.core.compat import list_names, replace_file, to_text
+from dornix_dashboard.core.compat import list_names, print_any_text, replace_file, to_text
 import io
 
 NUMBER = "(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)?)"
@@ -155,6 +155,7 @@ def say(text):
 
 
 def convert(folder):
+    print_any_text()
     if not os.path.isdir(folder):
         say('No such folder: {}'.format(folder))
         return 1

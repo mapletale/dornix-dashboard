@@ -228,6 +228,7 @@ class Dashboard(tk.Tk):
             video_player=self.video_player,
             now_playing=lambda: self.status.now_playing,
             next_alarm=self.alarms.next_alarm if self.alarms.alarms else None,
+            alarm_ringing=lambda: self.alarms.ringing,
         )
         from dornix_dashboard.ui.widgets.alarm_banner import AlarmBanner
 
@@ -613,6 +614,10 @@ class Dashboard(tk.Tk):
 
     def _on_alarm_change(self):
         self.ambient.poke()
+        if self.alarms.ringing and self.video_player.is_active():
+            # The film covers the card with its Stop button, and both would
+            # sound at once. The place in the film is saved.
+            self._stop_video()
         self.alarm_banner.sync()
 
     # -- timers ------------------------------------------------------------
@@ -689,7 +694,10 @@ class Dashboard(tk.Tk):
         }
 
     def _hotkey_stop(self):
-        if self.video_player.is_active():
+        if self.alarms.ringing:
+            # Stopping only its radio would make the alarm beep instead.
+            self.alarms.stop()
+        elif self.video_player.is_active():
             self._stop_video()
         elif self.announces.is_active():
             self.announces.stop()

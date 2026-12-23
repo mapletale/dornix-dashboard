@@ -300,6 +300,34 @@ def quote(text, safe="/"):
     return to_text(_quote(to_native(text), safe=to_native(safe)))
 
 
+class _TextOutput(object):
+    """sys.stdout that takes any text; see print_any_text()."""
+
+    def __init__(self, stream, encoding):
+        self._stream = stream
+        self._encoding = encoding
+
+    def write(self, text):
+        if not isinstance(text, bytes):
+            text = text.encode(self._encoding, "replace")
+        self._stream.write(text)
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+def print_any_text():
+    """Make print() safe for every character.
+
+    Python 2 prints unicode as ASCII when the output goes to a pipe or a
+    file ("--check-sound > report.txt"), and one Cyrillic letter in a path
+    then ended the command with a traceback.
+    """
+    if PY2 and not isinstance(sys.stdout, _TextOutput):
+        encoding = getattr(sys.stdout, "encoding", None)
+        sys.stdout = _TextOutput(sys.stdout, encoding or "utf-8")
+
+
 UTF8_LOCALES = ("C.UTF-8", "C.utf8", "en_US.UTF-8", "en_GB.UTF-8", "ru_RU.UTF-8")
 
 

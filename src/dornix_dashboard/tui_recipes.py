@@ -24,7 +24,7 @@ import sys
 
 from dornix_dashboard import config
 from dornix_dashboard.core.recipes import RecipeManager, is_finite
-from dornix_dashboard.core.compat import makedirs, to_text
+from dornix_dashboard.core.compat import makedirs, print_any_text, to_text
 
 MIN_WIDTH = 76
 MIN_HEIGHT = 20
@@ -875,6 +875,7 @@ def main():
     try:
         makedirs(config.RECIPES_DIR)
     except EnvironmentError as exc:
+        print_any_text()
         print('Cannot use {}: {}'.format(config.RECIPES_DIR, exc))
         return 1
     curses.wrapper(_main)

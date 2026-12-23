@@ -76,7 +76,8 @@ def fit_photo(image, width, height, mode="contain"):
 
 class AmbientScreen(object):
     def __init__(
-        self, root, weather=None, timers=None, video_player=None, now_playing=None, next_alarm=None
+        self, root, weather=None, timers=None, video_player=None, now_playing=None, next_alarm=None,
+        alarm_ringing=None,
     ):
         self.root = root
         self.weather = weather
@@ -86,6 +87,9 @@ class AmbientScreen(object):
         self.now_playing = now_playing
         # A function returning the next alarm's datetime, or None.
         self.next_alarm = next_alarm
+        # A function telling whether an alarm rings now: its card with the
+        # Stop button must stay in sight, however long nobody touches it.
+        self.alarm_ringing = alarm_ringing
         self.policy = AmbientPolicy()
         self.mode = MODE_NONE
         self.screen_is_off = False
@@ -141,6 +145,8 @@ class AmbientScreen(object):
 
     def _alerting(self):
         try:
+            if self.alarm_ringing is not None and self.alarm_ringing():
+                return True
             return any(t.get("ringing") for t in self.timers.get_running())
         except Exception:
             return False

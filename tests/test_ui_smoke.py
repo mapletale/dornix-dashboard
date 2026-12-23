@@ -361,3 +361,25 @@ def test_a_film_that_does_not_open_says_so(app):
     mainthread.drain()
     assert "Could not play" in view.detail.status_label.cget("text")
     assert view.manager.get_current_progress(item["path"])[0] is False  # not watched
+
+
+def test_an_alarm_closes_the_film_and_the_stop_key_stops_it(app):
+    app.video_player.play("/v/a.mkv")
+    app.alarms.ring("07:00")
+    # The film would hide the card with the Stop button.
+    assert not app.video_player.is_active() and app.alarms.ringing
+    app._hotkey_stop()
+    assert not app.alarms.ringing and not app.engine.is_active()
+
+
+def test_the_idle_screen_never_covers_a_ringing_alarm(app):
+    from dornix_dashboard.core.ambient import MODE_IDLE, MODE_NONE
+
+    app.ambient.last_activity -= 10 ** 6
+    app.ambient._tick()
+    assert app.ambient.mode == MODE_IDLE
+    app.alarms.ring("07:00")
+    app.ambient.last_activity -= 10 ** 6
+    app.ambient._tick()
+    assert app.ambient.mode is MODE_NONE
+    app.alarms.stop()

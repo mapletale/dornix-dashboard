@@ -27,8 +27,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from dornix_dashboard import config  # noqa: E402
+from dornix_dashboard.core.compat import print_any_text  # noqa: E402
 
-CHILD = "--child" in sys.argv
+CHILD = str("--child") in sys.argv
 if CHILD:
     config.VLC_INSTANCE_ARGS = [a for a in config.VLC_INSTANCE_ARGS if a != "--quiet"] + ["-vv"]
 
@@ -98,6 +99,7 @@ def parent():
 
 
 def main():
+    print_any_text()
     print("Python        ", sys.version.split()[0])
     if not HAS_VLC:
         print("libVLC        NOT AVAILABLE:", VLC_ERROR)

@@ -20,6 +20,8 @@ from dornix_dashboard.core.utils import get_logger
 log = get_logger("FilmStage")
 
 STATE_FILE = "film_stage.json"
+COME_BACK_POLL_MS = 300
+COME_BACK_TRIES = 10
 
 
 class FilmStage(object):
@@ -46,7 +48,7 @@ class FilmStage(object):
         try:
             return bool(
                 self._visible
-                and self.window.attributes("-fullscreen") in (1, "1", True)
+                and self._is_fullscreen()
                 and self.window.focus_get() is not None
             )
         except Exception:
@@ -71,4 +73,16 @@ class FilmStage(object):
     def come_back(self):
         if self.aside:
             self.aside = False
-            self.window.attributes("-fullscreen", True)
+            self._fill_screen(COME_BACK_TRIES)
+
+    def _fill_screen(self, tries):
+        """The film's window may take a moment to go, and until then the
+        window manager refuses: ask until it agrees."""
+        if self.aside or tries <= 0 or self._is_fullscreen():
+            return
+        self.window.attributes("-fullscreen", True)
+        self.window.after(COME_BACK_POLL_MS, self._fill_screen, tries - 1)
+
+    def _is_fullscreen(self):
+        # What the window manager granted, not what was asked for.
+        return self.window.attributes("-fullscreen") in (1, "1", True)
